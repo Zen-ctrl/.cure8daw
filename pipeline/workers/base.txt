@@ -1,4 +1,4 @@
 # One PyTorch ABI for the isolated Linux worker environments.
-torch==2.8.0
+torch==2.15.0
 torchaudio==2.8.0
 torchvision==0.23.0
