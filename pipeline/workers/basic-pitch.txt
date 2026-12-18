@@ -1,0 +1,12 @@
+# ONNX-only install of Spotify Basic Pitch 0.4.0 without TensorFlow or TFLite.
+onnxruntime==1.19.2
+numpy==1.26.4
+librosa==0.11.0
+audioread>=3.0,<4
+pretty-midi>=0.2.10,<0.3
+mir_eval>=0.7,<0.9
+resampy==0.4.2
+scikit-learn>=1.4,<2
+scipy>=1.13,<1.16
+typing_extensions>=4.8
+setuptools<81

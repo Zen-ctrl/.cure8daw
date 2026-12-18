@@ -1,0 +1,129 @@
+name: Review AI updates
+
+on:
+  schedule:
+    - cron: '23 6 * * 2'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: cure8-ai-pins
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    outputs:
+      files: ${{ steps.payload.outputs.files }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Test the updater from the default branch
+        run: python3 -I -B scripts/test_update_ai.py -v
+      - name: Check upstream licenses, sizes, archives and hashes
+        run: python3 -I -B scripts/update_ai.py --write
+      - name: Validate the proposed data
+        run: |
+          python3 -I -B scripts/update_ai.py
+          python3 -I -B scripts/test_update_ai.py -v
+          node --test tests/model-pins.test.js
+      - name: Pass only the three checked JSON documents to a clean runner
+        id: payload
+        run: |
+          python3 -I -B - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, pathlib
+          names = ('src/ai-assets.json', 'src/native-files.json', 'docs/qwen-watch.json')
+          print('files=' + json.dumps({p: json.loads(pathlib.Path(p).read_bytes()) for p in names}))
+          PY
+
+  propose:
+    needs: verify
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Publish a fast-forward review branch and comparison link
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKED_FILES: ${{ needs.verify.outputs.files }}
+        run: |
+          python3 -I -B - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          from urllib.parse import quote
+
+          repo = os.environ['GITHUB_REPOSITORY']
+          base = os.environ['GITHUB_SHA']
+          branch = 'maintenance/ai-pins'
+          ref = 'refs/heads/' + branch
+          message = 'Review verified local AI assets and official Qwen candidates'
+          allowed = {'src/ai-assets.json', 'src/native-files.json', 'docs/qwen-watch.json'}
+          files = json.loads(os.environ['CHECKED_FILES'])
+          if set(files) != allowed or os.environ['GITHUB_REF'] == ref:
+              raise SystemExit('Unexpected payload or branch.')
+
+          def api(path, method='GET', **data):
+              cmd = ['gh', 'api', '--method', method, 'repos/' + repo + ('/' + path if path else '')]
+              if data:
+                  cmd.extend(['--input', '-'])
+              return json.loads(subprocess.check_output(cmd, input=json.dumps(data).encode() if data else None))
+
+          def guard():
+              if api('')['default_branch'] != os.environ['GITHUB_REF_NAME']:
+                  raise SystemExit('Default branch changed. Start a fresh run.')
+              default = api('git/ref/heads/' + quote(os.environ['GITHUB_REF_NAME']))['object']['sha']
+              if default != base:
+                  raise SystemExit('Default branch moved during validation. Start a fresh run.')
+
+          def summary(text):
+              with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as out:
+                  print(text, file=out)
+
+          guard()
+          base_tree = api('git/commits/' + base)['tree']['sha']
+          refs = api('git/matching-refs/heads/' + branch)
+          old = next((r['object']['sha'] for r in refs if r['ref'] == ref), None)
+          parents = [base]
+          old_tree = None
+          if old and old != base:
+              delta = api('compare/' + base + '...' + old)
+              if delta['ahead_by']:
+                  # Preserve human work, including edits to one of the managed files.
+                  if (len(delta['commits']) != delta['ahead_by'] or
+                      any((c.get('author') or {}).get('login') != 'github-actions[bot]' or
+                          c['commit']['message'] != message for c in delta['commits']) or
+                      any(f['filename'] not in allowed or f.get('previous_filename') for f in delta['files'])):
+                      raise SystemExit('Unexpected work on the review branch. Inspect it before retrying.')
+                  old_tree = api('git/commits/' + old)['tree']['sha']
+                  parents = [old, base] if delta['behind_by'] else [old]
+
+          entries = [{'path': p, 'mode': '100644', 'type': 'blob',
+                      'content': json.dumps(files[p], indent=2) + '\n'} for p in sorted(allowed)]
+          tree = api('git/trees', 'POST', base_tree=base_tree, tree=entries)['sha']
+          if tree == base_tree and old_tree is None:
+              summary('Verified. No updates available.')
+              raise SystemExit(0)
+          if tree != old_tree or len(parents) > 1:
+              candidate = api('git/commits', 'POST', message=message, tree=tree, parents=parents)['sha']
+              guard()
+              if old:
+                  api('git/refs/heads/' + branch, 'PATCH', sha=candidate, force=False)
+              else:
+                  api('git/refs', 'POST', ref=ref, sha=candidate)
+          else:
+              candidate = old
+          if tree == base_tree:
+              summary('Verified. The previous proposal was superseded and the review branch now matches the default tree.')
+          else:
+              url = os.environ['GITHUB_SERVER_URL'] + '/' + repo + '/compare/'
+              summary(f'[Review the candidate branch]({url}{quote(os.environ["GITHUB_REF_NAME"])}...{branch})'
+                      f' · [Exact verified diff]({url}{base}...{candidate})\n\n'
+                      'Follow docs/ai-updates.md before opening a pull request. No release has been published.')
+          PY

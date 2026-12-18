@@ -1,0 +1,250 @@
+/* Separate the hit target from the one-pixel time indicator. */
+#ticks,
+#rollTime,
+#waveGrid {
+  cursor: ew-resize;
+  touch-action: none;
+}
+#ticks,
+.rulerNumbers {
+  overflow: clip;
+}
+#ticks .rulerNumbers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#playhead,
+#cliphead,
+#waveGrid #waveHead {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  will-change: transform;
+}
+#cliphead {
+  left: 0;
+}
+#playhead:before,
+#cliphead:before {
+  display: none;
+}
+#playhead:after,
+#cliphead:after,
+#waveGrid #waveHead:after {
+  content: '';
+  position: absolute;
+  inset: 0 -5px;
+  cursor: grab;
+}
+#cliphead:after {
+  inset-inline: -3px;
+}
+#playhead:hover,
+#cliphead:hover,
+body.seeking #playhead,
+body.seeking #cliphead {
+  box-shadow:
+    0 0 0 1px var(--playhead),
+    0 0 8px 2px var(--accent-hover);
+}
+#headHandle,
+#rollHandle {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 100%;
+  z-index: 3;
+  cursor: grab;
+  touch-action: none;
+  will-change: transform;
+}
+#headHandle:before,
+#rollHandle:before {
+  content: '';
+  position: absolute;
+  inset: 0 -13px;
+  cursor: grab;
+}
+#headHandle:after,
+#rollHandle:after {
+  content: '';
+  position: absolute;
+  width: 17px;
+  height: 16px;
+  left: -8px;
+  bottom: 0;
+  background: var(--playhead);
+  border-radius: 3px 3px 0 0;
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+}
+#rollHandle:after {
+  width: 13px;
+  height: 12px;
+  left: -6px;
+}
+#headHandle:hover:after,
+#rollHandle:hover:after,
+body.seeking :is(#headHandle, #rollHandle):after {
+  background: var(--green);
+}
+body.seeking,
+body.seeking * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+#roll {
+  grid-template-rows: 34px 19px minmax(0, 1fr) 48px;
+  min-height: 170px;
+}
+#roll #aidDock {
+  grid-row: 2/5;
+}
+#rollTime {
+  grid-column: 1;
+  grid-row: 2;
+  position: relative;
+  overflow: hidden;
+  background: var(--tile);
+  border-bottom: 1px solid var(--line);
+  margin-left: 47px;
+  color: var(--dim);
+  font-size: 10px;
+}
+#noteTicks {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+}
+#noteTicks .rulerNumbers {
+  position: absolute;
+  inset: 0;
+}
+#rollTime {
+  margin-right: 10px;
+}
+#roll .toolrow .pitchTools .lockScale[aria-pressed='true'] {
+  color: var(--green);
+}
+.aidLinks [data-do='fitScale'] {
+  color: var(--green);
+}
+.aidLinks {
+  flex-wrap: wrap;
+}
+#noteTicks .tick {
+  padding: 2px 0 0 4px;
+  border-color: var(--border-emphasis);
+  font-size: 10px;
+}
+#roll #velocity {
+  grid-row: 4;
+}
+#roll #notes {
+  grid-row: 3;
+}
+#roll .pitchTools {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex: none;
+}
+#roll .pitchTools select {
+  font-size: 11px;
+  background: var(--tile);
+  border-radius: var(--radius-small);
+  max-width: 126px;
+  padding: 4px 3px;
+  cursor: pointer;
+  color: var(--ink);
+}
+#roll .pitchTools svg,
+.lockScale svg {
+  width: 13px;
+  height: 13px;
+}
+button.lockScale[aria-pressed='true'],
+#roll button.lockScale.on {
+  color: var(--green);
+  background: var(--accent-soft);
+}
+#roll .toolrow button {
+  white-space: nowrap;
+  flex: none;
+}
+#roll .toolrow button:hover {
+  background: var(--strong-hover);
+}
+#roll .toolrow select:focus-visible {
+  outline: 1px solid var(--green);
+}
+@container (width < 850px) {
+  #roll .toolrow {
+    gap: 2px;
+    padding-inline: 5px;
+  }
+  #roll .toolrow button {
+    padding-inline: 5px;
+  }
+  #roll .pitchTools select {
+    max-width: 94px;
+  }
+  #roll [data-do='quantize'] {
+    font-size: 10px;
+  }
+  #roll .guide-toggle span {
+    display: none;
+  }
+}
+@container (width < 600px) {
+  #roll .pitchTools select {
+    max-width: 86px;
+  }
+  #roll .toolrow [data-do='pointer'],
+  #roll .toolrow [data-do='pencil'] {
+    padding: 3px;
+  }
+}
+#transport [data-do='backplay'] svg {
+  transform: scaleX(-1);
+}
+#transport [data-do='backplay'].busy svg {
+  animation: cueSpin 1.3s linear infinite;
+}
+@keyframes cueSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #transport [data-do='backplay'].busy svg {
+    animation: none;
+  }
+}
+#transport [data-do='backplay'] {
+  color: var(--dim);
+}
+#transport [data-do='backplay'].live {
+  color: var(--green);
+}
+@media (max-width: 1120px) {
+  #transport {
+    gap: 1px;
+  }
+  #transport button {
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 980px) {
+  #bar .brand {
+    margin-right: 2px;
+  }
+  #transport {
+    gap: 0;
+  }
+  #transport button {
+    padding-inline: 4px;
+  }
+}

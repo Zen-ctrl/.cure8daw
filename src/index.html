@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'"
+    />
+    <title>cure8daw</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="find.css" />
+    <link rel="stylesheet" href="theory.css" />
+    <link rel="stylesheet" href="web/panel.css" />
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="color-wheel.css" />
+    <link rel="stylesheet" href="arrangement.css" />
+    <link rel="stylesheet" href="visuals.css" />
+    <link rel="stylesheet" href="guide-roll.css" />
+    <link rel="stylesheet" href="theory-aids.css" />
+    <link rel="stylesheet" href="waveform.css" />
+    <link rel="stylesheet" href="timeline.css" />
+    <link rel="stylesheet" href="takes.css" />
+    <link rel="stylesheet" href="proteus.css" />
+    <link rel="stylesheet" href="broadcast.css" />
+    <link rel="stylesheet" href="sleeve.css" />
+    <link rel="stylesheet" href="index-layout.css" />
+    <link rel="stylesheet" href="foundry.css" />
+  </head>
+  <body>
+    <header id="bar"></header>
+    <nav id="projects" class="row" aria-label="Projects">
+      <div id="projectStrip" role="tablist"></div>
+      <button data-do="new" title="New tab · Ctrl+N" data-i="Plus"></button>
+      <div class="push"></div>
+      <button id="pasteProject" data-do="paste" title="Paste into this project · Ctrl+V" hidden></button>
+      <button id="findButton" title="Search everything · Ctrl+K" aria-label="Find in cure8daw" aria-haspopup="dialog"></button>
+      <button id="themeButton" title="Theme studio · Ctrl+Shift+T" data-do="themes" data-i="Palette" aria-label="Theme studio"></button>
+      <button id="micButton" title="Record microphone" data-do="mic"></button>
+      <button id="webButton" title="Project browser · Ctrl+L" aria-expanded="false"></button>
+      <button id="labButton" data-do="separate" title="Separate source stems and recover MIDI"></button>
+      <button id="pairButton" data-do="pair" title="Split projects · Ctrl+\"></button>
+    </nav>
+    <main>
+      <aside>
+        <div class="sidehead row">
+          <div id="projectName"></div>
+          <div class="push"></div>
+          <button data-do="history" title="Session changes" data-i="History"></button
+          ><button data-do="clearChat" title="New conversation" data-i="Plus"></button>
+        </div>
+        <section id="broadcast" aria-label="Master output monitor">
+          <div class="fmHead"><b>Master out</b><span></span><output id="fmDb">−∞ dB</output></div>
+          <div class="fmDeck"><button id="fmDisc" data-do="space" aria-label="Play or pause" title="Play or pause"><img src="../assets/mark.svg" alt=""></button>
+          <div class="fmReadout"><output id="fmTime">00:00.00</output><canvas id="fmScope" width="448" height="72" aria-label="Output spectrum"></canvas></div></div>
+        </section>
+        <section id="thread"></section>
+        <div id="context"></div>
+        <div id="compose">
+          <textarea
+            maxlength="1200"
+            placeholder="Describe an edit to your project…"
+            id="prompt"
+            rows="2"
+          ></textarea>
+          <div class="row">
+            <button id="mode" data-do="aiMode">Edit</button>
+            <div class="push"></div>
+            <button id="model" data-do="connections"></button
+            ><button id="send" data-do="send" data-i="ArrowUp" title="Send · Enter"></button>
+          </div>
+        </div>
+      </aside>
+      <div id="sideSplit" class="split"></div>
+      <section id="workspace">
+        <div id="arrangeArea">
+        <div id="editBar" class="row" role="group" aria-label="Clip editing"></div>
+        <div id="panes">
+          <section id="focusPane">
+            <div class="paneHead" id="focusName"></div>
+            <div id="arrange"></div>
+          </section>
+          <div id="pairSplit" class="split" hidden></div>
+          <section id="peerPane" hidden>
+            <div class="paneHead" id="peerName"></div>
+            <div id="peerArrange"></div>
+          </section>
+        </div>
+        </div>
+        <div id="split" class="split"></div>
+        <section id="takeMonitor" hidden aria-label="Mic recording"></section>
+        <div id="detail">
+          <div id="tabs" class="row"></div>
+          <div id="editor"></div>
+          <section id="visPanel" hidden aria-label="Live visuals"></section>
+        </div>
+      </section>
+      <div id="webSplit" hidden></div>
+      <section id="webPanel" hidden aria-label="Project browser"></section>
+    </main>
+    <div id="performance" hidden><canvas></canvas></div>
+    <footer class="row">
+      <span class="led"></span><span id="status">Ready</span>
+      <div class="push"></div>
+      <button id="bridgeStatus" data-do="connections" hidden></button><span id="deviceStatus"></span
+      ><span id="voices"></span><button data-do="settings" id="rate"></button>
+    </footer>
+    <div id="timingGuide" hidden></div>
+    <div id="timingTip" hidden></div>
+    <div id="toast" hidden></div>
+    <div id="menu" hidden></div>
+    <dialog id="dialog"></dialog>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

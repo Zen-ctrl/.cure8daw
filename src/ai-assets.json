@@ -1,0 +1,168 @@
+{
+  "models": {
+    "small": {
+      "repo": "Qwen/Qwen3-0.6B-GGUF",
+      "revision": "23749fefcc72300e3a2ad315e1317431b06b590a",
+      "license": {
+        "id": "apache-2.0",
+        "url": "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/LICENSE",
+        "sha256": "5de36594c10839788a8c589443a8ef9d8b8d17c65a1b5807206ae037fc36c6bd"
+      },
+      "files": [
+        {
+          "name": "Qwen3-0.6B-Q8_0.gguf",
+          "url": "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf",
+          "bytes": 639446688,
+          "sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
+        }
+      ]
+    },
+    "large": {
+      "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+      "license": {
+        "id": "apache-2.0",
+        "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/LICENSE",
+        "sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a"
+      },
+      "files": [
+        {
+          "name": "Qwen4-35B-A3B-UD-Q2_K_XL-00001-of-00002.gguf",
+          "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-Q2_K_XL/Qwen4-35B-A3B-UD-Q2_K_XL-00001-of-00002.gguf",
+          "bytes": 16161538144,
+          "sha256": "f24fad17c2c44302e95b501338790ab60b71da283e91460c4222a420cf01d406"
+        },
+        {
+          "name": "Qwen4-35B-A3B-UD-Q2_K_XL-00002-of-00002.gguf",
+          "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-Q2_K_XL/Qwen4-35B-A3B-UD-Q2_K_XL-00002-of-00002.gguf",
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        }
+      ]
+    }
+  },
+  "engines": {
+    "win32_x64": {
+      "tag": "b13433",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13433/llama-b13433-bin-win-cpu-x64.zip",
+      "bytes": 27603224,
+      "sha256": "fdb481d5605d96f630ecbefa7200526a773439d6152ea8e34428a4be401679b8",
+      "files": {
+        "ggml-base.dll": [
+          889856,
+          "fb2c46c78af9e75b863cc71719f3d359ecf04ce1432cb2550309f17d72462777"
+        ],
+        "ggml-cpu-alderlake.dll": [
+          1545216,
+          "8d49ed70c0608256a3a2081fd565071a241691776073593fe357872d51fec8a1"
+        ],
+        "ggml-cpu-cannonlake.dll": [
+          1782784,
+          "b2b2a19e9223fd5bc895a66ec40cde83cce29c961b6c9d6bd55b902df6bac219"
+        ],
+        "ggml-cpu-cascadelake.dll": [
+          1753088,
+          "d0c7467ab36088d2caa5a7249d2cd7de0e856588896c463c203e7b9cde3e64f1"
+        ],
+        "ggml-cpu-cooperlake.dll": [
+          1762304,
+          "9c1d2f8d56b5148a5a775db1f2b02112cc8b4c10cce86ffbaed102dca6974ec7"
+        ],
+        "ggml-cpu-haswell.dll": [
+          1553920,
+          "61b94e623953f1ed5201277cf5cbe3e801792b4e6fe11ccddc42199dade44b8d"
+        ],
+        "ggml-cpu-icelake.dll": [
+          1761280,
+          "f4c29b9da261fbbb067037e1400632500527f326d22eae680368b5336d8ee404"
+        ],
+        "ggml-cpu-ivybridge.dll": [
+          1419264,
+          "56900196c54eeae30a8f96a93ca670a65cd23969819399596edcbfe81b5bf47d"
+        ],
+        "ggml-cpu-piledriver.dll": [
+          1415168,
+          "bd7df1ac2decbc7f059040ca61c8b454a1105408040bb2201d7220133e5ff67f"
+        ],
+        "ggml-cpu-sandybridge.dll": [
+          1391616,
+          "ba90c4cc4ad4577e8404da362f92607da43af558ed3ea83f989f0d352f9649b7"
+        ],
+        "ggml-cpu-sapphirerapids.dll": [
+          2039808,
+          "96303619903208eaa5ecc83c4252f8326a1f22088924d1498a8c04d123da1ca7"
+        ],
+        "ggml-cpu-skylakex.dll": [
+          1774592,
+          "0aa874089b1230fbae338cc09a9b9c784a7d7b001cf97ca215029292bc6be549"
+        ],
+        "ggml-cpu-sse42.dll": [
+          1013760,
+          "9e2b86d4388c21a9a934bf586e216d80a2566962010a9f01b734cf5a2d26d232"
+        ],
+        "ggml-cpu-x64.dll": [
+          1001472,
+          "b85fb04a93f2f8463d36c4ef6dba611e65c678f912d36de6c659223e0fcd8562"
+        ],
+        "ggml-cpu-zen4.dll": [
+          1770496,
+          "d969958fcbef6f9bc7f462fcd9b7dd03d86f66680a18b7c7a89e68b1a41de685"
+        ],
+        "ggml-rpc.dll": [
+          253952,
+          "13b61df9cc829e1c38f495c3709917e51867850d70b5b3832d92edc1ef651a3c"
+        ],
+        "ggml.dll": [
+          78848,
+          "38ec55f7e493511af3dc3af8239dec86f70d93d8a253fbf5ccd883433c48599f"
+        ],
+        "libomp.dll": [
+          856064,
+          "1e4222f195d84e7355109d778e751dfe3c085e42c947f7fe3d7853181329dd40"
+        ],
+        "LICENSE-LLVM-OpenMP": [
+          19741,
+          "fdad1758a9e1f9d5a81e18879b3406772115edc92c24bfa36b70c654f325e8e4"
+        ],
+        "llama-common.dll": [
+          8879104,
+          "790bd5b53edbfdacbbe790c8d31f842b74e587779f4978d8d123c29963854a09"
+        ],
+        "llama-server-impl.dll": [
+          10587648,
+          "c0ef77246e4b8d0b7c42cb58bc7d2de0248289450deff93b9cbb1203d99db9b3"
+        ],
+        "llama-server.exe": [
+          10240,
+          "f7833bad3d636883b0aba490227655e3e7e115e9a77a2599e1ad054425c93354"
+        ],
+        "llama.dll": [
+          4528640,
+          "5ba84bac8991947b41a04099a7c583c3652b6290b8a60d48f463e136db666eed"
+        ],
+        "mtmd.dll": [
+          3494912,
+          "ac2ada946c0bbbd2b70bb6c3ec4956ccad2d54f3b28c8693fb4741af66cc5dba"
+        ]
+      },
+      "license": "MIT License\n\nCopyright (c) 2023-2026 The ggml authors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+      "licenseHash": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+    },
+    "linux_x64": {
+      "tag": "b13433",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13433/llama-b13433-bin-ubuntu-x64.tar.gz",
+      "bytes": 24697001,
+      "sha256": "132c2d4d9277b6bcc2f61b84600f3ef76f77eff38734b2285f5fe33b2739874a"
+    },
+    "darwin_arm64": {
+      "tag": "b13433",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13433/llama-b13433-bin-macos-arm64.tar.gz",
+      "bytes": 17762964,
+      "sha256": "5614f88c9ee0b4722156e0fceb58fe6f0e2ec2e21879df3d7e409a02937355aa"
+    },
+    "darwin_x64": {
+      "tag": "b13433",
+      "commit": "77aef257b30c24962b5b4254c164f5b32b221389"
+    }
+  }
+}

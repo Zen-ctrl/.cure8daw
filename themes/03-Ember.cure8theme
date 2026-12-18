@@ -1,0 +1,39 @@
+{
+  "format": "cure8theme",
+  "version": 1,
+  "name": "Ember",
+  "colors": {
+    "bg": "#171210",
+    "bar": "#1c1615",
+    "panel": "#231d1b",
+    "sidebar": "#211a18",
+    "editor": "#20150e",
+    "tile": "#32241a",
+    "hover": "#453326",
+    "line": "#3c2e24",
+    "track": "#292320",
+    "ink": "#fff1dc",
+    "dim": "#cdbdb2",
+    "quiet": "#aa9383",
+    "green": "#ffaf77",
+    "red": "#ff828e",
+    "meter": "#ecb772",
+    "timeline": "#1c1817",
+    "grid": "#41352e",
+    "playhead": "#ff8962",
+    "keys": "#ece7e4",
+    "blacks": "#1c1612",
+    "notes": "auto",
+    "wave": "auto"
+  },
+  "radius": 3,
+  "background": {
+    "image": "",
+    "scope": "studio",
+    "fit": "cover",
+    "position": "center",
+    "strength": 45,
+    "blur": 0,
+    "still": false
+  }
+}

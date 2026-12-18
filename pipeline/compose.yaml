@@ -1,0 +1,60 @@
+name: cure8-pipeline
+
+x-service: &service
+  init: true
+  ports:
+    - "127.0.0.1:38927:38927"
+  environment:
+    - CURE8_PIPELINE_TOKEN
+  volumes:
+    - model-cache:/cache
+    - masked-projects:/jobs
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: ["ALL"]
+  stop_grace_period: 45s
+
+services:
+  cpu:
+    <<: *service
+    profiles: [cpu]
+    build:
+      context: .
+      target: studio
+      args:
+        TORCH_BACKEND: cpu
+
+  gpu:
+    <<: *service
+    profiles: [gpu]
+    gpus: all
+    build:
+      context: .
+      target: studio
+      args:
+        TORCH_BACKEND: cu128
+
+  research:
+    <<: *service
+    profiles: [research]
+    gpus: all
+    environment:
+      - CURE8_PIPELINE_TOKEN
+      - HF_TOKEN
+    build:
+      context: .
+      target: research
+      args:
+        TORCH_BACKEND: cu128
+    volumes:
+      - research-cache:/cache
+    # Includes upload, all scratch, and final job outputs. Download results
+    # before stopping. This profile never mounts the other profiles' jobs.
+    tmpfs:
+      - /jobs:rw,noexec,nosuid,nodev,uid=10001,gid=10001,mode=0700,size=12g
+      - /tmp:rw,noexec,nosuid,nodev,mode=1777,size=1g
+
+volumes:
+  model-cache:
+  research-cache:
+  masked-projects:

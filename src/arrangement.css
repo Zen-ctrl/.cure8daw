@@ -1,0 +1,338 @@
+#arrangeArea {
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: 34px minmax(0, 1fr);
+  container-type: inline-size;
+}
+#editBar {
+  background: var(--solid-panel);
+  border-bottom: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--dim);
+  padding: 0 9px;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#editBar .snap-set {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  flex: none;
+}
+#editBar svg {
+  width: 14px;
+  height: 14px;
+}
+#editBar select,
+#editBar button {
+  background: var(--tile);
+  border-radius: var(--radius-small);
+  padding: 3px 6px;
+  white-space: nowrap;
+  height: 24px;
+  color: var(--ink);
+  flex: none;
+}
+#editBar select {
+  font-weight: 500;
+}
+#editBar select option {
+  color: var(--ink);
+  background: var(--solid-panel);
+}
+#editBar .snap-set > * {
+  border-radius: 0;
+}
+#editBar button[aria-pressed='true'] {
+  color: var(--green);
+  background: var(--accent-hover);
+}
+#editBar button[aria-pressed='false'] {
+  color: var(--quiet);
+}
+#editBar button:focus-visible,
+#editBar select:focus-visible {
+  outline-offset: -1px;
+}
+#editBar button:hover,
+#editBar select:hover {
+  background: var(--hover);
+}
+#editBar [data-do='snapHelp'] {
+  background: none;
+  color: var(--dim);
+}
+.overlap-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.timingNote {
+  font-size: 11px;
+  color: var(--dim);
+}
+@container (width < 810px) {
+  .timingNote span {
+    display: none;
+  }
+}
+@container (width < 675px) {
+  .timingNote {
+    display: none;
+  }
+}
+@container (width < 567px) {
+  .overlap-label span,
+  #editBar [data-do='snapToggle'] span {
+    display: none;
+  }
+  #editBar {
+    gap: 3px;
+    padding: 0 4px;
+  }
+}
+#panes .grid {
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to right, var(--roll-beat) 1px, transparent 1px),
+    linear-gradient(to right, var(--snap-line) 1px, transparent 1px);
+  background-size:
+    var(--bar-width) 100%,
+    calc(var(--bar-width) / 4) 100%,
+    var(--snap-width) 100%;
+}
+#panes .grid .block.moving {
+  z-index: 8;
+  opacity: 0.92;
+  box-shadow: 0 4px 12px #0005;
+  pointer-events: none;
+}
+#panes .lane.movingRow {
+  z-index: 4;
+}
+#panes .grid .block.rejected {
+  outline: 1px solid var(--red);
+  opacity: 0.58;
+}
+.fade-art,
+#fadeDrawing {
+  position: absolute;
+  inset: 17px 0 0 0;
+  pointer-events: none;
+}
+.fade-shape {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: none;
+}
+.fade-mask {
+  fill: #080a0d66;
+}
+.fade-line,
+.fade-partner {
+  stroke: var(--ink);
+  stroke-width: 1.45;
+  filter: drop-shadow(0 1px 1px #0005);
+}
+.fade-partner {
+  stroke: var(--green);
+}
+.fade-shape.linked {
+  background: color-mix(in srgb, var(--green) 12%, transparent);
+}
+.fade-grip {
+  position: absolute;
+  top: -6px;
+  width: 12px;
+  height: 14px;
+  cursor: ew-resize;
+  z-index: 2;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+}
+.fade-grip:before {
+  content: '';
+  height: 7px;
+  width: 7px;
+  box-sizing: border-box;
+  background: var(--ink);
+  border: 1px solid var(--solid-base);
+  border-radius: 2px;
+  box-shadow: 0 1px 3px #0004;
+}
+#arrange .block:is(.chosen, :hover) .fade-grip {
+  pointer-events: auto;
+  opacity: 1;
+}
+#arrange .block.moving .fade-grip {
+  pointer-events: none;
+}
+#arrange .fade-grip:hover:before {
+  width: 10px;
+  height: 10px;
+  background: var(--green);
+}
+.fade-grip.out:last-child {
+  top: -5px;
+}
+.landingGuide,
+#timingGuide,
+#timingTip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 80;
+}
+.landingGuide {
+  border: 1px dashed var(--green);
+  border-left: 2px solid var(--green);
+  background: color-mix(in srgb, var(--green) 10%, transparent);
+}
+#timingGuide {
+  border-left: 1px solid var(--green);
+  box-shadow: 1px 0 #0003;
+}
+#timingGuide.rejected {
+  border-color: var(--red);
+}
+#timingTip,
+.landingGuide > span {
+  background: var(--solid-base);
+  color: var(--green);
+  padding: 6px 9px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius);
+  font-size: 11.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  box-shadow: 0 3px 16px #0005;
+}
+#timingTip.rejected {
+  color: var(--red);
+  border-color: var(--red);
+}
+.landingGuide > span {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+}
+#dialog:has(#fadeEditor) {
+  width: min(655px, 92vw);
+  max-height: 94vh;
+}
+#fadeEditor {
+  margin-top: 6px;
+}
+#fadeEditor .fade-caption {
+  margin: 0 0 9px;
+  color: var(--dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+#fadeEditor .fade-caption b {
+  color: var(--tint);
+}
+#fadePreview {
+  position: relative;
+  height: 104px;
+  background:
+    repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 6.25%), var(--solid-base);
+  border-radius: var(--radius);
+  border: 1px solid var(--border-emphasis);
+  overflow: hidden;
+}
+#fadePreview canvas {
+  width: 100%;
+  height: 100%;
+  opacity: 0.8;
+  pointer-events: none;
+}
+#fadeDrawing {
+  top: 2px;
+  bottom: 2px;
+}
+#fadeDrawing .fade-line,
+#fadeDrawing .fade-partner {
+  stroke-width: 2;
+}
+#fadeEditor .fade-link {
+  margin-top: 12px;
+}
+#fadeEditor .fade-link span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+#fadeEditor .fade-link button.on {
+  background: var(--accent-hover);
+  color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+#fadeAdvice {
+  color: var(--dim);
+  font-size: 12px;
+  min-height: 18px;
+}
+.fade-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 13px;
+}
+#fadeEditor .edge-edit {
+  border-radius: var(--radius-large);
+  border: 1px solid var(--line);
+  background: var(--solid-panel);
+  padding: 4px 11px 6px;
+}
+#fadeEditor .edge-edit input[type='range'] {
+  width: 100%;
+  accent-color: var(--green);
+}
+#fadeEditor .edge-edit input[type='number'] {
+  width: 79px;
+}
+#fadeEditor .edge-edit output {
+  color: var(--green);
+  font-size: 11px;
+}
+#fadeEditor .edge-edit select {
+  width: 115px;
+}
+#fadeEditor .fade-presets button {
+  padding: 4px;
+  flex: 1;
+}
+#fadeEditor .primary {
+  margin-left: 0;
+}
+#fadeEditor p {
+  font-size: 12px;
+  margin: 11px 0 14px;
+}
+#snapHelp p {
+  margin: 4px 0 12px;
+}
+#snapHelp b {
+  display: block;
+  color: var(--green);
+  margin-top: 14px;
+}
+@media (max-height: 730px) {
+  #fadePreview {
+    height: 68px;
+  }
+  #fadeEditor p {
+    margin: 7px 0;
+  }
+}

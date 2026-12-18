@@ -1,0 +1,71 @@
+#roll {
+  container-type: inline-size;
+}
+#roll > .toolrow {
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+#roll > .toolrow select {
+  flex-shrink: 0;
+}
+#roll .guide-toggle.on {
+  color: var(--green);
+  background: var(--accent-hover);
+}
+#roll .guide-toggle svg {
+  width: 13px;
+  height: 13px;
+}
+@container (width < 590px) {
+  #roll > .toolrow {
+    padding: 0 4px;
+    gap: 2px;
+  }
+  #roll > .toolrow button {
+    padding-inline: 5px;
+  }
+}
+@container (width < 500px) {
+  #roll .guide-toggle span {
+    display: none;
+  }
+}
+
+/* Keep the original 47 px key hit area and give the scale positions a
+   left-aligned column, including on accidentals. */
+#keys.guided .key.aid-scale {
+  justify-content: space-between;
+  font-size: clamp(8px, calc(var(--nh) - 1px), 10px);
+  line-height: 1;
+  font-weight: 500;
+  color: var(--blacks);
+  padding: 0 4px;
+}
+#keys.guided .key.black {
+  width: 86%;
+  color: var(--keys);
+}
+#keys.guided .aid-scale::before {
+  content: attr(data-degree);
+  font-weight: 650;
+  opacity: 0.72;
+}
+#keys.guided .key.aid-tonic {
+  background: var(--green);
+  color: var(--on-green);
+  font-weight: 700;
+}
+#keys.guided .key:active {
+  background: var(--note-color);
+}
+#rollLayer .aid-tonic {
+  box-shadow: inset 2px 0 0 var(--ink);
+}
+/* The diagonal pattern works even when the track already uses amber.
+   Retain the separate hover/selection outline and the resize hit area. */
+#rollLayer .aid-outside {
+  background-color: color-mix(in srgb, var(--warning) 75%, var(--note-color));
+  background-image: repeating-linear-gradient(120deg, transparent 0 3px, var(--solid-base) 3px 4px);
+  box-shadow: inset 0 0 0 1px var(--warning);
+}

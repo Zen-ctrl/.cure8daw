@@ -1,0 +1,483 @@
+/* Marigold. The two printed motifs are original, self-contained vectors. */
+:root[data-layout='sleeve'] {
+  --sleeve-flower: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-60 -60 120 120' fill='none' stroke='%2349231b' stroke-width='1.1'%3E%3Cdefs%3E%3Cpath id='p' fill='%23ffeab2' d='M-6-36Q-9-49 0-59Q9-49 6-36L0-17Z'/%3E%3Cg id='a'%3E%3Cuse href='%23p'/%3E%3Cuse href='%23p' transform='rotate(15)'/%3E%3Cuse href='%23p' transform='rotate(30)'/%3E%3Cuse href='%23p' transform='rotate(45)'/%3E%3Cuse href='%23p' transform='rotate(60)'/%3E%3Cuse href='%23p' transform='rotate(75)'/%3E%3C/g%3E%3Cg id='b'%3E%3Cellipse rx='13' ry='48'/%3E%3Cellipse rx='13' ry='48' transform='rotate(15)'/%3E%3Cellipse rx='13' ry='48' transform='rotate(30)'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23a'/%3E%3Cuse href='%23a' transform='rotate(90)'/%3E%3Cuse href='%23a' transform='rotate(180)'/%3E%3Cuse href='%23a' transform='rotate(270)'/%3E%3Ccircle r='37' fill='%23eaaa25'/%3E%3Cuse href='%23b'/%3E%3Cuse href='%23b' transform='rotate(45)'/%3E%3Cuse href='%23b' transform='rotate(90)'/%3E%3Cuse href='%23b' transform='rotate(135)'/%3E%3Ccircle r='21' fill='%23421c1b'/%3E%3Ccircle r='17' stroke='%23fff2cc' stroke-width='2' stroke-dasharray='2 3.34'/%3E%3Ccircle r='12' fill='%23c6d76c'/%3E%3Ccircle r='5' fill='%23e35221'/%3E%3C/svg%3E");
+  --sleeve-trim: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='%238f9146' d='M0 0h16v16H0z'/%3E%3Cpath stroke='%2348211b' fill='%23daad33' d='M8 1Q9 7 15 8Q9 9 8 15Q7 9 1 8Q7 7 8 1Z'/%3E%3Ccircle cx='8' cy='8' r='2.4' fill='%23532028'/%3E%3Cpath stroke='%23f4dea4' fill='%2370272a' d='M4 0L0 4L-4 0L0-4ZM12 0L16 4L20 0L16-4ZM0 12L4 16L0 20L-4 16ZM16 12L20 16L16 20L12 16Z'/%3E%3C/svg%3E");
+  --sleeve-paper: #ffe6a8;
+  --sleeve-coffee: #321a19;
+  --sleeve-orange: #f7781b;
+  --sleeve-moss: #b6c853;
+  --sleeve-stripes: repeating-linear-gradient(
+    to bottom,
+    #421d1d 0 2px,
+    #d76b28 2px 3px,
+    #ffe4a1 3px 7px,
+    #acb556 7px 8px,
+    #52211c 8px 10px,
+    #f9d584 10px 11px,
+    #713129 11px 13px
+  );
+  --sleeve-face: Georgia, 'Times New Roman', serif;
+  --sleeve-numbers: 'Cascadia Mono', Consolas, monospace;
+
+  /* Keep the print on the outside of the working area. Browser and split
+     pane geometry belong to the main layout, including their drag handles. */
+  & body:not(.webOpen, .webWide) main {
+    background:
+      var(--sleeve-trim) left center / 7px 7px repeat-y,
+      var(--sleeve-trim) right center / 7px 7px repeat-y;
+  }
+  & #bar {
+    box-shadow:
+      inset 0 2px var(--sleeve-orange),
+      inset 0 3px var(--sleeve-coffee),
+      inset 0 4px #d2a334;
+  }
+  & #bar .brand {
+    font-weight: 850;
+    letter-spacing: -0.055em;
+    color: var(--green);
+  }
+  & #bar .brand img {
+    filter: sepia(1) saturate(2.35) brightness(1.07);
+  }
+  & #bar .brand span {
+    color: var(--ink);
+    font-weight: 470;
+  }
+  & #master {
+    accent-color: var(--green);
+  }
+  & #transport #beat {
+    color: var(--green);
+    font: bold 13px var(--sleeve-numbers);
+  }
+  & #transport button[data-do='play'] {
+    background: var(--green);
+    color: var(--on-green);
+    border-radius: 45%;
+  }
+  & #transport button[data-do='play']:hover {
+    filter: brightness(1.16);
+  }
+  & #projects > .push {
+    height: 11px;
+    margin-inline: 5px;
+    background:
+      linear-gradient(
+        to right,
+        transparent 58%,
+        #ffb400ce 58% 69%,
+        #ed7816d9 69% 77%,
+        #b2bd44d9 77% 87%,
+        #77965dd4 87% 94%,
+        transparent 94%
+      ),
+      var(--sleeve-stripes);
+    border-radius: 6px;
+  }
+  & #projectStrip .projectTab {
+    border-radius: 15px;
+    padding-inline: 5px;
+  }
+  & #projectStrip .projectTab.selected {
+    background: var(--green);
+    border-color: transparent;
+  }
+  & #projectStrip .projectTab.selected button {
+    color: var(--on-green);
+    font-weight: 730;
+  }
+  & #projectStrip .projectTab.selected button:hover {
+    background: #64311726;
+  }
+  & #projectStrip .projectTab.selected em {
+    background: var(--on-green);
+  }
+  & :is(#workspace, main > aside) {
+    border-color: var(--border-emphasis);
+  }
+  & #editBar {
+    box-shadow: inset 0 -1px #a5753d;
+  }
+  & #editBar button[aria-pressed='true'] {
+    color: var(--on-green);
+    background: var(--green);
+    font-weight: 720;
+  }
+  & #editBar button[aria-pressed='true']:hover {
+    filter: brightness(1.14);
+  }
+  & .corner .push {
+    height: 5px;
+    background: repeating-linear-gradient(0deg, var(--border-emphasis) 0 1px, transparent 1px 2px);
+  }
+  & .corner button {
+    font-weight: 670;
+  }
+  & .lane .controls .name {
+    font-weight: 670;
+  }
+  & .lane.selected .controls {
+    box-shadow: inset 3px 0 var(--green);
+  }
+  & .controls button:not(.name) {
+    border-radius: 10px;
+    font-weight: 650;
+  }
+  & .controls .meter {
+    width: 3px;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  & .block {
+    border-color: color-mix(in srgb, var(--tint) 54%, var(--solid-base));
+  }
+  & .block .label {
+    font-weight: 670;
+    background: color-mix(in srgb, var(--tint) 27%, var(--solid-panel));
+    color: var(--ink);
+  }
+  & .block.chosen {
+    border-color: var(--green);
+  }
+  & .block.chosen .label {
+    color: var(--on-green);
+    background: var(--green);
+  }
+  & .block:hover {
+    border-color: var(--ink);
+  }
+  & #tabs {
+    background: var(--panel);
+  }
+  & #tabs > .cut {
+    font-weight: 760;
+    color: var(--green);
+  }
+  & #tabs .group {
+    border-radius: 14px;
+  }
+  & #tabs .group button {
+    border-radius: 12px;
+  }
+  & #tabs .group button.on {
+    background: var(--green);
+    color: var(--on-green);
+    font-weight: 700;
+  }
+  & #tabs .group button.on:hover {
+    filter: brightness(1.13);
+  }
+  & footer {
+    color: var(--dim);
+  }
+  & footer .led {
+    box-shadow: 0 0 0 2px var(--accent-line);
+  }
+
+  /* Master output, using the same analyser and play button as Relay FM. */
+  & .sidehead {
+    height: 34px;
+    background: var(--panel);
+  }
+  & #projectName {
+    font-weight: 700;
+    letter-spacing: 0.015em;
+  }
+  & #projectName svg {
+    color: var(--green);
+  }
+  & #broadcast {
+    display: block;
+    flex: none;
+    container-type: inline-size;
+    padding: 9px;
+    background: var(--sleeve-trim) center / 14px 14px;
+    color: var(--sleeve-paper);
+    overflow: hidden;
+    border-block: 1px solid var(--sleeve-coffee);
+  }
+  & .fmHead {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 6px 11px;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    background: var(--sleeve-coffee);
+    border-radius: 4px 4px 0 0;
+  }
+  & .fmHead b {
+    font-weight: 760;
+  }
+  & .fmHead span {
+    flex: 1;
+    height: 6px;
+    border-block: 1px solid #dba238;
+    background: linear-gradient(#ba6932 0 0) center / 100% 2px no-repeat;
+  }
+  & .fmHead output {
+    color: #dce578;
+    text-transform: none;
+    letter-spacing: -0.02em;
+    font: 700 12px var(--sleeve-numbers);
+  }
+  & .fmDeck {
+    display: flex;
+    align-items: center;
+    gap: 5%;
+    padding: 10px 5% 16px 6%;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+      linear-gradient(
+        90deg,
+        transparent 15%,
+        #ffc400dc 15% 24%,
+        #cf8a0ccf 24% 30%,
+        #a8b343e8 30% 41%,
+        #789763e6 41% 47%,
+        transparent 47%
+      ),
+      var(--sleeve-stripes);
+    border-radius: 0 0 4px 4px;
+    border: 4px solid var(--sleeve-coffee);
+    border-top: 0;
+  }
+  & .fmDeck::before,
+  & .fmDeck::after {
+    content: '';
+    position: absolute;
+    background: var(--sleeve-flower) center / contain no-repeat;
+    aspect-ratio: 1;
+    pointer-events: none;
+    z-index: 2;
+  }
+  & .fmDeck::before {
+    width: 18%;
+    left: -2.5%;
+    bottom: -5%;
+  }
+  & .fmDeck::after {
+    width: 11%;
+    left: 34%;
+    top: -4%;
+  }
+  & #fmDisc {
+    position: relative;
+    isolation: isolate;
+    padding: 0;
+    width: min(36cqi, 134px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: repeating-radial-gradient(circle, #231619 0 1px, #392524 1.5px 2px, #1b1314 2.5px 4px);
+    border: 2px solid #1e1213;
+    box-shadow:
+      -3px 3px 0 #e5a016,
+      -6px 6px 0 #35201a,
+      -9px 9px 0 #a6b55c;
+  }
+  & #fmDisc::before,
+  & #fmDisc::after {
+    content: '';
+    position: absolute;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: -1;
+  }
+  & #fmDisc::before {
+    inset: 0;
+    background: conic-gradient(
+      transparent 0 28deg,
+      #ffe9be40 48deg,
+      transparent 75deg 208deg,
+      #fff2d630 228deg,
+      transparent 255deg
+    );
+  }
+  & #fmDisc::after {
+    inset: 15%;
+    background:
+      radial-gradient(circle, transparent 57%, #9b3616 58% 59%, transparent 60%), var(--sleeve-orange);
+    border: 1px solid #ffae32;
+  }
+  & #fmDisc img {
+    width: 53%;
+    filter: brightness(0) saturate(100%) invert(12%) sepia(61%) saturate(2068%) hue-rotate(349deg);
+    pointer-events: none;
+  }
+  & #fmDisc:hover::after {
+    background-color: #ffaf14;
+  }
+  & #fmDisc:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 2px;
+  }
+  & .fmReadout {
+    flex: 1;
+    min-width: 0;
+    border-radius: 4px;
+    color: var(--sleeve-paper);
+    background: #291718;
+    padding: 6px 3%;
+    box-shadow:
+      0 0 0 1px #dc9d38,
+      0 0 0 3px var(--sleeve-coffee);
+  }
+  & #fmTime {
+    display: block;
+    text-align: center;
+    font: 700 min(7.9cqi, 33px)/1.08 var(--sleeve-numbers);
+    letter-spacing: -0.055em;
+  }
+  & #fmScope {
+    display: block;
+    width: 100%;
+    height: clamp(22px, 10cqi, 42px);
+    margin-top: 6px;
+    --meter: #c5da68;
+    --green: #ffba28;
+    --line: #c48a48;
+  }
+
+  /* A cream insert for chord suggestions. Keep conversation text and the
+     composer on the same high-contrast palette as the rest of the studio. */
+  & #thread {
+    padding: 13px 15px;
+  }
+  & #thread .threadIcon {
+    width: 33px;
+    height: 33px;
+    background: var(--sleeve-flower) center / contain no-repeat;
+  }
+  & #thread .threadIcon svg {
+    visibility: hidden;
+  }
+  & #thread h2 {
+    font: bold 21px/1.15 var(--sleeve-face);
+    letter-spacing: -0.04em;
+    color: var(--ink);
+  }
+  & #thread .card:has(.suggestchord) {
+    background:
+      linear-gradient(90deg, #f5c136 0 7%, #c1ce68 7% 12%, var(--sleeve-paper) 12% 100%) top / 100% 4px
+        no-repeat,
+      var(--sleeve-paper);
+    color: var(--sleeve-coffee);
+    border: 1px solid #e4b35b;
+    border-radius: 4px 18px 4px 4px;
+    padding: 6px 11px 3px;
+  }
+  & #thread .card:has(.suggestchord) b {
+    font-weight: 760;
+  }
+  & #thread .card:has(.suggestchord) button:not(.suggestchord) {
+    color: var(--sleeve-coffee);
+    background: transparent;
+    font-weight: 650;
+  }
+  & #thread .card:has(.suggestchord) button:not(.suggestchord):hover {
+    background: #dfb35c;
+  }
+  & #thread .card button.suggestchord {
+    background: var(--sleeve-coffee);
+    color: var(--sleeve-paper);
+    border-radius: 16px;
+    padding: 6px 1px;
+    font: bold 15px var(--sleeve-face);
+  }
+  & #thread .card button.suggestchord:hover {
+    background: #803814;
+  }
+  & #thread .card button.suggestchord:active {
+    color: var(--sleeve-coffee);
+    background: var(--sleeve-moss);
+  }
+  & #thread .card:has(.suggestchord) button:focus-visible {
+    outline-color: var(--sleeve-coffee);
+    outline-offset: 1px;
+  }
+  & #thread .suggestion {
+    padding-block: 7px;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+  & #thread .suggestion svg {
+    color: var(--meter);
+  }
+  & #thread .kicker {
+    color: var(--dim);
+    font-weight: 630;
+  }
+  & #compose {
+    border-color: var(--border-emphasis);
+  }
+  & #compose:focus-within {
+    border-color: var(--green);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-layout='sleeve'] #fmDisc img {
+    animation: fm-spin 4s linear infinite paused;
+  }
+  :root[data-layout='sleeve'] #fmDisc.spinning img {
+    animation-play-state: running;
+  }
+}
+@media (min-width: 1251px) {
+  :root[data-layout='sleeve'] body:not(.pair, .webOpen, .webWide) {
+    & .lane .controls {
+      padding-left: 36px;
+    }
+    & .lane .controls::before {
+      content: attr(data-number);
+      inset: 10px auto auto 7px;
+      width: 22px;
+      height: 22px;
+      text-align: center;
+      font: 700 11px/22px var(--sleeve-numbers);
+      border-radius: 50%;
+      color: var(--on-tint);
+      opacity: 1;
+    }
+    & .lane .controls::after {
+      content: '';
+      position: absolute;
+      top: 38px;
+      left: 9px;
+      width: 18px;
+      height: 7px;
+      background: repeating-linear-gradient(to bottom, var(--display-tint) 0 1px, transparent 1px 3px);
+      opacity: 0.65;
+    }
+  }
+}
+@media (max-height: 765px) {
+  :root[data-layout='sleeve'] {
+    & #broadcast {
+      padding: 6px;
+    }
+    & .fmHead {
+      padding-block: 4px;
+    }
+    & .fmDeck {
+      padding-block: 6px 10px;
+    }
+    & #fmDisc {
+      width: 66px;
+    }
+    & #fmTime {
+      font-size: min(7cqi, 23px);
+    }
+    & #fmScope {
+      height: 18px;
+      margin-top: 3px;
+    }
+    & #thread {
+      padding-block: 9px;
+    }
+  }
+}

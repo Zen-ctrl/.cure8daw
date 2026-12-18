@@ -1,0 +1,89 @@
+{
+  "appId": "studio.cure8.daw",
+  "productName": "cure8daw",
+  "asar": true,
+  "files": [
+    "src/**/*",
+    "!src/agents/sidecar/**/*",
+    "!src/plugins/bin/**/*",
+    "!src/plugins/**/*.cpp",
+    "!src/plugins/**/*.h",
+    "!src/**/test*",
+    "assets/**/*",
+    "themes/*.cure8theme",
+    "LICENSE",
+    "THIRD_PARTY.md",
+    "!src/plugins/native/**/*",
+    "!src/plugins/test/**/*",
+    "!src/**/*.md",
+    "!node_modules/vexflow/build/{cjs,types}/**/*",
+    "!node_modules/vexflow/build/esm/tests/**/*",
+    "!node_modules/vexflow/build/esm/entry/{vexflow,vexflow-core,vexflow-debug*}.js",
+    "!node_modules/vexflow/build/esm/src/fonts/{gonville,petaluma,petalumascript}.js",
+    "!node_modules/vexflow/**/*.map"
+  ],
+  "extraResources": [
+    { "from": "extension", "to": "browser-extension", "filter": ["**/*"] },
+    { "from": "src/agents/sidecar", "to": "agents", "filter": ["**/*", "!**/__pycache__/**", "!**/*.pyc"] },
+    {
+      "from": "pipeline",
+      "to": "pipeline",
+      "filter": [
+        "**/*.py",
+        "**/*.md",
+        "**/*.ps1",
+        "**/*.yml",
+        "**/*.yaml",
+        "**/*.txt",
+        "**/*.toml",
+        "**/*.sh",
+        "**/*.lock",
+        "**/Dockerfile*",
+        ".dockerignore",
+        "!**/tests/**",
+        "!**/test_*.py",
+        "!**/*venv*/**",
+        "!**/__pycache__/**"
+      ]
+    },
+    {
+      "from": "src/plugins/bin",
+      "to": "plugins",
+      "filter": ["*.exe", "*.zip", "NOTICE.txt"]
+    },
+    {
+      "from": "runtime",
+      "to": "runtime",
+      "filter": ["**/*", "!**/*.part"]
+    },
+    {
+      "from": "THIRD_PARTY.md",
+      "to": "THIRD_PARTY.md"
+    },
+    {
+      "from": "LICENSE",
+      "to": "LICENSE.txt"
+    }
+  ],
+  "win": {
+    "icon": "assets/cure8.ico",
+    "target": "nsis",
+    "signAndEditExecutable": true
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "artifactName": "cure8daw-${version}-Setup.exe",
+    "createDesktopShortcut": true
+  },
+  "compression": "normal",
+  "fileAssociations": [
+    {
+      "ext": "cure8",
+      "name": "cure8daw project",
+      "role": "Editor"
+    }
+  ],
+  "npmRebuild": false
+}

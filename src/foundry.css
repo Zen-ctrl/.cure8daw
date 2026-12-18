@@ -1,0 +1,242 @@
+/* Flip the two editor rows without moving the underlying arrangement nodes.
+   A single resize handle stays between the two surfaces. */
+:root[data-layout='foundry'] {
+  --machined: linear-gradient(180deg, #fff2, #0000 16%, #fff1 50%, #0001 51%, #0002 90%, #0004), var(--panel);
+  --seam: inset 1px 1px #fff3, inset -1px -1px #0008;
+  --stencil: 600 11px/1.2 'Cascadia Mono', Consolas, monospace;
+  & #workspace {
+    --dock: var(--bottom);
+    grid-template-rows: var(--dock) 5px minmax(0, 1fr);
+  }
+  & #detail,
+  & #takeMonitor {
+    grid-row: 1;
+  }
+  & #split {
+    grid-row: 2;
+    background: var(--machined);
+    box-shadow: var(--seam);
+  }
+  & #arrangeArea {
+    grid-row: 3;
+  }
+  & body.scoring #workspace {
+    --dock: var(--scoreHeight, 61%);
+  }
+  & body.harmonizing #workspace {
+    --dock: var(--theoryHeight, 48%);
+  }
+  & body.guiding #workspace {
+    --dock: var(--aidHeight, max(var(--bottom), min(54%, 370px)));
+  }
+  & body.visualizing #workspace {
+    --dock: var(--visualHeight, 58%);
+  }
+  & body.visualizing.vs-expanded:not(.fold) #workspace {
+    grid-template-rows: minmax(0, 1fr) 0 0;
+  }
+  & body.fold #workspace {
+    grid-template-rows: 36px 1px minmax(0, 1fr);
+  }
+  & body #workspace:has(#takeMonitor:not([hidden])) {
+    grid-template-rows: clamp(190px, 34%, 305px) 5px minmax(0, 1fr);
+  }
+  & #bar,
+  & #tabs,
+  & .sidehead,
+  & .corner {
+    background: var(--machined);
+    box-shadow: var(--seam);
+  }
+  & #transport button {
+    border: 1px solid #0004;
+    background: var(--machined);
+    box-shadow: var(--seam);
+    border-radius: 50%;
+    margin: 0 2px;
+  }
+  & #transport button:is(.live, :hover) {
+    background: var(--green);
+    color: var(--on-green);
+  }
+  & .sidehead {
+    height: 33px;
+  }
+  & #projectName,
+  & #tabs button,
+  & .controls .name {
+    font: var(--stencil);
+    text-transform: uppercase;
+    letter-spacing: 0.045em;
+  }
+  & #tabs button {
+    font-size: 10px;
+  }
+  & #tabs .group {
+    background: #11181d;
+    border: 1px solid #0008;
+  }
+  & #tabs .group button {
+    color: #bbd5dc;
+    border-right: 1px solid #555c60;
+  }
+  & #tabs .group button:is(.on, :hover) {
+    color: var(--on-green);
+    background: var(--green);
+  }
+  & #broadcast {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 110px;
+    height: clamp(110px, 17vh, 168px);
+    flex: none;
+    padding: 10px 13px;
+    overflow: hidden;
+    color: white;
+    border: 4px solid var(--panel);
+    box-shadow:
+      0 0 0 1px #0007,
+      inset 0 0 0 1px #c1d8ed77;
+    background:
+      linear-gradient(0deg, #19272fea, #19272f00 55%),
+      radial-gradient(ellipse 25% 9% at 54% 43%, #fffc, transparent),
+      radial-gradient(ellipse 39% 20% at 63% 51%, #fff9, transparent),
+      radial-gradient(ellipse 42% 18% at 96% 39%, #fffb, transparent),
+      linear-gradient(175deg, #0d2445 7%, #4276ad 38%, #89b8d2 58%, #e5eae3 68%);
+  }
+  & #broadcast:before {
+    content: '';
+    position: absolute;
+    inset: 23% 0 0;
+    z-index: -1;
+    background:
+      linear-gradient(#fff6, #bed6de1a 34%, #0812175c 44%, #0b1519b0 85%),
+      repeating-linear-gradient(to bottom, transparent 0 3px, #0b1e2a50 3px 4px),
+      repeating-linear-gradient(
+        90deg,
+        #243947 0,
+        #647780 1%,
+        #425864 8%,
+        #233c47 8.2%,
+        #142e3f 8.5%,
+        #566976 14%,
+        #354552 14.2857%
+      );
+    clip-path: polygon(
+      0 17%,
+      8% 0,
+      14.28% 16%,
+      22% 0,
+      28.57% 16%,
+      36% 0,
+      42.85% 16%,
+      51% 0,
+      57.14% 16%,
+      65% 0,
+      71.42% 16%,
+      79% 0,
+      85.7% 16%,
+      94% 0,
+      100% 16%,
+      100% 100%,
+      0 100%
+    );
+  }
+  & .fmHead {
+    display: flex;
+    justify-content: space-between;
+    font: var(--stencil);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  & .fmDeck {
+    display: flex;
+    align-items: end;
+    gap: 13px;
+  }
+  & #fmTime {
+    font:
+      500 26px/1 'Cascadia Mono',
+      Consolas,
+      monospace;
+    letter-spacing: 0.05em;
+  }
+  & .fmReadout {
+    flex: 1;
+    min-width: 0;
+  }
+  & #fmScope {
+    width: 100%;
+    height: 27px;
+    margin-top: 2px;
+    display: block;
+  }
+  & #fmDisc {
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 28%, #496170, #131f25 73%);
+    border: 1px solid #89989e;
+    box-shadow:
+      0 1px 3px #000a,
+      inset 0 0 0 3px #20282d;
+    width: 52px;
+    height: 52px;
+  }
+  & #fmDisc:is(.spinning, :hover) {
+    border-color: #ff9159;
+    box-shadow:
+      0 0 0 2px #ff915970,
+      inset 0 0 0 3px #20282d;
+  }
+  & #fmDisc img {
+    width: 35px;
+    filter: brightness(0) invert(1);
+  }
+  & .card,
+  & #compose {
+    border: 1px solid #0006;
+    box-shadow: var(--seam);
+  }
+  & .card button.suggestchord {
+    box-shadow: var(--seam);
+  }
+  & #thread {
+    padding: 14px;
+  }
+  & .controls {
+    background-image:
+      linear-gradient(90deg, #fff1, #fff0 37%), linear-gradient(#fff1, transparent 50%, #0001);
+    box-shadow: var(--seam);
+  }
+  & .controls:before {
+    height: 9px;
+    width: 9px;
+    top: 12px;
+    left: 6px;
+    border-radius: 50%;
+    box-shadow:
+      inset 0 1px 2px #0007,
+      0 1px 1px #fff3;
+  }
+  & .controls button:not(.name),
+  & .fader {
+    box-shadow: var(--seam);
+  }
+  & .block .label {
+    font: var(--stencil);
+    text-transform: uppercase;
+    line-height: 16px;
+    letter-spacing: 0.02em;
+  }
+  & #context {
+    font: var(--stencil);
+  }
+  & #thread .suggestion {
+    border-top: 1px solid var(--line);
+  }
+  & .projectTab.selected {
+    border-bottom: 2px solid var(--red);
+  }
+}

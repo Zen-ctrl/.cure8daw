@@ -1,0 +1,40 @@
+{
+  "format": "cure8theme",
+  "version": 1,
+  "name": "Index",
+  "layout": "index",
+  "colors": {
+    "bg": "#dddcd4",
+    "bar": "#efeee6",
+    "panel": "#eeede5",
+    "sidebar": "#dfded6",
+    "editor": "#ecebe4",
+    "tile": "#e1e0d8",
+    "hover": "#d8d7cf",
+    "line": "#b1b1ac",
+    "track": "#ebebe3",
+    "ink": "#202126",
+    "dim": "#414249",
+    "quiet": "#54545c",
+    "green": "#755500",
+    "red": "#9e261e",
+    "meter": "#766000",
+    "timeline": "#f8f7ee",
+    "grid": "#d6d6cf",
+    "playhead": "#bd460b",
+    "keys": "#fffdf4",
+    "blacks": "#36373d",
+    "notes": "#3e3e47",
+    "wave": "#775c07"
+  },
+  "radius": 0,
+  "background": {
+    "image": "",
+    "scope": "studio",
+    "fit": "cover",
+    "position": "center",
+    "strength": 45,
+    "blur": 0,
+    "still": false
+  }
+}

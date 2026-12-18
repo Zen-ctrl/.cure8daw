@@ -1,0 +1,145 @@
+{
+  "audio_stems": [
+    {
+      "name": "vocals.wav",
+      "bytes": 3153728,
+      "sha256": "21e571f1b76d011e0b2ed1e49d3da7753cc6df624241b35805491c5ee75d1288",
+      "source": "track_a",
+      "model": "BS-RoFormer-SW",
+      "path": "vocals.wav"
+    },
+    {
+      "name": "drums.wav",
+      "bytes": 3153728,
+      "sha256": "081fe5b8209e5ff30242fee4581fecb7cecc2c11214336babe96dd201aab7bc4",
+      "source": "track_a",
+      "model": "BS-RoFormer-SW + htdemucs_ft",
+      "path": "drums.wav"
+    },
+    {
+      "name": "bass.wav",
+      "bytes": 3153728,
+      "sha256": "c77ab478f302049ea4f9cf7680c67bbaece4ceabe8ba64bd7dfdf7ca19bcb19e",
+      "source": "track_a",
+      "model": "BS-RoFormer-SW + htdemucs_ft",
+      "path": "bass.wav"
+    },
+    {
+      "name": "guitar.wav",
+      "bytes": 3153728,
+      "sha256": "332a615a8f8503110e1328f7e441c02b8d277cacc15bbea85a93197a3450eae5",
+      "source": "track_a",
+      "model": "BS-RoFormer-SW",
+      "path": "guitar.wav"
+    },
+    {
+      "name": "piano.wav",
+      "bytes": 3153728,
+      "sha256": "63d33a7920d90b59a68fe60e861c946570087ec19f2a06a38f015dbe6160b6e3",
+      "source": "track_a",
+      "model": "BS-RoFormer-SW",
+      "path": "piano.wav"
+    },
+    {
+      "name": "other.wav",
+      "bytes": 3153728,
+      "sha256": "6aed9c0b94ed06ec3f0c5cc8fa8d0690cc9d448257b401c361ac15dd01e511f6",
+      "source": "track_a",
+      "model": "BS-RoFormer-SW",
+      "path": "other.wav"
+    },
+    {
+      "name": "lead_vocal.wav",
+      "bytes": 3153728,
+      "sha256": "f814a5ed34f15cb4d40f2559ac37b0fa9ed09744c6e8377ef9038fe277090277",
+      "source": "track_a",
+      "model": "vocal masks",
+      "path": "lead_vocal.wav"
+    },
+    {
+      "name": "backing_vocal.wav",
+      "bytes": 3153728,
+      "sha256": "6c77c1425d8a30294a54be18cc5a23178a34ba20495b5037125ed9ee485e81f5",
+      "source": "track_a",
+      "model": "vocal masks",
+      "path": "backing_vocal.wav"
+    },
+    {
+      "name": "lead_vocal_dry.wav",
+      "bytes": 3153728,
+      "sha256": "be81e3bb6bda209eacf689a0b17cd63067a1590b42b79f8c94c6abba1427eabc",
+      "source": "track_a",
+      "model": "vocal masks",
+      "path": "lead_vocal_dry.wav"
+    }
+  ],
+  "null_test": {
+    "rms": 0.007803434981787584,
+    "dbfs": -42.15428367631232,
+    "mean_square": 0.000060893597514986194,
+    "other_dbfs": -32.604067543184094
+  },
+  "duration": 8.938888888888888,
+  "lufs": -15.7,
+  "bpm": 108,
+  "midi_tracks": [
+    {
+      "name": "piano.mid",
+      "bytes": 212,
+      "sha256": "8301c21cf5aa3216557b0a8ddaf02ad10c964f27e661b0ad7fb9e7644580c01e",
+      "source": "track_a",
+      "instrument": "piano",
+      "transcriber": "basic_pitch",
+      "path": "piano.mid"
+    },
+    {
+      "name": "guitar.mid",
+      "bytes": 981,
+      "sha256": "4abd863dce82630573a1beec21db4a04cec36e096c78381281257e2b979673da",
+      "source": "track_a",
+      "instrument": "guitar",
+      "transcriber": "basic_pitch",
+      "path": "guitar.mid"
+    },
+    {
+      "name": "bass.mid",
+      "bytes": 1357,
+      "sha256": "c4f2c82941097cc46d78eacf2b9761d1b0a469871e88f2912dc22cc10141db2e",
+      "source": "track_a",
+      "instrument": "bass",
+      "transcriber": "basic_pitch",
+      "path": "bass.mid"
+    },
+    {
+      "name": "lead_vocal_dry.mid",
+      "bytes": 34,
+      "sha256": "63a68378687990b16289e9e56a687e10af612aae7b74dc07ea38423f9f174a35",
+      "source": "track_a",
+      "instrument": "lead vocal dry",
+      "transcriber": "basic_pitch",
+      "path": "lead_vocal_dry.mid"
+    },
+    {
+      "name": "merged.mid",
+      "bytes": 2482,
+      "sha256": "25362a9680bd4ea66447a04e59f17ddab160312a8176917d15bf740668b5b924",
+      "source": "merged",
+      "instrument": "All tracks",
+      "transcriber": "merge",
+      "path": "merged.mid"
+    }
+  ],
+  "timings": {
+    "preprocessing": 0.138565,
+    "separation": 48.509435,
+    "clarification": 0,
+    "transcription": 12.422231,
+    "alignment": 0.042686,
+    "cleanup": 0.001252,
+    "total": 61.121269
+  },
+  "warnings": [
+    "MuScriptor disabled. Basic Pitch estimated piano and guitar. No drum MIDI.",
+    "No notes detected for lead vocal dry."
+  ]
+}

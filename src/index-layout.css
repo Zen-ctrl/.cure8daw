@@ -1,0 +1,328 @@
+/* Portrait tiles double as track markers. All artwork is local. */
+:root[data-layout='index'] {
+  --ix-gold: #f3c42c;
+  --ix-paper: #f3f1e5;
+  --ix-slate: #525259;
+  --ix-type: #212226;
+
+  & #bar {
+    border-bottom: 1px solid var(--line);
+  }
+  & #bar .brand,
+  & #beat,
+  & #bpm {
+    font-weight: 760;
+  }
+  & #projects {
+    background: var(--bg);
+    padding-block: 3px;
+  }
+  & #projectStrip .projectTab.selected,
+  & #transport .live:not(.rec) {
+    background: var(--ix-gold);
+    border-color: var(--ix-gold);
+    color: var(--ix-type);
+  }
+  & #projectStrip .selected button {
+    color: var(--ix-type);
+    font-weight: 680;
+  }
+  & #projectStrip .selected em {
+    background: var(--ix-type);
+  }
+
+  /* Reverse the palette only on the dark panels. */
+  & :is(main > aside, #editBar, #tabs) {
+    --ink: #fcfbf4;
+    --dim: #deded8;
+    --quiet: #c9c9c3;
+    --text-soft: #ecebe4;
+    --tile: var(--ix-slate);
+    --hover: #62636a;
+    --line: #6c6d73;
+    --green: var(--ix-gold);
+    --on-green: var(--ix-type);
+    --blue: #c3e1ff;
+    --red: #ffa58b;
+    --accent-soft: #48494f;
+    --accent-hover: #626265;
+    --solid-panel: #3a3b40;
+    color-scheme: dark;
+    color: var(--ink);
+  }
+  & main > aside {
+    container: index-rail / inline-size;
+    background: color-mix(in srgb, var(--sidebar) 12%, #16171c);
+    border-color: transparent;
+  }
+  & .sidehead {
+    height: 34px;
+    background: var(--ix-slate);
+    border-bottom: none;
+    padding-left: 11px;
+  }
+  & #projectName {
+    font-size: 13px;
+    font-weight: 720;
+    letter-spacing: -0.02em;
+  }
+  & #projectName svg {
+    color: var(--green);
+  }
+  & #thread {
+    padding: 11px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  & #thread h2 {
+    font-size: clamp(15px, 5.4cqi, 22px);
+    font-weight: 745;
+    letter-spacing: -0.045em;
+  }
+  & #thread .card {
+    padding: 9px 10px;
+    border: none;
+  }
+  & #thread .bubble {
+    border-left: 3px solid var(--green);
+  }
+
+  /* The welcome grid disappears as soon as a conversation starts. */
+  & #thread:has(> .suggestion) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: start;
+    column-gap: 4px;
+    &::before {
+      content: '';
+      grid-column: 1;
+      grid-row: 1 / 3;
+      min-height: clamp(82px, 30cqi, 140px);
+      background: var(--ix-slate)
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Crect width='240' height='240' fill='%23525259'/%3E%3Cpath transform='translate(6 2) scale(1 1)' fill='%23f3c42c' d='M13 51L13 39Q4 31 4 20C4 1 30 -2 37 11L38 20L43 28L38 30L37 38Q36 41 30 40L28 40L29 51Z'/%3E%3Cpath transform='translate(114 2) scale(-1 1)' fill='%23eee9d8' d='M13 51L14 36L9 35Q0 32 6 25Q-1 15 8 13Q5 3 18 6Q23 -2 32 5Q44 3 42 13L37 18L37 23L43 30L38 31Q37 43 29 40L31 51Z'/%3E%3Cpath transform='translate(174 2) scale(-1 1)' fill='%23eee9d8' d='M10 50L12 40L8 35L4 35L5 14Q8 4 24 5Q37 6 38 15L45 18L37 21L37 24L42 31L38 32L37 40L28 41L28 50Z'/%3E%3Cpath transform='translate(186 2) scale(1 1)' fill='%23f3c42c' d='M7 51L11 37Q1 27 6 14Q5 7 13 8Q13 1 23 5Q33 1 35 7Q44 8 41 15L37 19L37 24L43 30L38 32Q38 44 29 41L27 51Z'/%3E%3Cpath transform='translate(54 62) scale(-1 1)' fill='%23eee9d8' d='M5 47Q10 37 7 23C2 5 30 -4 37 15L37 23L42 29L37 31Q37 44 28 40L30 51L18 51L17 44L15 49Z'/%3E%3Cpath transform='translate(66 62) scale(1 1)' fill='%23eee9d8' d='M13 51L13 39Q4 31 4 20C4 1 30 -2 37 11L38 20L43 28L38 30L37 38Q36 41 30 40L28 40L29 51Z'/%3E%3Cpath transform='translate(174 62) scale(-1 1)' fill='%23f3c42c' d='M9 51L12 39C7 38 1 30 9 19Q0 14 5 7Q11 1 18 6C26 3 37 9 37 21L42 29L38 30Q37 42 29 40L27 44L32 51Z'/%3E%3Cpath transform='translate(186 62) scale(1 1)' fill='%23eee9d8' d='M10 50L12 40L8 35L4 35L5 14Q8 4 24 5Q37 6 38 15L45 18L37 21L37 24L42 31L38 32L37 40L28 41L28 50Z'/%3E%3Cpath transform='translate(54 122) scale(-1 1)' fill='%23eee9d8' d='M7 51L11 37Q1 27 6 14Q5 7 13 8Q13 1 23 5Q33 1 35 7Q44 8 41 15L37 19L37 24L43 30L38 32Q38 44 29 41L27 51Z'/%3E%3Cpath transform='translate(66 122) scale(1 1)' fill='%23f3c42c' d='M10 50L12 40L8 35L4 35L5 14Q8 4 24 5Q37 6 38 15L45 18L37 21L37 24L42 31L38 32L37 40L28 41L28 50Z'/%3E%3Cpath transform='translate(126 122) scale(1 1)' fill='%23f3c42c' d='M13 51L14 36L9 35Q0 32 6 25Q-1 15 8 13Q5 3 18 6Q23 -2 32 5Q44 3 42 13L37 18L37 23L43 30L38 31Q37 43 29 40L31 51Z'/%3E%3Cpath transform='translate(234 122) scale(-1 1)' fill='%23eee9d8' d='M13 51L13 39Q4 31 4 20C4 1 30 -2 37 11L38 20L43 28L38 30L37 38Q36 41 30 40L28 40L29 51Z'/%3E%3Cpath transform='translate(6 182) scale(1 1)' fill='%23eee9d8' d='M13 51L14 36L9 35Q0 32 6 25Q-1 15 8 13Q5 3 18 6Q23 -2 32 5Q44 3 42 13L37 18L37 23L43 30L38 31Q37 43 29 40L31 51Z'/%3E%3Cpath transform='translate(114 182) scale(-1 1)' fill='%23f3c42c' d='M9 51L12 39C7 38 1 30 9 19Q0 14 5 7Q11 1 18 6C26 3 37 9 37 21L42 29L38 30Q37 42 29 40L27 44L32 51Z'/%3E%3Cpath transform='translate(126 182) scale(1 1)' fill='%23eee9d8' d='M5 47Q10 37 7 23C2 5 30 -4 37 15L37 23L42 29L37 31Q37 44 28 40L30 51L18 51L17 44L15 49Z'/%3E%3Cpath transform='translate(234 182) scale(-1 1)' fill='%23eee9d8' d='M7 51L11 37Q1 27 6 14Q5 7 13 8Q13 1 23 5Q33 1 35 7Q44 8 41 15L37 19L37 24L43 30L38 32Q38 44 29 41L27 51Z'/%3E%3C/svg%3E")
+        center / 94% auto no-repeat;
+      pointer-events: none;
+    }
+    & > :not(.suggestion) {
+      grid-column: 1 / -1;
+    }
+    & > .row:first-child,
+    & > .row:first-child + p {
+      --ink: var(--ix-type);
+      color: var(--ix-type);
+      background: var(--ix-paper);
+      grid-column: 2 / -1;
+      padding-inline: 11px;
+      margin: 0;
+    }
+    & > .row:first-child {
+      padding-top: 9px;
+      align-items: flex-end;
+    }
+    & > .row:first-child + p {
+      padding-block: 3px 10px;
+    }
+    & .threadIcon {
+      display: none;
+    }
+    & .card {
+      margin: 10px 0 0;
+    }
+    & .card .row:first-child,
+    & .kicker:has(+ .suggestion) {
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      font-size: 10.5px;
+      color: var(--ink);
+    }
+    & .card .row:first-child {
+      margin: 0;
+    }
+    & .card b,
+    & .kicker:has(+ .suggestion) {
+      font-weight: 730;
+    }
+    & .card .row:has(.suggestchord) {
+      margin: 6px 0 !important;
+    }
+    & .suggestchord {
+      color: var(--ix-type);
+      font-weight: 740;
+      background: var(--ix-paper);
+      padding: 8px 1px;
+      font-size: 15px;
+    }
+    & .suggestadd {
+      margin: 0;
+      background: var(--green);
+      color: var(--on-green);
+      font-weight: 680;
+      padding: 7px 3px;
+    }
+    & .kicker {
+      margin: 12px 0 6px;
+    }
+    & .suggestion {
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      gap: 10px;
+      padding: 11px 8px;
+      background: var(--tile);
+      font-size: 11.5px;
+      font-weight: 610;
+      line-height: 1.3;
+      text-wrap: balance;
+      overflow-wrap: break-word;
+      hyphens: auto;
+    }
+    & .suggestion svg {
+      color: var(--green);
+      width: 18px;
+      height: 18px;
+    }
+    & .suggestion:is(:hover, :focus-visible),
+    & .suggestchord:is(:hover, :focus-visible) {
+      color: var(--on-green);
+      background: var(--green);
+    }
+    & .suggestion:is(:hover, :focus-visible) svg {
+      color: inherit;
+    }
+    & .suggestadd:hover {
+      background: var(--ix-paper);
+    }
+  }
+  & #compose {
+    margin: 0 11px 11px;
+    border: 1px solid var(--tile);
+    box-shadow: none;
+  }
+  & #compose:focus-within {
+    border-color: var(--green);
+  }
+  & #send {
+    border-radius: 0;
+  }
+  & #context {
+    padding-inline: 11px;
+  }
+  & #model.direct {
+    color: var(--green);
+  }
+
+  & #editBar,
+  & #tabs {
+    background: #3b3c42;
+    border: none;
+    gap: 4px;
+  }
+  & #editBar button[aria-pressed='true'],
+  & #tabs .group button.on {
+    background: var(--green);
+    color: var(--on-green);
+    font-weight: 680;
+    box-shadow: none;
+  }
+  & #tabs .group {
+    padding: 0;
+  }
+  & #tabs .group button {
+    padding-inline: 6px;
+  }
+  & #tabs > .cut {
+    color: var(--ix-paper);
+    font-weight: 650;
+    margin-left: 0;
+  }
+  & .controls {
+    padding-left: 39px;
+    background: linear-gradient(to right, var(--ix-slate) 31px, var(--track) 31px);
+    --ix-profile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 56'%3E%3Cpath d='M13 51L13 39Q4 31 4 20C4 1 30 -2 37 11L38 20L43 28L38 30L37 38Q36 41 30 40L28 40L29 51Z'/%3E%3C/svg%3E");
+  }
+  & .controls:is([data-number$='2'], [data-number$='8']) {
+    --ix-profile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 56'%3E%3Cpath d='M7 51L11 37Q1 27 6 14Q5 7 13 8Q13 1 23 5Q33 1 35 7Q44 8 41 15L37 19L37 24L43 30L38 32Q38 44 29 41L27 51Z'/%3E%3C/svg%3E");
+  }
+  & .controls:is([data-number$='3'], [data-number$='9']) {
+    --ix-profile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 56'%3E%3Cpath d='M5 47Q10 37 7 23C2 5 30 -4 37 15L37 23L42 29L37 31Q37 44 28 40L30 51L18 51L17 44L15 49Z'/%3E%3C/svg%3E");
+  }
+  & .controls:is([data-number$='4'], [data-number$='0']) {
+    --ix-profile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 56'%3E%3Cpath d='M10 50L12 40L8 35L4 35L5 14Q8 4 24 5Q37 6 38 15L45 18L37 21L37 24L42 31L38 32L37 40L28 41L28 50Z'/%3E%3C/svg%3E");
+  }
+  & .controls[data-number$='5'] {
+    --ix-profile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 56'%3E%3Cpath d='M9 51L12 39C7 38 1 30 9 19Q0 14 5 7Q11 1 18 6C26 3 37 9 37 21L42 29L38 30Q37 42 29 40L27 44L32 51Z'/%3E%3C/svg%3E");
+  }
+  & .controls[data-number$='6'] {
+    --ix-profile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 56'%3E%3Cpath d='M13 51L14 36L9 35Q0 32 6 25Q-1 15 8 13Q5 3 18 6Q23 -2 32 5Q44 3 42 13L37 18L37 23L43 30L38 31Q37 43 29 40L31 51Z'/%3E%3C/svg%3E");
+  }
+  & .controls::before {
+    opacity: 1;
+    top: calc(50% - 19px);
+    left: 5px;
+    width: 21px;
+    height: 24px;
+    mask: var(--ix-profile) center / contain no-repeat;
+    background: var(--ix-paper);
+    pointer-events: none;
+  }
+  & .controls::after {
+    position: absolute;
+    left: 0;
+    top: calc(50% + 6px);
+    width: 31px;
+    content: attr(data-number);
+    text-align: center;
+    letter-spacing: 0.04em;
+    font-weight: 620;
+    font-size: 10px;
+    color: var(--ix-paper);
+    pointer-events: none;
+  }
+  & .selected .controls {
+    background: linear-gradient(
+      to right,
+      var(--ix-gold) 31px,
+      color-mix(in srgb, var(--track) 82%, var(--ix-gold)) 31px
+    );
+  }
+  & .selected .controls::before {
+    background: var(--ix-type);
+  }
+  & .selected .controls::after {
+    color: var(--ix-type);
+  }
+  & .controls .name {
+    font-weight: 690;
+    letter-spacing: -0.015em;
+  }
+  & .block {
+    border-color: color-mix(in srgb, var(--display-tint) 47%, var(--tile));
+    background: color-mix(in srgb, var(--tint) 17%, var(--solid-panel));
+  }
+  & .block .label {
+    background: color-mix(in srgb, var(--tint) 26%, var(--tile));
+    box-shadow: inset 3px 0 var(--display-tint);
+    font-weight: 660;
+  }
+  & .block:hover,
+  & .block.chosen {
+    border-color: var(--ix-type);
+  }
+  & .block.chosen .label {
+    background: var(--ix-gold);
+    color: var(--ix-type);
+    box-shadow: none;
+  }
+  & #split {
+    border: none;
+  }
+}
+@container index-rail (width < 290px) {
+  :root[data-layout='index'] #thread:has(> .suggestion) > .suggestion {
+    flex-direction: row;
+    align-items: center;
+    grid-column: 1 / -1;
+    margin-bottom: 3px;
+    padding: 8px;
+  }
+}

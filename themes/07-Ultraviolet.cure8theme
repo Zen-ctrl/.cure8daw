@@ -1,0 +1,39 @@
+{
+  "format": "cure8theme",
+  "version": 1,
+  "name": "Ultraviolet",
+  "colors": {
+    "bg": "#100c18",
+    "bar": "#181423",
+    "panel": "#211a2e",
+    "sidebar": "#1a1526",
+    "editor": "#150e20",
+    "tile": "#2b243d",
+    "hover": "#312645",
+    "line": "#2d243c",
+    "track": "#221b31",
+    "ink": "#f4f1f9",
+    "dim": "#bcb2cd",
+    "quiet": "#9183aa",
+    "green": "#bf9aff",
+    "red": "#ff828e",
+    "meter": "#97d7ff",
+    "timeline": "#151122",
+    "grid": "#342a46",
+    "playhead": "#c9ff78",
+    "keys": "#e7e4ec",
+    "blacks": "#16121c",
+    "notes": "auto",
+    "wave": "#c7afff"
+  },
+  "radius": 12,
+  "background": {
+    "image": "",
+    "scope": "studio",
+    "fit": "cover",
+    "position": "center",
+    "strength": 45,
+    "blur": 0,
+    "still": false
+  }
+}

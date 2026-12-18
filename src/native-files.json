@@ -1,0 +1,134 @@
+{
+  "linux_x64": {
+    "libggml-base.so.1.3.0": [
+      969144,
+      "a19fa37cf0148b0d80d8d6b9260139fd51669cecebe66538bc859c90ba0ef797"
+    ],
+    "libggml-cpu-alderlake.so": [
+      1511224,
+      "97ed513fb17ea25a8f770d597cbc5271edf3683b257cc8dab92e83a49447772e"
+    ],
+    "libggml-cpu-cannonlake.so": [
+      1682224,
+      "59911653bc4db0a3e7dd81b114a6b0cd5de0b213adc442f7413126a2211809c2"
+    ],
+    "libggml-cpu-cascadelake.so": [
+      1702408,
+      "9199539c640440dae562885c5d51a80404792c17eddcf28610bc18db87275808"
+    ],
+    "libggml-cpu-cooperlake.so": [
+      1698384,
+      "4df1b859ac6bdc94a0dfafe7ef3d4339bd243daa81d2a903eb0f4b57aa79c3e2"
+    ],
+    "libggml-cpu-haswell.so": [
+      1519200,
+      "de37d7d09d4fbd426c3017f1d8be5cc28a464d29ada5649783e8a3f55507851a"
+    ],
+    "libggml-cpu-icelake.so": [
+      1702408,
+      "dd03fe02c2cf83859f7ebb8a2d087147298ec8f04eaceb7f895aa6f0ebe5e758"
+    ],
+    "libggml-cpu-ivybridge.so": [
+      1454824,
+      "01978f7e21afab793e668a2288fdb7d55f7cb223addea49795f0a4745249362e"
+    ],
+    "libggml-cpu-piledriver.so": [
+      1450728,
+      "2051051bd81d9f6a289b0bf43cec24b6410eaa94ed3eb841cd0f64c5546a068b"
+    ],
+    "libggml-cpu-sandybridge.so": [
+      1428072,
+      "2308a1937e6b0291f4b32e71343991cfae80f60d105c337597fd5eba9741165a"
+    ],
+    "libggml-cpu-sapphirerapids.so": [
+      1964680,
+      "c95849782f04d00aa571d3a551d567d56e2cc2ac52fdb60667721758d6c4857b"
+    ],
+    "libggml-cpu-skylakex.so": [
+      1682224,
+      "15faaf6d580498960715a5fb2e8cbc5651b5ad2136a7d5f14b4a72ce08cc7bab"
+    ],
+    "libggml-cpu-sse42.so": [
+      1031624,
+      "a9a2977a6f46f9dbc59511de0a2d47c4a83ce4c62d7690d33a57e750d778d83e"
+    ],
+    "libggml-cpu-x64.so": [
+      1031856,
+      "b9ac161f6a2d91bafaab3d64b883483f335256dd8e54829a3d93f3d2fa346d8c"
+    ],
+    "libggml-cpu-zen4.so": [
+      1698384,
+      "7cc457b0a80c198fb1d2b3a3c45112fd5fc172aec3f42a3fe9ffd93d568ec28a"
+    ],
+    "libggml.so.1.3.0": [
+      51040,
+      "82d16a3d9bb1e29b6d909d70741651369dc0b14d9663e5c4365b2d46387a3972"
+    ],
+    "libllama-common.so.1.2.0": [
+      7427176,
+      "e131d6baa60538898eeb5079d560dbe0c40cde358d27fd5ae4f566ec42028bf6"
+    ],
+    "libllama-server-impl.so": [
+      8715400,
+      "5653f8a9223be46fc75bf4d19ad4c9eed8293bff68de93de14e7ecfec0a28b8a"
+    ],
+    "libllama.so.1.2.0": [
+      6324912,
+      "f634c5ded40be15c3116914edb3c24e054542ab12b1b7639f7dc0e632ffa78a7"
+    ],
+    "libmtmd.so.1.2.0": [
+      3634360,
+      "3366b4df53adbe6cf1bb55206466889a7ae2eb44d4554ba7b0b3df64c1ac991a"
+    ],
+    "llama-server": [
+      30840,
+      "02d3cb2a1f5e99fa8bc73886e78b605fa764fb54a18c9390693aa11f9d379811"
+    ]
+  },
+  "darwin_arm64": {
+    "libggml-base.1.3.0.dylib": [
+      808296,
+      "b5e804b1db101737a977f01b57bf48c11f27acf2e8b80954c727e6e6062ce587"
+    ],
+    "libggml-blas.1.3.0.dylib": [
+      58776,
+      "9efcc513016dfb65996c12e273a3b1b601b1de63d9bfe42f882c24a605efbeca"
+    ],
+    "libggml-cpu.1.3.0.dylib": [
+      994192,
+      "79c0bc941a892d16ba1e18bce0615c2054888b96afa1ab017643dc169af72934"
+    ],
+    "libggml-metal.1.3.0.dylib": [
+      6828728,
+      "165ddc50a7c1eca91cab21a6ae50c85421fc296707e8bdc7a724245dc7e51753"
+    ],
+    "libggml-rpc.1.3.0.dylib": [
+      268176,
+      "36e2ea47816ee35d75dd6c0b0833f9cfac814a4570c9876ff4bef3140a744a0e"
+    ],
+    "libggml.1.3.0.dylib": [
+      60016,
+      "ebac3289a44b9b2cb882515a84145490b7b6457c1a668bdaaae4a5d7621faf3a"
+    ],
+    "libllama-common.1.2.0.dylib": [
+      8524424,
+      "c2b26a74eb5bf7f9c895c493e8bcd58533ce03bbe567a153336eacb1c1c2ae09"
+    ],
+    "libllama-server-impl.dylib": [
+      10061880,
+      "b9601c68451bfff3c7f72249365636c1a760965da1adc536a129d03f31f5564b"
+    ],
+    "libllama.1.2.0.dylib": [
+      4438928,
+      "ffa2daf1b9b3826af02b6b0b8477fca1835992794b17e5b94f0c04eb40c0b2ed"
+    ],
+    "libmtmd.1.2.0.dylib": [
+      2660800,
+      "73b5378604de990d3a51366cf0e5ab6e49b8d62ba1ffdc20e4b985f011048432"
+    ],
+    "llama-server": [
+      49984,
+      "b98ac18a32c1f421253cdf26b304884469a9f40f585d1bab8579544ca3a3108f"
+    ]
+  }
+}

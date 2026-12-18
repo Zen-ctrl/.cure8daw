@@ -1,0 +1,422 @@
+body.visualizing:not(.fold) #workspace {
+  grid-template-rows: minmax(0, 1fr) 5px var(--visualHeight, 58%);
+}
+body.visualizing.vs-expanded:not(.fold) #workspace {
+  grid-template-rows: 0 0 minmax(0, 1fr);
+}
+body.visualizing.vs-expanded:not(.fold) :is(#arrangeArea, #split) {
+  overflow: hidden;
+  visibility: hidden;
+}
+body.visualizing #detail {
+  grid-template-rows: 36px minmax(0, 1fr);
+}
+#detail {
+  container-type: inline-size;
+}
+#tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#tabs [data-do='tabVisuals'] svg {
+  color: var(--green);
+  width: 14px;
+}
+@container (width<1000px) {
+  #tabs .cut {
+    max-width: 12%;
+  }
+  #tabs .group button {
+    padding-inline: 6px;
+  }
+}
+@container (width<865px) {
+  #tabs .cut {
+    display: none;
+  }
+  #tabs button.freezeControl,
+  #tabs button.smallhide {
+    font-size: 0;
+    gap: 0;
+    padding-inline: 5px;
+  }
+}
+@container (width<650px) {
+  #tabs button.smallhide,
+  #tabs .push ~ button[data-do^='z'] {
+    display: none;
+  }
+  #tabs {
+    padding: 0 3px;
+  }
+  #tabs .group button {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+}
+#visPanel {
+  display: grid;
+  grid-template-rows: 38px minmax(0, 1fr);
+  min-height: 0;
+  min-width: 0;
+  background: var(--solid-editor);
+  font-size: 11.5px;
+}
+#visPanel button,
+#visPanel select {
+  font-size: 11.5px;
+}
+#visPanel button {
+  padding: 5px 7px;
+  gap: 5px;
+}
+#visPanel button svg {
+  width: 14px;
+  height: 14px;
+}
+#visPanel button.on {
+  color: var(--green);
+  background: var(--accent-hover);
+}
+#visPanel select {
+  background: var(--tile);
+  height: 26px;
+  padding: 3px 4px;
+  border-radius: var(--radius-small);
+  color: var(--ink);
+}
+#visPanel select option {
+  background: var(--solid-panel);
+}
+#visPanel .vs-bar {
+  gap: 6px;
+  padding: 0 8px;
+  background: var(--solid-panel);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#visPanel .vs-bar .group {
+  gap: 1px;
+  flex-shrink: 0;
+}
+#visPanel .vs-bar .group button {
+  padding: 4px 9px;
+}
+#visPanel .vs-bar select {
+  max-width: 130px;
+  flex-shrink: 0;
+}
+.theory .circlePanel [data-do='liveFifths'] {
+  color: var(--green);
+  background: var(--accent-soft);
+  font-size: 11px;
+  padding: 3px 7px;
+  margin-left: 3px;
+}
+#visPanel .vs-bar .vs-recording {
+  background: var(--red);
+  color: var(--on-red);
+}
+#vsBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 236px;
+  min-height: 0;
+}
+#vsStage {
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 25px;
+  overflow: hidden;
+  background: #070911;
+}
+#vsStage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  object-fit: contain;
+}
+#vsCaption {
+  background: var(--solid-panel);
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 10.5px;
+  color: var(--dim);
+  padding: 0 11px;
+  min-width: 0;
+  container-type: inline-size;
+}
+#vsLive {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+#vsSource {
+  font-weight: 550;
+  max-width: 31%;
+  color: var(--ink);
+}
+#vsNotes {
+  flex-shrink: 0;
+}
+#vsHint {
+  opacity: 0.9;
+}
+#vsTools {
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--solid-panel);
+  border-left: 1px solid var(--line);
+  padding: 10px 12px 12px;
+  scrollbar-width: thin;
+}
+#vsTools .vs-first {
+  justify-content: space-between;
+  gap: 5px;
+}
+#vsTools select {
+  flex: 1;
+}
+#vsTools button[data-v='generate'],
+#vsTools button[data-v='keep'] {
+  color: var(--green);
+  background: var(--accent-soft);
+}
+#vsTools button[data-v='generate']:hover,
+#vsTools button[data-v='keep']:hover {
+  background: var(--accent-hover);
+}
+#vsColors {
+  display: flex;
+  gap: 4px;
+  margin-top: 10px;
+}
+#vsColors button {
+  flex: 1;
+  min-width: 0;
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+}
+#vsColors [aria-pressed='true'] {
+  border-color: var(--ink);
+}
+#vsColors i {
+  display: block;
+  width: 100%;
+  height: 17px;
+  border-radius: 3px;
+}
+.vs-sub {
+  display: flex;
+  align-items: center;
+  color: var(--dim);
+  gap: 4px;
+  font-size: 11px;
+  margin-top: 4px;
+}
+.vs-sub b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.vs-sub input {
+  background: var(--tile);
+  width: 61px;
+  padding: 1px 2px 1px 5px;
+  border-radius: var(--radius-small);
+  color: var(--ink);
+}
+#vsTools .vs-sub button {
+  padding: 4px;
+}
+.vs-line {
+  height: 1px;
+  background: var(--line);
+  margin: 8px 0;
+}
+.visual-slider {
+  display: grid;
+  grid-template-columns: 60px 1fr 40px;
+  gap: 6px;
+  align-items: center;
+  min-height: 25px;
+  font-size: 11px;
+  font-weight: 450;
+  color: var(--dim);
+}
+.visual-slider input[type='range'] {
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(to right, var(--green) var(--filled), var(--strong-hover) var(--filled));
+  border-radius: 20px;
+  cursor: ew-resize;
+  margin: 0;
+}
+.visual-slider input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 1px 3px #0006;
+}
+.visual-slider output {
+  text-align: right;
+  color: var(--ink);
+}
+#visPanel :disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.vs-move {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dim);
+  font-size: 11px;
+  margin-top: 7px;
+  cursor: pointer;
+}
+.vs-move input {
+  accent-color: var(--green);
+  margin: 0;
+  width: 13px;
+}
+.vs-automation {
+  margin-top: 7px;
+}
+#vsTools .vs-automation [data-opt='bars'] {
+  flex: 0 0 73px;
+}
+.vs-actions {
+  margin-top: 10px;
+}
+.vs-actions button[data-v='keep'] {
+  margin-left: auto;
+  flex: 1;
+}
+.vs-help {
+  font-size: 11px;
+  color: var(--dim);
+  line-height: 1.45;
+  margin-top: 10px;
+}
+.vs-closed #vsBody {
+  grid-template-columns: 1fr;
+}
+.vs-closed #vsTools {
+  display: none;
+}
+@container (width<845px) {
+  #visPanel
+    .vs-bar
+    button:is([data-v='hold'], [data-v='wav'], [data-v='settings'], [data-v='video']:not(.vs-recording))
+    span {
+    display: none;
+  }
+  #vsBody {
+    grid-template-columns: minmax(0, 1fr) 218px;
+  }
+  #vsTools {
+    padding-inline: 8px;
+  }
+}
+@container (width<545px) {
+  #vsHint {
+    display: none;
+  }
+}
+@container (width<590px) {
+  #visPanel .vs-bar {
+    padding: 0 4px;
+    gap: 2px;
+  }
+  #visPanel .vs-bar .group button {
+    padding: 5px;
+  }
+  #visPanel .vs-bar .group button span {
+    display: none;
+  }
+  #vsBody {
+    display: block;
+    position: relative;
+    overflow: hidden;
+  }
+  #vsStage {
+    height: 100%;
+  }
+  #vsTools {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(222px, 100%);
+    box-shadow: -8px 0 20px #0005;
+  }
+}
+@container (width<290px) {
+  #vsSource,
+  #vsLive {
+    display: none;
+  }
+}
+
+#vsCinema {
+  display: none;
+}
+#vsStage:popover-open {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100vw;
+  height: 100vh;
+  border: 0;
+  padding: 0;
+  color: #fff;
+  grid-template-rows: minmax(0, 1fr);
+}
+#vsStage:popover-open #vsCaption {
+  display: none;
+}
+#vsStage:popover-open #vsCinema {
+  display: flex;
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  right: 16px;
+  background: #0d1016dc;
+  border: 1px solid #ffffff30;
+  padding: 5px;
+  border-radius: 9px;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+#vsStage:popover-open #vsCinema:is(.awake, :hover, :focus-within) {
+  opacity: 1;
+  pointer-events: auto;
+}
+#vsCinema button {
+  color: #f8f9ff;
+}
+#vsCinema button:hover {
+  background: #ffffff30;
+}
+#vsCinema .vs-recording {
+  background: #b63549;
+}
+#vsStage:popover-open canvas:focus {
+  outline: 0;
+}
+@container (width<925px) {
+  #visPanel .vs-bar button[data-v='wav'] span,
+  #visPanel .vs-bar button[data-v='hold'] span {
+    display: none;
+  }
+}

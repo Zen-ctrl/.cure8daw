@@ -1,0 +1,40 @@
+{
+  "format": "cure8theme",
+  "version": 1,
+  "name": "Marigold",
+  "layout": "sleeve",
+  "colors": {
+    "bg": "#211414",
+    "bar": "#301917",
+    "panel": "#37211c",
+    "sidebar": "#2b1918",
+    "editor": "#231818",
+    "tile": "#472c22",
+    "hover": "#613a26",
+    "line": "#624032",
+    "track": "#31201e",
+    "ink": "#fff2ce",
+    "dim": "#dfc49a",
+    "quiet": "#ba9d7c",
+    "green": "#ffca38",
+    "red": "#ff8253",
+    "meter": "#c6da69",
+    "timeline": "#211717",
+    "grid": "#50382e",
+    "playhead": "#ffb229",
+    "keys": "#ffe8b0",
+    "blacks": "#331d19",
+    "notes": "auto",
+    "wave": "auto"
+  },
+  "radius": 5,
+  "background": {
+    "image": "",
+    "scope": "studio",
+    "fit": "cover",
+    "position": "center",
+    "strength": 45,
+    "blur": 0,
+    "still": false
+  }
+}

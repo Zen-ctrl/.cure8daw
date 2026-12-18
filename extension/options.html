@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Connect to cure8daw</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="icon.png" width="42" height="42" alt="" />
+        <strong>cure8<span>daw</span></strong>
+        <small>Browser connection</small>
+      </header>
+      <section>
+        <h1>Send a tab to your project</h1>
+        <p>
+          In cure8daw on this PC, choose <b>Web → Connect → Copy pairing code</b>. Paste it below to connect
+          this browser for the current session.
+        </p>
+        <form id="pair" autocomplete="off">
+          <label for="code">Pairing code</label>
+          <div>
+            <input
+              id="code"
+              type="password"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="Paste code"
+              minlength="43"
+              maxlength="43"
+              required
+            />
+            <button type="submit">Connect</button>
+          </div>
+        </form>
+        <p id="status" role="status" aria-live="polite"></p>
+        <button type="button" id="clear" hidden>Forget pairing</button>
+      </section>
+      <footer>
+        <h2>Choose what to share</h2>
+        <p>
+          Click the cure8daw extension icon on a public HTTPS page. Review the address in your project, then
+          choose <b>Open link</b>.
+        </p>
+        <p>
+          The address can include search terms or private details. Avoid account, sign-in and payment pages.
+          The extension sends only the selected URL to the local app when clicked. It never copies your
+          browser session.
+        </p>
+      </footer>
+    </main>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

@@ -1,0 +1,481 @@
+body.webOpen main {
+  --webClamp: clamp(320px, var(--webWidth, 33vw), min(58vw, calc(100vw - 695px)));
+  grid-template-columns: clamp(270px, var(--side), 26vw) 7px minmax(0, 1fr) 7px var(--webClamp);
+}
+body.noside.webOpen main {
+  grid-template-columns: minmax(0, 1fr) 7px clamp(320px, var(--webWidth, 33vw), 58vw);
+}
+body.webWide main {
+  grid-template-columns: var(--side) 7px minmax(0, 1fr);
+}
+body.webWide.noside main {
+  grid-template-columns: minmax(0, 1fr);
+}
+.webWide #workspace,
+.webWide #webSplit {
+  display: none;
+}
+#webButton.on,
+#webButton.incoming,
+#webPanel button.on {
+  color: var(--green);
+  background: var(--accent-soft);
+}
+#webButton.incoming:before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+  border-radius: 50%;
+}
+#webSplit {
+  cursor: col-resize;
+}
+#webSplit:hover {
+  background: var(--quiet);
+  border-radius: var(--radius);
+}
+.webOpen #tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.webOpen #tabs .cut {
+  display: none;
+}
+#arrange.webTarget {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+#arrange:focus {
+  outline-color: var(--green);
+}
+#webPanel {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  background: var(--panel);
+  container-type: inline-size;
+}
+#webPanel > *:not(#webSurface) {
+  flex: none;
+}
+#webPanel button {
+  padding: 6px;
+  gap: 5px;
+  font-size: 11px;
+}
+.webHead {
+  height: 40px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 8px 0 14px;
+  gap: 2px;
+}
+.webTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.webTitle svg {
+  color: var(--green);
+}
+#webNav {
+  padding: 6px;
+  gap: 1px;
+  position: relative;
+}
+.isLoading #webNav:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, var(--green), transparent);
+  animation: webload 1.3s ease-in-out infinite alternate;
+}
+@keyframes webload {
+  to {
+    left: 55%;
+  }
+}
+.webBox {
+  background: var(--solid-base);
+  color: var(--dim);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  flex: 1;
+  gap: 7px;
+  padding: 0 3px 0 10px;
+  margin: 0 4px;
+}
+.webBox input {
+  width: 0;
+  flex: 1;
+  outline: none;
+  color: var(--ink);
+  font-size: 11.5px;
+}
+.webBox:focus-within {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 4%, transparent);
+}
+#webNotice {
+  font-size: 11px;
+  background: var(--accent-soft);
+  padding: 4px 10px 8px;
+  color: var(--green);
+}
+.webUrl {
+  color: var(--dim);
+  user-select: text;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+#webSurface {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background: transparent;
+}
+#webHome,
+#webHold {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: safe center;
+  text-align: center;
+  padding: 25px 20px;
+}
+#webHome {
+  background:
+    radial-gradient(
+      ellipse 75% 57% at 50% 41%,
+      color-mix(in srgb, var(--green) 11%, transparent),
+      transparent
+    ),
+    linear-gradient(180deg, transparent, color-mix(in srgb, var(--solid-base) 44%, transparent));
+}
+#webHome:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(90deg, color-mix(in srgb, var(--green) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--green) 7%, transparent) 1px, transparent 1px);
+  background-size: 36px 36px;
+  background-position: center;
+  mask-image: radial-gradient(ellipse 70% 49% at 50% 29%, black, transparent);
+}
+#webHome > * {
+  position: relative;
+  flex: none;
+}
+.webEmblem {
+  width: 62px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--green) 22%, transparent);
+  border-radius: 50%;
+  background: var(--accent-soft);
+  box-shadow:
+    0 0 0 9px color-mix(in srgb, var(--green) 3%, transparent),
+    0 0 0 19px color-mix(in srgb, var(--green) 1%, transparent);
+}
+.webEmblem svg {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.2;
+  color: var(--green);
+}
+#webHome h2 {
+  font-size: 25px;
+  font-weight: 540;
+  letter-spacing: -0.85px;
+  margin: 23px 0 19px;
+}
+#webStart {
+  margin: 0;
+  width: min(100%, 515px);
+  height: 44px;
+  border-radius: var(--radius-large);
+  padding: 5px 5px 5px 14px;
+}
+#webStart input {
+  font-size: 13px;
+}
+#webStart .go,
+#webConnect [data-web='allow'] {
+  background: var(--green);
+  color: var(--on-green);
+  font-weight: 600;
+}
+#webStart .go {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius);
+}
+#webStart .go:hover,
+#webConnect [data-web='allow']:hover {
+  filter: brightness(1.1);
+}
+#webIdeas {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 14px 0 0;
+}
+#webIdeas button {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: calc(3 * var(--radius));
+  color: var(--text-soft);
+  background: var(--tile);
+}
+#webIdeas button:hover {
+  background: var(--accent-soft);
+  color: var(--green);
+}
+.webHint {
+  max-width: 255px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--dim);
+  margin: 24px 0 8%;
+}
+#webHold > svg {
+  width: 26px;
+  height: 26px;
+  color: var(--green);
+  margin: 15px;
+}
+#webHold p {
+  color: var(--dim);
+  max-width: 280px;
+}
+#webHold button,
+#webConnect button {
+  background: var(--tile);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+#webShelf {
+  border-top: 1px solid var(--line);
+  padding: 10px 12px 12px;
+}
+.shelfHead {
+  font-size: 11.5px;
+  font-weight: 560;
+  gap: 7px;
+  padding: 0 1px 9px;
+}
+.shelfHead svg,
+#webCount {
+  color: var(--green);
+}
+.shelfHead .muted {
+  font-size: 10.5px;
+  font-weight: 430;
+}
+#webFiles {
+  max-height: min(168px, 20vh);
+  overflow: auto;
+}
+.webEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.65;
+  gap: 12px;
+  border: 1px dashed var(--border-emphasis);
+  border-radius: var(--radius);
+  padding: 13px 6px;
+  font-size: 11px;
+  color: var(--dim);
+}
+.webEmpty svg {
+  width: 21px;
+  height: 21px;
+  color: var(--accent-ink);
+}
+.webEmpty b {
+  color: var(--ink);
+  font-size: 11.5px;
+}
+.webFile {
+  min-height: 49px;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: var(--radius);
+  background: var(--tile);
+}
+.webFile + .webFile {
+  margin-top: 4px;
+}
+.webFile.ready {
+  cursor: grab;
+}
+.webFile.ready:hover {
+  background: var(--hover);
+}
+.webFile > svg {
+  color: var(--quiet);
+}
+.fileKind {
+  background: var(--accent-soft);
+  color: var(--green);
+  border-radius: var(--radius);
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+}
+.fileKind.notes {
+  color: var(--violet);
+  background: var(--violet-soft);
+}
+.webFileTitle {
+  min-width: 0;
+  flex: 1;
+}
+.webFileTitle > * {
+  display: block;
+}
+.webFileTitle small {
+  color: var(--dim);
+  font-size: 10.5px;
+  margin-top: 1px;
+}
+.webFile.failed small {
+  color: var(--red);
+}
+.webFile [data-web='add'] {
+  color: var(--green);
+}
+dialog:has(#webConnect) {
+  width: min(490px, 85vw);
+}
+#webConnect p {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--dim);
+}
+#webConnect code {
+  color: var(--green);
+  user-select: text;
+}
+.webStep {
+  display: flex;
+  gap: 15px;
+  padding: 17px 0;
+  border-top: 1px solid var(--line);
+}
+.webStep > b {
+  background: var(--accent-soft);
+  color: var(--green);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  flex: none;
+}
+.webStep p {
+  margin: 6px 0 12px;
+}
+.webLinks {
+  max-height: 30vh;
+  overflow-y: auto;
+  background: var(--solid-base);
+  color: var(--text-soft);
+  padding: 11px;
+  border-radius: var(--radius-small);
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+@container (max-width:389px) {
+  .webHead button {
+    font-size: 0 !important;
+    gap: 0 !important;
+  }
+  #webIdeas {
+    gap: 4px;
+  }
+  #webIdeas button {
+    padding: 5px 7px;
+    font-size: 10px;
+  }
+  .webTitle {
+    max-width: 43%;
+  }
+}
+@media (max-width: 1260px) {
+  .webOpen #panes {
+    --lane: 172px;
+  }
+  .webOpen .controls .pan {
+    display: none;
+  }
+  .webOpen .corner {
+    padding: 0 3px;
+    gap: 0;
+  }
+  .webOpen .corner button {
+    font-size: 10.5px;
+    padding: 5px;
+  }
+}
+#webSounds {
+  padding: 7px 12px;
+  border-top: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--green);
+  gap: 8px;
+  font-size: 11px;
+}
+#webSounds select {
+  background: var(--solid-panel);
+  color: var(--ink);
+  padding: 5px;
+  border-radius: var(--radius);
+  min-width: 0;
+  flex: 1;
+}
+#webSounds button {
+  color: var(--green);
+  background: var(--accent-hover);
+}
+#webFiles [data-web='correct'] {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+#webFiles [data-web='correct'][aria-pressed='true'] {
+  background: var(--accent-hover);
+  color: var(--accent-ink);
+}
+@container (max-width:420px) {
+  .webFile:has([data-web='correct']) {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .webFile:has([data-web='correct']) .webFileTitle {
+    min-width: calc(100% - 75px);
+  }
+  .webFile [data-web='correct'] {
+    margin-left: 45px;
+    margin-right: auto;
+  }
+}

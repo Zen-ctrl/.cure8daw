@@ -1,0 +1,39 @@
+{
+  "format": "cure8theme",
+  "version": 1,
+  "name": "Glacier",
+  "colors": {
+    "bg": "#d8e3f0",
+    "bar": "#edf4fa",
+    "panel": "#f6faff",
+    "sidebar": "#f2f4f8",
+    "editor": "#f2f4f8",
+    "tile": "#dfe5ec",
+    "hover": "#d0d8e1",
+    "line": "#c2cbd6",
+    "track": "#eceff3",
+    "ink": "#141b24",
+    "dim": "#45505f",
+    "quiet": "#596778",
+    "green": "#1756a5",
+    "red": "#ae2941",
+    "meter": "#067464",
+    "timeline": "#f8fafc",
+    "grid": "#c1cfdd",
+    "playhead": "#cc305b",
+    "keys": "#fcfcfd",
+    "blacks": "#22282f",
+    "notes": "auto",
+    "wave": "auto"
+  },
+  "radius": 7,
+  "background": {
+    "image": "",
+    "scope": "studio",
+    "fit": "cover",
+    "position": "center",
+    "strength": 45,
+    "blur": 0,
+    "still": false
+  }
+}

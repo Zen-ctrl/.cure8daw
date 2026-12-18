@@ -1,0 +1,16 @@
+# Components and notices
+
+Original cure8daw code is available under GPL-3.0-or-later. See LICENSE for terms.
+
+- Proteus VX is an optional, separately installed E-MU instrument. Its executable code, libraries, sound bank, preset index, documentation and installer are excluded. Refer to the Creative agreement included in your copy. This project supplies its own host and read-only preset browser.
+- The VeSTige VST2 interface from LMMS and the Steinberg VST3 interfaces are linked into separate Windows helpers. The complete source, notices and build procedure accompany those helpers under resources/plugins. VST is a trademark of Steinberg Media Technologies GmbH.
+- The optional [Qwen3 0.6B Q8_0](https://huggingface.co/Qwen/Qwen3-0.6B-GGUF) weights are distributed unmodified under Apache-2.0. See assets/Qwen-LICENSE.txt. The optional [Qwen4 35B A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) download is the [Unsloth Q2 quantization](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF), not part of the installer.
+- [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) is the local model runner. [The AI manifest](src/ai-assets.json) records its build, source revision and platform-specific archive hashes. The engine ships with its MIT license and the Windows CPU package includes the LLVM OpenMP notice.
+- [VexFlow 5.0.0](https://github.com/vexflow/vexflow) renders notation locally. Its MIT license ships in assets/VexFlow-LICENSE.txt. Bravura and Academico by Steinberg Media Technologies GmbH are included under the SIL Open Font License 1.1. The font notices are in assets/bravura-LICENSE.txt and assets/academico-LICENSE.txt.
+- SoundTouchJS 2.1.1 by Steve “Cutter” Blades provides offline pitch adjustment in both editions. The unmodified packages [@soundtouchjs/core](https://registry.npmjs.org/@soundtouchjs/core/-/core-2.1.1.tgz) and [@soundtouchjs/interpolation-strategy-lanczos](https://registry.npmjs.org/@soundtouchjs/interpolation-strategy-lanczos/-/interpolation-strategy-lanczos-2.1.1.tgz) are available under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). Obtain the corresponding source from the [SoundTouchJS v2.1.1 source tree](https://github.com/cutterbl/SoundTouchJS/tree/d9e39a7ddcf74c7a145bbba45856f30068c82b79).
+- Electron and Chromium notices ship alongside the application. The ISC and MIT licenses of saxes, xmlchars, yauzl and pend, Lucide's license and Geist's SIL Open Font License accompany the application assets.
+- Third-party workstation executables, demos, presets, projects, sound libraries, user media and authentication data are excluded. The project readers have no endorsement from Ableton or Image-Line.
+
+## Optional voice and review tools
+
+Both editions ship an excerpt of the [Freefall LocalDecider](https://github.com/walidboulanouar/freefall/tree/2a563a4d4ed8cb9bc462d7e97de3753e4363d534) under the MIT license, © 2026 Freefall contributors. Its license is in `resources/agents/freefall/LICENSE` and `src/agents/sidecar/freefall/LICENSE`. Laya weights and Python dependencies are optional separate downloads. See [agent documentation](docs/agents.md). No separation or transcription model weights ship in the installers. See the [worker documentation](pipeline/WORKERS.md) for their distinct terms.

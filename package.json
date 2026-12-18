@@ -1,0 +1,42 @@
+{
+  "name": "cure8daw",
+  "version": "0.14.0",
+  "description": "CURE8 DAW beta for audio and MIDI, with an optional local assistant",
+  "author": "CURE8",
+  "repository": "https://github.com/Zen-ctrl/.cure8daw.git",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.js src/imports/test.js",
+    "smoke": "electron . --self-test",
+    "benchmark": "electron . --self-test --bench",
+    "dist": "node pack.mjs",
+    "pack": "node pack.mjs --dir",
+    "lite": "node pack.mjs --lite"
+  },
+  "dependencies": {
+    "@soundtouchjs/core": "2.1.1",
+    "saxes": "^6.0.0",
+    "vexflow": "5.0.0",
+    "yauzl": "^3.4.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
+    "lucide": "^1.94.0",
+    "png-to-ico": "^3.0.2",
+    "prettier": "^3.10.3",
+    "sharp": "^0.35.6"
+  },
+  "overrides": {
+    "tar": "8.1.9",
+    "minimatch@>=7 <11.0.8": "11.0.18",
+    "app-builder-lib": {
+      "semver": "7.8.6"
+    }
+  }
+}

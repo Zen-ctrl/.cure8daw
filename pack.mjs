@@ -1,0 +1,32 @@
+import fs from 'node:fs'
+import { build, Platform } from 'electron-builder'
+import { checkPackPaths } from './scripts/pack-paths.mjs'
+checkPackPaths()
+const config = JSON.parse(fs.readFileSync('build-settings.json', 'utf8'))
+const lite = process.argv.includes('--lite')
+if (lite) {
+  config.extraMetadata = { cure8Edition: 'lite' }
+  config.extraResources = config.extraResources.filter((entry) => entry.from !== 'runtime')
+  config.nsis.artifactName = 'cure8daw-${version}-Lite-Setup.exe'
+  config.directories = { output: 'dist/lite' }
+}
+for (const required of [
+  'src/plugins/bin/cure8host.exe',
+  'src/plugins/bin/cure8host32.exe',
+  'src/plugins/bin/cure8host-source.zip',
+  ...(lite
+    ? []
+    : [
+        'runtime/Qwen3-0.6B-Q8_0.gguf',
+        'runtime/llama-server.exe',
+        'runtime/llama-LICENSE.txt',
+        'runtime/Qwen-LICENSE.txt',
+      ]),
+]) {
+  if (!fs.existsSync(required)) throw Error('Missing ' + required + '. Run prepare.ps1 first.')
+}
+await build({
+  targets: Platform.WINDOWS.createTarget(process.argv.includes('--dir') ? 'dir' : 'nsis'),
+  config,
+  publish: 'never',
+})

@@ -1,0 +1,40 @@
+{
+  "format": "cure8theme",
+  "version": 1,
+  "name": "Foundry",
+  "layout": "foundry",
+  "colors": {
+    "bg": "#171d1e",
+    "bar": "#22292c",
+    "panel": "#2a3336",
+    "sidebar": "#232c2d",
+    "editor": "#1a2327",
+    "tile": "#333e41",
+    "hover": "#405054",
+    "line": "#495458",
+    "track": "#2b3233",
+    "ink": "#f2f0e9",
+    "dim": "#c0cdca",
+    "quiet": "#9cacae",
+    "green": "#8ed7ee",
+    "red": "#fe824c",
+    "meter": "#c5e789",
+    "timeline": "#1a2225",
+    "grid": "#354246",
+    "playhead": "#ff894d",
+    "keys": "#e1e2d9",
+    "blacks": "#212829",
+    "notes": "auto",
+    "wave": "auto"
+  },
+  "radius": 2,
+  "background": {
+    "image": "",
+    "scope": "studio",
+    "fit": "cover",
+    "position": "center",
+    "strength": 45,
+    "blur": 0,
+    "still": false
+  }
+}

@@ -1,0 +1,146 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  font:
+    15px/1.55 'Segoe UI',
+    system-ui,
+    sans-serif;
+  background: #0e0f0e;
+  color: #f0f0ed;
+}
+body {
+  font: inherit;
+  margin: 0;
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+}
+main {
+  width: min(520px, 93vw);
+  margin: 32px auto;
+  border-radius: 16px;
+  border: 1px solid #30312e;
+  background: #171816;
+}
+header,
+section,
+footer {
+  padding: 24px 30px;
+}
+header,
+form div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header {
+  border-bottom: 1px solid #30312e;
+  padding-block: 14px;
+}
+strong {
+  font-size: 20px;
+  letter-spacing: -0.9px;
+}
+strong span {
+  font-weight: 400;
+}
+small {
+  margin-left: auto;
+  color: #b2e6a4;
+  font-size: 12px;
+  text-align: right;
+}
+h1 {
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -0.8px;
+  margin: 0;
+}
+h2 {
+  font-size: 15px;
+  margin: 0;
+}
+p {
+  color: #b2b4ae;
+  margin: 12px 0 0;
+}
+b {
+  color: #edeee8;
+  font-weight: 600;
+}
+form {
+  margin-top: 22px;
+}
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+button,
+input {
+  border-radius: 7px;
+  font: inherit;
+  line-height: 1.5;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+}
+input {
+  flex: 1;
+  min-width: 0;
+  background: #0c0d0b;
+  color: #eee;
+  border-color: #424541;
+}
+button {
+  cursor: pointer;
+  font-weight: 600;
+  background: #b2e6a4;
+  color: #151613;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+button:hover {
+  filter: brightness(1.12);
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid #b2e6a4;
+  outline-offset: 2px;
+}
+#clear {
+  margin-top: 12px;
+  padding: 6px 10px;
+  color: #e1e3dc;
+  background: #2d2e2a;
+  font-size: 13px;
+}
+#status {
+  color: #b2e6a4;
+  font-size: 14px;
+}
+#status:empty {
+  display: none;
+}
+#status.error {
+  color: #f18c89;
+}
+footer {
+  border-top: 1px solid #30312e;
+  font-size: 13px;
+}
+@media (max-width: 400px) {
+  header,
+  section,
+  footer {
+    padding: 18px;
+  }
+  h1 {
+    font-size: 22px;
+  }
+}

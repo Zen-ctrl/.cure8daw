@@ -1,0 +1,146 @@
+#dialog:has(#vx) {
+  width: min(810px, 94vw);
+  padding: 12px 20px 10px;
+}
+#vx .vxStrip {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  padding: 10px 13px;
+  margin: 12px 0;
+  color: var(--accent-ink);
+  border-radius: var(--radius);
+  gap: 10px;
+}
+#vx .vxStrip strong {
+  font-size: 15px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#vx .vxStrip span,
+#vxCount,
+.vxStatus {
+  font:
+    12px Consolas,
+    monospace;
+}
+#vx .vxColumns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+#vx .vxColumns > div {
+  min-width: 0;
+}
+#vx button {
+  font-size: 12px;
+  min-height: 30px;
+}
+#vx button:hover,
+#vx [aria-pressed='true'] {
+  background: var(--accent-hover);
+  color: var(--accent-ink);
+}
+#vx .vxBlank {
+  padding: 30px 25px;
+  border: 1px dashed var(--border-emphasis);
+  margin-top: 14px;
+  border-radius: var(--radius);
+  background: var(--solid-panel);
+}
+#vx .vxBlank svg {
+  width: 34px;
+  height: 34px;
+  color: var(--green);
+}
+#vx .vxBlank h3 {
+  font-size: 18px;
+  margin: 18px 0 8px;
+}
+#vx .vxBlank small,
+#vxCount,
+#vx .vxBottom span {
+  color: var(--dim);
+}
+#vx .vxTarget,
+#vx .vxMidi {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) 82px;
+}
+#vx .vxMidi {
+  grid-template-columns: repeat(3, 1fr);
+}
+#vx label {
+  font-size: 12px;
+  margin: 10px 0 0;
+  min-width: 0;
+}
+#vx label :is(input, select) {
+  margin-top: 5px;
+}
+#vx select {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#vx input:disabled {
+  opacity: 0.55;
+}
+#vxList {
+  height: clamp(170px, 29vh, 265px);
+  padding: 3px;
+  font:
+    13px Consolas,
+    monospace;
+  overflow-y: auto;
+}
+#vxList option {
+  padding: 6px 8px;
+  background: transparent;
+}
+#vxList option:checked {
+  background: linear-gradient(var(--green), var(--green));
+  color: var(--on-green);
+}
+#vxList option:not(:checked):hover {
+  background: var(--hover);
+}
+#vx .vxHelp {
+  padding: 12px 14px;
+  margin-top: 16px;
+  background: var(--tile);
+  border-radius: var(--radius);
+  font-size: 12px;
+  line-height: 1.45;
+}
+#vx .vxHelp b {
+  color: var(--accent-ink);
+  overflow-wrap: anywhere;
+}
+#vx .vxHelp p {
+  margin: 6px 0 0;
+  color: var(--text-soft);
+}
+#vx .vxBottom {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  font-size: 12px;
+}
+#vx [data-vx='render']:enabled {
+  background: var(--green);
+  color: var(--on-green);
+}
+#vxMessage:not(:empty) {
+  color: var(--warning);
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 750px) {
+  #vx .vxColumns {
+    grid-template-columns: 1fr;
+  }
+  #vx .vxBottom span:not(.push) {
+    display: none;
+  }
+}

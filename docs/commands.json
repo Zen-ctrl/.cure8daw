@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "tools": {
+    "melody": "Generate melody at the playhead. Optional bars 1..16.",
+    "chords": "Generate chords at the playhead. Optional bars 1..16.",
+    "bass": "Generate bass at the playhead. Optional bars 1..16.",
+    "drums": "Generate drums at the playhead. Optional bars 1..16.",
+    "arpeggio": "Generate arpeggio at the playhead. Optional bars 1..16.",
+    "pad": "Generate pad at the playhead. Optional bars 1..16.",
+    "volume": "Relative track dB change. value, track?",
+    "setVolume": "Absolute track dB. value -60..12, track?",
+    "reverb": "Track reverb. value 0..100 percent, track?",
+    "tempo": "Set BPM. value 20..400",
+    "transpose": "Shift clip by value -36..36 semitones. track?, clip?",
+    "move": "Shift clip by value -128..128 bars. track?, clip?",
+    "duplicate": "Copy clip just after itself. track?, clip?",
+    "mute": "Toggle mute. track?",
+    "solo": "Toggle solo. track?",
+    "quantize": "Snap to sixteenths. track?, clip?",
+    "reverse": "Reverse MIDI timing. track?, clip?",
+    "humanize": "Vary note timings and velocities. track?, clip?",
+    "sort": "Group tracks by instrument and name.",
+    "setProject": "name?, bpm? 20..999, master? -60..6 dB, root? C=0..B=11 or note name, scale? Major|Minor|Harmonic major|Harmonic minor|Melodic minor|Dorian|Phrygian|Lydian|Mixolydian|Locrian|Major pentatonic|Minor pentatonic|Blues",
+    "setTrack": "track?, name?, volume? -60..12 dB, pan? -1..1, mute?, solo?, color? #rrggbb, instrument? piano|pad|bass|pluck|lead|drums|audio, fx? {attack 1..500, release 10..2000, cutoff 80..20000, resonance 0..18, delay 0..0.8, feedback 0..0.85, reverb 0..1, drive 0..1}",
+    "addTrack": "Append and select a new track. Optional setTrack fields except track. Default piano.",
+    "removeTrack": "track? Delete track and its clips.",
+    "moveTrack": "track?, toTrack (new 1-based position)",
+    "duplicateTrack": "track?, name? Copy next to the original.",
+    "addClip": "track?, name?, start? (song beat, default current bar), duration? (default 16 beats), notes? as in addNotes",
+    "setClip": "track?, clip?, name?, start? (song beat), duration?, toTrack?, offset? (audio source seconds), reversed? (boolean, audio only), fadeIn?/fadeOut? (beats), curveIn?/curveOut? power/linear or crossfade? power/linear/clear",
+    "splitClip": "track?, clip?, beat? (song beat, default playhead). Select right half.",
+    "removeClip": "track?, clip? Delete this clip.",
+    "addNotes": "track?, clip?, notes: [{pitch 0..127, start in beats from clip start, duration in beats, velocity? 0..1}]",
+    "replaceNotes": "track?, clip?, notes as in addNotes. [] clears all MIDI notes.",
+    "setNote": "track?, clip?, note (1-based), pitch?, start?, duration?, velocity?",
+    "removeNotes": "track?, clip?, notes: [1-based note indices]",
+    "progression": "degrees: [1-based scale steps], beats? per chord (default 4), seventh? boolean, start?, track? (omit for a new piano track), name?, velocity?",
+    "workspace": "op focus, split, copyClipTo, copyTrackTo with project (1-based tab), or single with no project. Review required.",
+    "transcribe": "mode melody, harmony or drums. Convert selected audio clip to a muted MIDI track. Review required.",
+    "freezeMidi": "op freeze or unfreeze on selected instrument track. Review required.",
+    "separate": "Open Stems & MIDI for local setup, file selection and export. Review required.",
+    "browser": "op show/hide/back/forward/reload/stop, search (query, 1..512 characters, Google by default, provider? freesound for samples), navigate (url, public HTTPS), scroll (pages, ±1..5), follow/download (index from shared links) or import (index from shared downloads). Submit alone for review.",
+    "select": "Choose track?, clip?, note? by 1-based index.",
+    "transport": "op play, backward, pause, stop, home, seek (beat), loop or metronome (enabled boolean).",
+    "arm": "track (0 to disarm). Recording is separate.",
+    "visuals": "Open live visuals. layout? scene/both/fifths, scene? ribbons/orbit/spectrum/world (seeded 3D flight), palette? aurora/glacier/ember/orchid/grove/silver, source? mix/track, pattern? manual/tide/spin/pulse, bars? 1/2/4/8/16, intensity?/speed? 0..2, glow?/density?/smoothing?/x?/y? 0..1, sensitivity? .25..3, seed? integer 1..99999, focus? pitch class C=0..11 or -1 unpin, motion?/generate?/reset?/expanded?/settings?/hold? booleans.",
+    "view": "tab? Clip/Score/Theory/Mix/Device/Stacked/Visuals, zoom? .25..16, rollZoom? .5..12, grid? beat fraction, snapMode? grid/smart/off, overlapMode? power/linear/layer/avoid, snap? (scale), pencil?, fold?, side?, performance? booleans.",
+    "score": "Open score. part? auto/piano/guitar/bassTab/kit/altoSax/tenorSax/sopranoSax/bariSax/treble/bass/viola, scope? clip/track, grid? 8/16/32, size? 1/2/4/8 bars, page? 1-based, zoom? .58..2.4, split?, follow?, tuning? standard/dropD, capo? 0..12.",
+    "theory": "Open theory. degrees? 1-based array up to 16 chords, beats? 1/2/4/8, seventh?, song?, op? scale/preview/melody/insert/aids/nextOutside/chordIdeas. Read theoryAids in state for notes, intervals and possible next chords.",
+    "preview": "Audition pitches (1..16 MIDI numbers).",
+    "history": "op undo/redo, count? 1..40.",
+    "file": "op new/demo/recover/open/folder/save/as/audio/relink/mid/wav/stem. User handles file dialogs.",
+    "record": "op setup opens mic options, review opens the selected take, start on armed track, or stop. Requires review.",
+    "device": "kind input/output/midi, index from state, 0 for default. Requires review.",
+    "plugin": "op proteus opens the local Proteus VX panel for manual routing. Otherwise use op scan/inspect/render, index? from state, preset? (-1 for default), parameters? map of numeric IDs to values 0..1. Requires review.",
+    "settings": "Open studio settings."
+  },
+  "scales": [
+    "Major",
+    "Minor",
+    "Harmonic major",
+    "Harmonic minor",
+    "Melodic minor",
+    "Dorian",
+    "Phrygian",
+    "Lydian",
+    "Mixolydian",
+    "Locrian",
+    "Major pentatonic",
+    "Minor pentatonic",
+    "Blues"
+  ],
+  "keys": [
+    "C",
+    "C♯",
+    "D",
+    "E♭",
+    "E",
+    "F",
+    "F♯",
+    "G",
+    "A♭",
+    "A",
+    "B♭",
+    "B"
+  ],
+  "instruments": [
+    "piano",
+    "pad",
+    "bass",
+    "pluck",
+    "lead",
+    "drums",
+    "audio"
+  ],
+  "effects": {
+    "attack": [
+      1,
+      500
+    ],
+    "release": [
+      10,
+      2000
+    ],
+    "cutoff": [
+      80,
+      20000
+    ],
+    "resonance": [
+      0,
+      18
+    ],
+    "delay": [
+      0,
+      0.8
+    ],
+    "feedback": [
+      0,
+      0.85
+    ],
+    "reverb": [
+      0,
+      1
+    ],
+    "drive": [
+      0,
+      1
+    ]
+  },
+  "units": "Track, clip, note, page and degree numbers start at 1. Time is in beats from 0. Clip note times are relative. MIDI pitch 0..127. Current selection is the default.",
+  "batching": "Send {commands:[{action,...}], revision?}. Up to 64. Music edits are staged together for one undo. Selections and edits come first. Follow them with transport and view controls. History, record, settings, device, plugin, workspace, separate, transcribe, freezeMidi, browser and file each run separately. Privileged actions require review in the app."
+}

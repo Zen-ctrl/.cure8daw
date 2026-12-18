@@ -1,0 +1,186 @@
+#projects #findButton {
+  width: clamp(162px, 16vw, 264px);
+  justify-content: flex-start;
+  padding: 4px 8px;
+  gap: 8px;
+  background: var(--solid-panel);
+  border: 1px solid var(--line);
+  color: var(--text-soft);
+  font-weight: 430;
+}
+#projects #findButton:hover {
+  background: var(--hover);
+  color: var(--ink);
+  border-color: var(--border-emphasis);
+}
+#findButton kbd {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--dim);
+  font-family: inherit;
+}
+#dialog:has(#findBox) {
+  width: min(646px, 93vw);
+  margin: clamp(36px, 13vh, 155px) auto 0;
+  padding: 0;
+  border: 1px solid var(--border-emphasis);
+  border-radius: calc(2 * var(--radius));
+  background: var(--solid-panel);
+  overflow: hidden;
+  box-shadow: 0 26px 100px #000a;
+}
+#dialog:has(#findBox)::backdrop {
+  background: #06070483;
+}
+.findTop,
+#findKinds,
+.findHit,
+.findFoot {
+  display: flex;
+  align-items: center;
+}
+.findTop {
+  padding: 12px 18px;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.findTop svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.8;
+  color: var(--ink);
+}
+#dialog #findQuery {
+  font-size: 16px;
+  padding: 6px 0;
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  letter-spacing: -0.2px;
+}
+#findQuery::placeholder {
+  color: var(--dim);
+}
+#findBox kbd,
+#findExit {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--tile);
+  color: var(--text-soft);
+  font: 500 11px Geist;
+  padding: 2px 6px;
+}
+#findKinds {
+  gap: 2px;
+  padding: 10px 13px 6px;
+  overflow: auto;
+}
+#findKinds button {
+  font-size: 11.5px;
+  background: none;
+  color: var(--dim);
+  padding: 6px 10px;
+}
+#findKinds button:hover,
+#findKinds [aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--hover);
+}
+#findMatches {
+  padding: 3px 8px 7px;
+  height: min(406px, 52vh);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.findHit {
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.findHit:hover {
+  background: var(--tile);
+}
+.findHit[aria-selected='true'] {
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--border-emphasis);
+}
+.findGlyph {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border-radius: var(--radius);
+  background: var(--roll-step);
+  color: var(--text-soft);
+}
+.findGlyph[data-type='Track'],
+.findGlyph[data-type='Clip'] {
+  color: var(--green);
+}
+.findGlyph[data-type='Note'],
+.findGlyph[data-type='Notation'] {
+  color: var(--violet);
+}
+.findGlyph[data-type='Effect'],
+.findGlyph[data-type='Instrument'] {
+  color: var(--warning);
+}
+.findGlyph svg {
+  height: 17px;
+  width: 17px;
+  stroke-width: 1.65;
+}
+.findNames {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  flex: 1;
+}
+.findNames b {
+  font-size: 13px;
+  font-weight: 520;
+  color: var(--ink);
+}
+.findNames small,
+.findFoot,
+.findKind {
+  font-size: 11px;
+  color: var(--dim);
+}
+.findHit > svg {
+  opacity: 0;
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+}
+.findHit[aria-selected='true'] > svg {
+  opacity: 1;
+}
+.findFoot {
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  gap: 5px;
+}
+.findEmpty {
+  text-align: center;
+  margin: 18% auto;
+  color: var(--dim);
+}
+@media (max-width: 1090px) {
+  #projects #findButton {
+    width: 123px;
+  }
+  #findButton kbd {
+    display: none;
+  }
+}
+@media (max-width: 880px) {
+  #projects #findButton {
+    width: 30px;
+  }
+  #findButton span {
+    display: none;
+  }
+}

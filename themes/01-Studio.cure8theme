@@ -1,0 +1,39 @@
+{
+  "format": "cure8theme",
+  "version": 1,
+  "name": "Studio",
+  "colors": {
+    "bg": "#0e0f0e",
+    "bar": "#10110f",
+    "panel": "#171816",
+    "sidebar": "#151614",
+    "editor": "#151614",
+    "tile": "#222321",
+    "hover": "#30312e",
+    "line": "#292a28",
+    "track": "#191a18",
+    "ink": "#f0f0ed",
+    "dim": "#a2a39e",
+    "quiet": "#747670",
+    "green": "#b2e6a4",
+    "red": "#f18c89",
+    "meter": "#6ac781",
+    "timeline": "#171816",
+    "grid": "#2e2f2c",
+    "playhead": "#dadbd7",
+    "keys": "#deded8",
+    "blacks": "#171816",
+    "notes": "auto",
+    "wave": "auto"
+  },
+  "radius": 6,
+  "background": {
+    "image": "",
+    "scope": "studio",
+    "fit": "cover",
+    "position": "center",
+    "strength": 45,
+    "blur": 0,
+    "still": false
+  }
+}

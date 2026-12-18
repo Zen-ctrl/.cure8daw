@@ -1,0 +1,39 @@
+{
+  "format": "cure8theme",
+  "version": 1,
+  "name": "Porcelain",
+  "colors": {
+    "bg": "#e6e2d9",
+    "bar": "#f9f6f0",
+    "panel": "#f5f2eb",
+    "sidebar": "#f5f2ec",
+    "editor": "#eeebe3",
+    "tile": "#e9e4da",
+    "hover": "#dedad1",
+    "line": "#d5d1c9",
+    "track": "#f1ede6",
+    "ink": "#26231e",
+    "dim": "#655f57",
+    "quiet": "#776c61",
+    "green": "#a04426",
+    "red": "#ae2941",
+    "meter": "#15836c",
+    "timeline": "#faf8f4",
+    "grid": "#d4d0c7",
+    "playhead": "#c34022",
+    "keys": "#fdfcfc",
+    "blacks": "#2e2624",
+    "notes": "auto",
+    "wave": "auto"
+  },
+  "radius": 5,
+  "background": {
+    "image": "",
+    "scope": "studio",
+    "fit": "cover",
+    "position": "center",
+    "strength": 45,
+    "blur": 0,
+    "still": false
+  }
+}

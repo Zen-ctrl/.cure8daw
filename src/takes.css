@@ -1,0 +1,399 @@
+#tabs .takeLink,
+#dialog .takeAccent {
+  color: var(--green);
+  background: var(--accent-soft);
+  white-space: nowrap;
+}
+#tabs .takeLink:hover,
+#dialog .takeAccent:hover {
+  background: var(--accent-hover);
+}
+#micButton:not(.taking) {
+  background: color-mix(in srgb, var(--red) 9%, transparent);
+  font-weight: 560;
+}
+@media (max-width: 1250px) {
+  #micButton:not(.taking) {
+    font-size: 0;
+    gap: 0;
+  }
+  #micButton:not(.taking)::after {
+    content: 'Mic';
+    font-size: 12px;
+    margin-left: 5px;
+  }
+}
+#dialog:has(.takePanel) {
+  width: min(590px, 94vw);
+  background: var(--solid-panel);
+  padding: 18px 22px 14px;
+  font-size: 12.5px;
+}
+#dialog:has(.takePanel) h2 {
+  font-size: 19px;
+  font-weight: 600;
+}
+#dialog .takePanel .row {
+  margin: 0;
+}
+#dialog .takePanel .row:last-child {
+  margin-top: 14px;
+}
+#dialog .takePanel button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#dialog .takePanel .primary {
+  margin-left: 0;
+  color: var(--on-green);
+  background: var(--green);
+}
+#dialog .takePanel svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.takePanel small {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--dim);
+  margin-top: 3px;
+}
+.takePanel p {
+  line-height: 1.5;
+}
+.takePanel .takeFields {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.takePanel .takeFields label {
+  margin: 4px 0 0;
+  flex: 1 1 140px;
+  min-width: 0;
+  font-size: 11.5px;
+}
+#dialog .takePanel select {
+  height: 34px;
+  margin-top: 5px;
+  background: var(--solid-base);
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--ink);
+}
+.takePanel fieldset {
+  padding: 0;
+  margin: 17px 0 13px;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.takePanel legend {
+  font-size: 11.5px;
+  color: var(--text-soft);
+  font-weight: 550;
+  margin-bottom: 6px;
+}
+.takePanel .takeChoice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 13px;
+  border-radius: var(--radius);
+  background: var(--tile);
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.takePanel .takeChoice b {
+  font-weight: 570;
+  color: var(--ink);
+}
+.takePanel .takeChoice:hover {
+  background: var(--hover);
+}
+.takePanel .takeChoice:has(input:checked) {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--green) 42%, transparent);
+}
+.takePanel .takeChoice:has(input:checked) b {
+  color: var(--green);
+}
+#dialog .takePanel input[type='radio'],
+#dialog .takePanel input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--green);
+  flex-shrink: 0;
+}
+.takeNotice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.takeNotice > svg {
+  color: var(--red);
+}
+.takeNotice strong {
+  font-size: 12px;
+  font-weight: 550;
+}
+.takeSummary,
+.takeSummary > div,
+.takeVersion,
+.takeTitle,
+#dialog .takeSnap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.takeSummary {
+  justify-content: space-between;
+  color: var(--dim);
+  font-size: 11.5px;
+  margin: 12px 0 7px;
+}
+.takeSummary > div {
+  color: var(--ink);
+  min-width: 0;
+}
+.takeSummary > div svg {
+  color: var(--blue);
+}
+.takeSummary b {
+  font-weight: 550;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  max-width: 260px;
+}
+#takeShape {
+  height: 81px;
+  width: 100%;
+  background: var(--solid-base);
+  border-radius: var(--radius);
+  box-sizing: border-box;
+  padding: 0;
+}
+.takeSection {
+  margin: 8px 0 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.takeTitle {
+  color: var(--text-soft);
+  font-weight: 620;
+  letter-spacing: 0.09em;
+  font-size: 10.5px;
+  min-height: 26px;
+}
+.takeTitle > span,
+.takeTitle > label {
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 0;
+  font-weight: 400;
+}
+#dialog .takeSnap {
+  margin: 0;
+}
+.takeVersion {
+  min-height: 38px;
+  background: var(--tile);
+  padding: 4px 7px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+}
+.takeVersion b {
+  font-weight: 520;
+  font-size: 12px;
+  margin: 0 6px;
+}
+.takeVersion small {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#dialog .takeVersion button,
+#dialog .takeTitle button {
+  padding: 5px 7px;
+  font-size: 11.5px;
+}
+#dialog .takeVersion button:not(:hover) {
+  background: transparent;
+}
+#dialog .takeVersion button[data-do^='take:pick'] {
+  font-weight: 550;
+}
+#dialog .takeVersion button.takePlay {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--hover);
+  flex-shrink: 0;
+}
+#dialog button.takePlay svg {
+  fill: currentColor;
+  width: 12px;
+  height: 12px;
+}
+#dialog .takeVersion button.on,
+#dialog .takeVersion.active button[aria-pressed='true'] {
+  color: var(--green);
+}
+#dialog .takeVersion.active {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--green) 33%, transparent);
+}
+.takeTip {
+  color: var(--dim);
+  font-size: 11.5px;
+  line-height: 1.4;
+  margin-top: 9px;
+}
+#dialog .takeBottom {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+#takeWork progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--green);
+}
+#takeMonitor:not([hidden]) + #detail {
+  display: none;
+}
+#workspace:has(#takeMonitor:not([hidden])) {
+  grid-template-rows: minmax(0, 1fr) 5px clamp(190px, 34%, 305px);
+}
+#takeMonitor {
+  display: grid;
+  grid-template-rows: 41px minmax(0, 1fr) 30px;
+  color: var(--ink);
+  background: var(--solid-editor);
+  min-height: 0;
+  min-width: 0;
+  container-type: inline-size;
+}
+#takeMonitor .row {
+  gap: 10px;
+  padding: 0 14px;
+  font-size: 12px;
+}
+.takeTop {
+  border-bottom: 1px solid var(--line);
+}
+.takeDot {
+  width: 8px;
+  height: 8px;
+  background: var(--red);
+  border-radius: 50%;
+  box-shadow: 0 0 9px color-mix(in srgb, var(--red) 48%, transparent);
+}
+.takeMode,
+#takeClock {
+  color: var(--dim);
+}
+.takeStop {
+  color: var(--on-red);
+  background: var(--red);
+  padding: 5px 10px;
+  font-weight: 550;
+}
+.takeStop svg {
+  fill: currentColor;
+  width: 11px;
+  height: 11px;
+}
+.takeDisplay {
+  display: grid;
+  grid-template-columns: minmax(136px, 16%) minmax(0, 1fr);
+  min-height: 0;
+}
+.takeDisplay canvas {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: var(--solid-base);
+}
+.takeReadout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 5px;
+  border-right: 1px solid var(--line);
+}
+.takeReadout small {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+}
+#takePitch {
+  font-size: clamp(26px, 4.2cqw, 43px);
+  font-weight: 550;
+  color: var(--green);
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+#takeCents,
+#takeIdentity {
+  font-size: 11px;
+  color: var(--dim);
+}
+#takeIdentity {
+  color: var(--text-soft);
+}
+.takeMeter {
+  background: var(--line);
+  width: 76%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  margin: 5px 0;
+}
+.takeMeter i {
+  display: block;
+  height: 100%;
+  background: var(--meter);
+  transition: width 50ms linear;
+}
+#takeMonitor .takeFoot {
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+#takeHint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@container (width<540px) {
+  #takeMonitor .takeMode,
+  #takeMonitor .takeFoot > span:last-child {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  #dialog .takeVersion small {
+    display: none;
+  }
+  .takeSummary > div {
+    max-width: 45%;
+  }
+}

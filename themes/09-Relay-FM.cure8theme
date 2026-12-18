@@ -1,0 +1,40 @@
+{
+  "format": "cure8theme",
+  "version": 1,
+  "name": "Relay FM",
+  "layout": "broadcast",
+  "colors": {
+    "bg": "#080b0e",
+    "bar": "#101519",
+    "panel": "#11171b",
+    "sidebar": "#0c1115",
+    "editor": "#0b1014",
+    "tile": "#192025",
+    "hover": "#263038",
+    "line": "#35434b",
+    "track": "#101619",
+    "ink": "#f1f5f2",
+    "dim": "#a4b5bd",
+    "quiet": "#82949d",
+    "green": "#ff642e",
+    "red": "#ff5b84",
+    "meter": "#85e4df",
+    "timeline": "#090e11",
+    "grid": "#263138",
+    "playhead": "#ff7841",
+    "keys": "#d8e2df",
+    "blacks": "#151c22",
+    "notes": "auto",
+    "wave": "auto"
+  },
+  "radius": 0,
+  "background": {
+    "image": "",
+    "scope": "studio",
+    "fit": "cover",
+    "position": "center",
+    "strength": 45,
+    "blur": 0,
+    "still": false
+  }
+}
