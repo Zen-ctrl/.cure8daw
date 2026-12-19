@@ -5,6 +5,8 @@ import {
   patchOf,
   methodOf,
   midiVersions,
+  sketchAudio,
+  sketchMidi,
   takeGroup,
   takeNotes,
   suggestion,
@@ -18,12 +20,15 @@ import { cleanNotes } from './take-clean.js'
 import { analyzeTake, cleanTake } from './take-analysis.js'
 import { pitchOptions } from './take-pitch.js'
 import { correctMelody } from './take-correction.js'
+import { interpretVoice, sketchTrack, sketchTypes, sketchLabels } from './voice-studio.js'
+import { sketchSeconds } from './voice-limits.js'
 
 const get = (id) => document.getElementById(id)
 const seconds = (buf) => buf.duration.toFixed(2) + ' s'
 const isMidi = (row) => row && !row.c.audioId
 const short = (part) => inputParts[part]?.split(' ·')[0] || 'Instrument'
 const display = {
+  ...sketchLabels,
   raw: 'Original WAV',
   clean: 'Clean WAV',
   first: 'First MIDI',
@@ -79,6 +84,7 @@ export function createTakeStudio({
   toast,
   activate,
   setPart,
+  nextLayer,
   correctionModel = () => null,
   correctAsk,
 }) {
@@ -213,9 +219,49 @@ export function createTakeStudio({
       ? `Checks First MIDI with ${esc(model)} using short pitch sequences, note lengths and the project key. Audio stays on your computer.`
       : 'Choose an assistant model in Settings to use AI correction.'
   }
-  function setup(inputs, inputId, midiInputs = [], midiOutputs = []) {
+  function sketchFields(prefix, kind, selected) {
+    return `<div id="${prefix}SketchFields" class="sketchFields">
+      <div class="takeFields">
+        <label>Performance<select id="${prefix}SketchKind">${opts(sketchTypes, kind)}</select></label>
+        <label>Beat sensitivity<select id="${prefix}Sensitivity">${opts({ 0.7: 'Fewer hits', 1: 'Balanced', 1.5: 'More hits' }, '1')}</select></label>
+        <label class="takeSnap"><input type="checkbox" id="${prefix}BeatGrid"> Snap beats</label>
+      </div>
+      <small id="${prefix}SketchHint"></small>
+      ${selected ? btn('take:split', 'AudioLines', 'Create new muted parts from the original WAV', 'Create parts', 'takeAccent') : ''}
+    </div>`
+  }
+  function wireSketch(prefix) {
+    const kind = get(prefix + 'SketchKind')
+    const update = () => {
+      const line = ['lead', 'harmony'].includes(kind.value)
+      for (const id of ['Sensitivity', 'BeatGrid']) get(prefix + id).closest('label').hidden = line
+      const text = {
+        mix: 'Hum and make mouth beats. Get pitched and percussion WAVs plus separate MIDI tracks.',
+        ensemble:
+          'For layered recordings. The higher notes become melody and the lower notes become harmony. Some sounds may bleed through.',
+        beats: 'Try boom, pf and ts for kick, snare and hi-hat. Each detected sound gets its own MIDI track.',
+        lead: 'Sing one melody. Keep its WAV and add an editable lead part.',
+        harmony: 'Sing one harmony line. Only the notes you sing are added to the harmony track.',
+      }
+      const seconds = sketchSeconds(audio.ensure().sampleRate)
+      get(prefix + 'SketchHint').textContent =
+        text[kind.value] + (seconds === 300 ? ' Up to 5 minutes.' : ' Up to ' + seconds + ' seconds.')
+    }
+    kind.onchange = update
+    update()
+  }
+  function readSketch(prefix) {
+    return {
+      kind: get(prefix + 'SketchKind').value,
+      sensitivity: Number(get(prefix + 'Sensitivity').value),
+      grid: get(prefix + 'BeatGrid').checked ? state().grid : 0,
+    }
+  }
+  let layerStart
+  function setup(inputs, inputId, midiInputs = [], midiOutputs = [], layer) {
     stopAudition()
     cancelCorrection()
+    layerStart = layer?.start
     setupModel = provider()
     outputs = midiOutputs.filter((port) => port.state !== 'disconnected')
     const available = rawOf(selection())
@@ -233,19 +279,21 @@ export function createTakeStudio({
     modal(
       'Record microphone',
       `<section class="recordSetup takePanel">
-     <p>Sing, play or import a recording at the playhead. Your original stays on its own track.</p>
+     <p>${layer ? 'Layer a new take from bar ' + (1 + layer.start / 4).toFixed(2) + '. Record or import to align with the previous part.' : 'Sing, play or import a recording at the playhead. Your original stays on its own track.'}</p>
      <div class="takeFields"><label>Recording input<select id="micSource">${opts(deviceList, inputId)}</select></label>
      <label>Instrument &amp; score<select id="micPart">${opts(inputParts, 'auto')}</select></label></div>
      <fieldset><legend>What to capture</legend>
        ${option('live', 'Audio + live MIDI', 'Watch notes change as you sing or play a single line.', true)}
        ${option('post', 'Audio + MIDI after recording', 'Analyze a melody, chords or drums when you stop.')}
        ${option('audio', 'Audio only', 'Skip analysis. You can add MIDI from Review take later.')}
+       ${option('sketch', 'Voice sketch', 'Split beatboxing and humming into audio and MIDI parts.')}
      </fieldset>
+     ${sketchFields('mic', layer?.part || 'mix', false)}
      <label id="micMethodRow" hidden>Transcription<select id="micMethod">${opts(methods, 'melody')}</select></label>
      <div id="micNotesRow"><label>Note source<select id="micNotes">${opts(sources, 'internal')}</select></label>
      <small id="micNotesHint"></small></div>
      ${instrumentFields()}
-     <div class="takeCorrection">
+     <div class="takeCorrection" id="micDenoiseRow">
        <label><input type="checkbox" id="micDenoise" aria-describedby="micDenoiseInfo"> Noise reduction</label>
        <small id="micDenoiseInfo">Reduce rumble and quiet background noise on a separate WAV.</small>
      </div>
@@ -259,6 +307,8 @@ export function createTakeStudio({
    </section>`,
     )
     const all = [...dialog.querySelectorAll('input[name=takeMode]')]
+    wireSketch('mic')
+    if (layer) all[3].checked = true
     get('voiceTry').onclick = () => {
       try {
         audition()
@@ -282,6 +332,9 @@ export function createTakeStudio({
     }
     get('voiceOutput').onchange()
     function sync(changed) {
+      const sketch = all[3].checked
+      get('micSketchFields').hidden = !sketch
+      get('micDenoiseRow').hidden = get('micPart').closest('label').hidden = sketch
       const intended = methodOf(get('micPart').value)
       const external = all[0].checked && get('micNotes').value !== 'internal'
       if (changed) {
@@ -304,7 +357,7 @@ export function createTakeStudio({
         ? 'Choose CURE8 tracking to import a file.'
         : 'Import a recording with these settings'
       get('micCorrectionRow').hidden =
-        external || all[2].checked || (all[1].checked && get('micMethod').value !== 'melody')
+        sketch || external || all[2].checked || (all[1].checked && get('micMethod').value !== 'melody')
       if (get('micCorrectionRow').hidden) get('micCorrection').checked = false
       get('micNotesHint').textContent = external
         ? 'Record notes from this MIDI input alongside the original WAV. Both apps need shared mic access.'
@@ -312,7 +365,7 @@ export function createTakeStudio({
           ? 'Choose a virtual MIDI port to use another pitch tracker.'
           : 'To use a virtual MIDI port, open its app and reopen Mic.'
       get('micTracking').hidden =
-        external || all[2].checked || (all[1].checked && get('micMethod').value !== 'melody')
+        sketch || external || all[2].checked || (all[1].checked && get('micMethod').value !== 'melody')
       if (all[0].checked && intended === 'drums' && !external) get('micPart').value = 'auto'
       if (all[2].checked && intended === 'drums') get('micMethod').value = 'drums'
     }
@@ -323,10 +376,16 @@ export function createTakeStudio({
   }
   function options() {
     const mode = dialog.querySelector('input[name=takeMode]:checked').value
+    if (mode === 'sketch') {
+      const sketch = readSketch('mic')
+      const part = sketch.kind === 'beats' ? 'kit' : 'voice'
+      return { mode: 'post', sketch, layerStart, part, method: methodOf(part) }
+    }
     const port = mode === 'live' ? ports[get('micNotes').selectedIndex - 1] : undefined
     if (port?.state === 'disconnected') throw Error('Reconnect the MIDI input or choose CURE8 tracking.')
     return {
       port,
+      layerStart,
       denoise: get('micDenoise').checked,
       correction: !get('micCorrectionRow').hidden && get('micCorrection').checked ? setupModel : null,
       ...playSettings(),
@@ -346,7 +405,8 @@ export function createTakeStudio({
     button.classList.toggle('on', active)
     button.setAttribute('aria-pressed', String(active))
     const pair = button.dataset.do === 'take:play:pair'
-    button.innerHTML = icon(active ? 'Square' : 'Play') + (pair ? (active ? 'Stop both' : 'Play together') : '')
+    button.innerHTML =
+      icon(active ? 'Square' : 'Play') + (pair ? (active ? 'Stop both' : 'Play together') : '')
   }
   function stopPreview() {
     token++
@@ -439,7 +499,7 @@ export function createTakeStudio({
        ${btn('take:play:' + r, 'Play', 'Preview ' + display[r] + (midi ? ' · first 30 seconds' : ''), '', 'takePlay')}
        ${midi ? `<button data-do="take:pick:${r}" aria-pressed="${active}" title="Select for score and editing">${active ? icon('Check') : ''}${display[r]}</button>` : `<b>${display[r]}</b>`}
        <small>${esc(data)}</small><span class="push"></span>
-       ${midi ? btn('take:edit:' + r, 'Piano', 'Edit notes', 'Edit') : set.clean && set.raw.t.clips.length === 1 && set.clean.t.clips.length === 1 ? btn('take:use:' + r, 'Volume2', 'Use this version in the mix', row.t.mute ? 'Use' : 'On', row.t.mute ? '' : 'on') : ''}
+       ${midi ? btn('take:edit:' + r, 'Piano', 'Edit notes', 'Edit') : !sketchAudio.includes(r) && set.clean && set.raw.t.clips.length === 1 && set.clean.t.clips.length === 1 ? btn('take:use:' + r, 'Volume2', 'Use this version in the mix', row.t.mute ? 'Use' : 'On', row.t.mute ? '' : 'on') : ''}
        ${btn('take:save:' + r, 'Download', midi ? 'Save this MIDI performance' : 'Save this WAV without mix effects', midi ? 'MID' : 'WAV')}
       </div>`
     }
@@ -457,7 +517,25 @@ export function createTakeStudio({
     <canvas id="takeShape" aria-label="Original recording and selected MIDI notes"></canvas>
     ${current && buf ? `<div class="takeCompare">${btn('take:play:pair', 'Play', 'Preview both from their clip starts for up to 30 seconds', 'Play together', 'takePlay')}<span>Original WAV + ${display[key]}</span></div>` : ''}
     <div class="takeSection"><div class="takeTitle">AUDIO <span>Original kept</span><span class="push"></span>${!set.clean ? btn('take:clean', 'WandSparkles', 'Reduce rumble and quiet gaps on a separate track', 'Clean audio', 'takeAccent') : ''}</div>
-    ${version(set.raw)}${set.clean ? version(set.clean) : ''}</div>
+    ${version(set.raw)}${set.clean ? version(set.clean) : ''}${sketchAudio.map((r) => (set[r] ? version(set[r]) : '')).join('')}</div>
+    <div class="sketchStrip">
+      ${btn('take:sketch', 'AudioLines', 'Analyze the original recording', 'Voice sketch', 'takeAccent')}
+      <span class="push"></span><span>Layer from start</span>
+      ${btn('take:layer:beats', null, 'Add a beatbox take', 'Beats')}
+      ${btn('take:layer:lead', null, 'Add a melody take', 'Melody')}
+      ${btn('take:layer:harmony', null, 'Sing a second line from the same start', 'Harmony')}
+    </div>
+    <div id="reviewSketch" hidden>${sketchFields('review', session.sketch?.kind || 'mix', true)}</div>
+    ${
+      [...sketchAudio, ...sketchMidi].some((r) => set[r])
+        ? `<div class="sketchStrip">
+      ${btn('take:mix:raw', 'Volume2', 'Hear the original on the timeline', 'Original')}
+      ${sketchAudio.every((r) => set[r]) ? btn('take:mix:audio', 'AudioLines', 'Use the separated audio tracks', 'Audio parts') : ''}
+      ${sketchMidi.some((r) => set[r]) ? btn('take:mix:midi', 'Piano', 'Use the sketch MIDI tracks', 'MIDI parts') : ''}
+      <small>Switch this take in the mix</small></div>`
+        : ''
+    }
+    <div id="sketchStatus" role="status">${esc(session.sketchStatus || '')}</div>
     <div class="takeSection"><div class="takeTitle">MIDI <span>${versions.length ? 'Editable tracks' : 'No draft yet'}</span><span class="push"></span>${current ? `<label class="takeSnap"><input id="takeGrid" type="checkbox" ${session.grid ? 'checked' : ''}> Snap to grid</label>${btn('take:tidy', 'WandSparkles', 'Tidy short breaks and stray notes on a new track', 'Clean MIDI', 'takeAccent')}` : ''}</div>
     ${versions.map(version).join('') || '<p>Choose a method below to make an editable MIDI track.</p>'}
     ${canCorrect(set) || set.corrected ? '<div class="takeCorrection" id="takeCorrection"></div>' : ''}
@@ -474,6 +552,7 @@ export function createTakeStudio({
     ${current ? btn('take:score', 'BookOpen', 'Open the selected notes as notation', part === 'guitar' || part === 'bassTab' ? 'Open tabs' : 'Open score', 'primary') : ''}</div>
    </section>`,
     )
+    wireSketch('review')
     const syncPitch = () => {
       get('micTracking').hidden = session.method !== 'melody'
       session.pitch = readPitch()
@@ -766,8 +845,95 @@ export function createTakeStudio({
     append(rendered, 'Record voice instrument', 'played', options.signal)
     return 'Voice instrument is ready to edit. Your original WAV and first melody are unchanged.'
   }
-  async function complete(c, liveResult, pitch, performance, model, denoise = false) {
+  async function splitSketch(sketch, options) {
+    const { raw } = group()
+    const p = state().p,
+      expected = session,
+      id = tabId()
+    const buf = media.get(raw.c.audioId)
+    fullSource(raw, buf, p.bpm)
+    session.sketch = sketch
+    const valid = () => {
+      options.signal.throwIfAborted()
+      if (
+        session !== expected ||
+        !dialog.open ||
+        tabId() !== id ||
+        state().p !== p ||
+        group().raw?.c !== raw.c
+      )
+        throw Error('Selection changed. Reopen the take to create parts.')
+    }
+    const create = (channels) => {
+      const copy = audio.ensure().createBuffer(channels.length, buf.length, buf.sampleRate)
+      channels.forEach((ch, i) => copy.copyToChannel(ch, i))
+      return copy
+    }
+    const result = await interpretVoice(buf, p.bpm, raw.c.duration, sketch, create, options)
+    valid()
+    const parts = [...result.audio, ...result.midi]
+    const size = p.tracks.reduce((n, t) => n + trackUnits(t), 0)
+    if (
+      p.tracks.length + parts.length > 1024 ||
+      parts.reduce((n, item) => n + 1 + (item.notes?.length || 0), size) > 1500000
+    )
+      throw Error('Project limit reached. Your original is on the timeline.')
+    const pendingIds = result.audio.map((part) => (part.id = crypto.randomUUID()))
+    const tracks = parts.map((part, i) => sketchTrack(raw, part, p.tracks.length + i))
+    await api.checkSketch({ ...p, tracks: [...p.tracks, ...tracks] }, pendingIds, buf.length)
+    valid()
+    for (const [i, part] of result.audio.entries()) {
+      part.bytes = await encodeMix(part.buffer, async () => {
+        await (globalThis.scheduler?.yield?.() ?? new Promise((resolve) => setTimeout(resolve, 0)))
+        valid()
+      })
+      valid()
+      options.onProgress(0.9 + i * 0.07)
+    }
+    // No track edits until all buffers are complete and storage has succeeded.
+    for (const [i, part] of result.audio.entries()) {
+      part.id = await api.stash(part.bytes, id)
+      part.bytes = null
+      tracks[i].clips[0].audioId = part.id
+      valid()
+    }
+    for (const part of result.audio) media.set(part.id, part.buffer)
+    edit('Create voice sketch', () => p.tracks.push(...tracks), true, true)
+    if (result.midi.length) selectVersion(result.midi[0].role)
+    options.onProgress(1)
+    session.sketchStatus =
+      'Added ' +
+      tracks.length +
+      (tracks.length === 1 ? ' muted part. ' : ' muted parts. ') +
+      (result.midi.length
+        ? 'Preview each row or switch the mix.'
+        : 'No clear MIDI detected. Listen to the audio parts.')
+    return 'Your original stays on the timeline. Audio separation and notes are estimates.'
+  }
+
+  function sketchMix(mode) {
+    const set = group()
+    const items = Object.values(set).filter(Boolean)
+    const active = mode === 'audio' ? sketchAudio : mode === 'midi' ? sketchMidi : ['raw']
+    if (!active.some((r) => set[r]) || (mode === 'audio' && !sketchAudio.every((r) => set[r]))) return
+    if (items.some(({ t }) => t.clips.length !== 1 || t.solo))
+      return paint('Use track mutes to mix soloed or multi-clip tracks.')
+    // Older takes may contain edits. Never change an ambiguous group of copies.
+    const matches = state().p.tracks.filter(
+      (t) => !t.frozen && t.clips.some((c) => c.takeId === set.raw.c.takeId),
+    )
+    if (matches.length !== items.length)
+      return paint('There are multiple versions of this take. Use track mutes to choose between them.')
+    edit('Switch voice sketch mix', () => {
+      for (const { t, c } of items) t.mute = !active.includes(c.takeRole)
+    })
+    session.sketchStatus =
+      'Timeline set to ' + { raw: 'original WAV', audio: 'audio parts', midi: 'MIDI parts' }[mode] + '.'
+    paint()
+  }
+  async function complete(c, liveResult, pitch, performance, model, denoise = false, sketch) {
     begin(c)
+    if (sketch) return run('Building voice sketch', (options) => splitSketch(sketch, options))
     const expected = session
     if (pitch) session.pitch = pitch
     await run('Reading your take', async (options) => {
@@ -934,11 +1100,12 @@ export function createTakeStudio({
       if (original) add(raw, 0.6)
       // Schedule the two sources on one audio clock without touching timeline mute or solo.
       const when = ctx.currentTime + 0.01
-      const longest = sources.reduce((a, b) => a.buffer.duration >= b.buffer.duration ? a : b)
+      const longest = sources.reduce((a, b) => (a.buffer.duration >= b.buffer.duration ? a : b))
       longest.onended = () => {
         if (preview === sources) stopPreview()
       }
-      for (const source of sources) source.start(when, 0, Math.min(original ? 30 : Infinity, source.buffer.duration))
+      for (const source of sources)
+        source.start(when, 0, Math.min(original ? 30 : Infinity, source.buffer.duration))
     } catch (e) {
       if (check === token) stopPreview()
       throw e
@@ -959,6 +1126,23 @@ export function createTakeStudio({
     }
     if (op !== 'save') cancelCorrection()
     stopPreview()
+    if (op === 'sketch') {
+      const panel = get('reviewSketch')
+      panel.hidden = !panel.hidden
+      if (!panel.hidden) panel.scrollIntoView({ block: 'nearest' })
+      return
+    }
+    if (op === 'split') {
+      const sketch = readSketch('review')
+      return locked(() => run('Building voice sketch', (options) => splitSketch(sketch, options)))
+    }
+    if (op === 'mix') return sketchMix(key)
+    if (op === 'layer' && ['beats', 'lead', 'harmony'].includes(key)) {
+      const at = set.raw.c.start
+      cancel()
+      dialog.close()
+      return nextLayer(at, key)
+    }
     if (op === 'pick') {
       selectVersion(key)
       return paint()

@@ -21,6 +21,7 @@ export function monitorTake(root, tap, rate, bpm, settings, icon) {
   root.innerHTML = `<div class="takeTop row"><span class="takeDot"></span><strong>Recording</strong><span class="takeMode">Original WAV${mode === 'audio' ? '' : live ? ' + live MIDI' : ' + MIDI after stop'}</span><span class="push"></span><span id="takeClock">00:00.0</span><button data-do="record" class="takeStop">${icon('Square')}Stop &amp; save</button></div>
    <div class="takeDisplay"><div class="takeReadout"><small>${live ? 'CURRENT NOTE' : 'INPUT LEVEL'}</small><b id="takePitch">—</b><span id="takeCents">Listening…</span><div class="takeMeter"><i></i></div><span id="takeIdentity"></span></div><canvas aria-label="Rolling microphone waveform and detected notes"></canvas></div>
    <div class="takeFoot row"><span id="takeHint"></span><span class="push"></span><span>Space to finish</span></div>`
+  if (settings.sketch) root.querySelector('.takeMode').textContent = 'Original WAV + Voice sketch after stop'
   const q = (s) => root.querySelector(s)
   const canvas = q('canvas'),
     ctx = canvas.getContext('2d')

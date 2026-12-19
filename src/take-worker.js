@@ -25,11 +25,11 @@ let plan,
   tracker,
   working,
   position = 0
-self.onmessage = ({ data }) => {
+self.onmessage = async ({ data }) => {
   try {
     if (data.plan) {
       plan = data.plan
-      if (plan.mode === 'clean') {
+      if (plan.mode === 'clean' || plan.mode === 'sketch') {
         working = Array.from({ length: plan.count }, () => new Float32Array(plan.length))
       } else tracker = new PitchTracker(plan.rate, plan.bpm, plan.pitch)
       if (plan.mode !== 'live') self.postMessage({ more: true })
@@ -46,6 +46,22 @@ self.onmessage = ({ data }) => {
     position += data.channels[0].length
     if (position < plan.length) return self.postMessage({ more: true })
     if (!working) return self.postMessage({ result: tracker.finish() })
+    if (plan.mode === 'sketch') {
+      const { splitVoice } = await import('./voice-masks.js')
+      const { detectBeats } = await import('./voice-beats.js')
+      const { rate, bpm, sketch } = plan
+      const { tonal, percussion } = sketch.beatsOnly
+        ? { tonal: [], percussion: working }
+        : splitVoice(working, rate, (progress) => self.postMessage({ progress: progress * 0.93 }))
+      const attacks = []
+      const params = { ...sketch, bpm, attacks, tonal: sketch.beatsOnly ? undefined : tonal }
+      const hits = detectBeats(percussion, rate, params)
+      if (sketch.beatsOnly) return self.postMessage({ result: { hits } })
+      return self.postMessage(
+        { result: { tonal, percussion, hits, attacks } },
+        [...tonal, ...percussion].map((x) => x.buffer),
+      )
+    }
     const { channels, peak } = cleanRecording(working, plan.rate, { inPlace: true })
     self.postMessage(
       { result: { channels, peak } },

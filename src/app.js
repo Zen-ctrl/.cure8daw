@@ -1431,6 +1431,7 @@ const correctionService = {
 }
 const takes = createTakeStudio({
   api,
+  nextLayer: (start, part) => microphoneDialog({ start, part }),
   correctionModel: () => correctionService.model(),
   correctAsk: (payload, signal) => correctionService.ask(payload, signal),
   dialog: dlg,
@@ -1453,15 +1454,15 @@ window.addEventListener('pagehide', () => {
   takes.stopAudition()
   rec?.monitor?.detachPort()
 })
-async function microphoneDialog() {
+async function microphoneDialog(layer) {
   const devices = await navigator.mediaDevices.enumerateDevices()
   const inputs = devices.filter((d) => d.kind === 'audioinput' && d.deviceId)
-  takes.setup(inputs, inputId, [...(midi?.inputs.values() || [])], [...(midi?.outputs.values() || [])])
+  takes.setup(inputs, inputId, [...(midi?.inputs.values() || [])], [...(midi?.outputs.values() || [])], layer)
 }
 async function importVoice(file, settings) {
   if (!file || s.record || settings.port) throw Error('Choose an audio file with internal note tracking.')
   if (s.p.tracks.length >= 1024) throw Error('Track limit reached.')
-  const start = snapBeat(audio.now(), s)
+  const start = settings.layerStart ?? snapBeat(audio.now(), s)
   if (audio.playing || audio.preparing) audio.stop()
   const original = await decode(file.bytes)
   if (original.numberOfChannels > 2 || original.length > 64000000)
@@ -1478,7 +1479,7 @@ async function importVoice(file, settings) {
   activate('Clip')
   $('#arrange').revealTrack?.(s.t, s.c)
   if (recorded.mode !== 'audio' || settings.denoise)
-    await takes.complete(C(), null, settings.pitch, settings.performance, settings.correction, settings.denoise)
+    await takes.complete(C(), null, settings.pitch, settings.performance, settings.correction, settings.denoise, settings.sketch)
   else toast('Original audio imported · Review take for MIDI and cleanup')
 }
 async function audioToMidi(mode) {
@@ -1630,6 +1631,10 @@ async function record(
       activate('Clip')
       monitor = monitorTake($('#takeMonitor'), tap, audio.ensure().sampleRate, s.p.bpm, settings, icon)
     }
+    if (settings.layerStart != null) {
+      audio.stop()
+      audio.beat = settings.layerStart
+    }
     if (!audio.playing) audio.play(s.p)
     rec = { midi: midiTrack, start: audio.now(), i: newMic ? -1 : s.arm, notes: [], tap, settings, monitor }
     if (tap) {
@@ -1727,7 +1732,7 @@ async function finishRecording() {
     activate('Clip')
     $('#arrange').revealTrack?.(s.t, s.c)
     if (take.settings.mode !== 'audio' || take.settings.denoise)
-      await takes.complete(C(), firstPass, take.settings.pitch, take.settings.performance, take.settings.correction, take.settings.denoise)
+      await takes.complete(C(), firstPass, take.settings.pitch, take.settings.performance, take.settings.correction, take.settings.denoise, take.settings.sketch)
     else toast('Original WAV saved to your project · Review take for MIDI and cleanup')
     if (take.tap.interrupted) toast('Recording stopped early. Saved the audio received so far.')
     else if (take.tap.maximum < 0.0001) toast('Take saved, but no signal detected. Check your recording input.')
@@ -3389,6 +3394,11 @@ async function smoke() {
       correctionService,
       workspace,
     })
+    await sketchCheck()
+  }
+  const sketchCheck = async () => {
+    const { checkSketch } = await import('./voice-check.js')
+    await checkSketch({ s, act, api, assert, audio, wait, capture, options: takes.options, locked, importVoice, record })
   }
   const cues = async () => {
     await act('stop')
@@ -3447,6 +3457,10 @@ async function smoke() {
       const { checkExtensions } = await import('./extensions/check.js')
       await act('demo')
       await checkExtensions({ s, act, api, assert, capture, wait, select, extensions })
+      return await api.report({ finished: true })
+    }
+    if (await api.report({ sketchOnly: true })) {
+      await sketchCheck()
       return await api.report({ finished: true })
     }
     if (await api.report({ takeOnly: true })) {

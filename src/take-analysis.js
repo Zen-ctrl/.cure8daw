@@ -133,7 +133,7 @@ export function liveAnalysis(rate, bpm, onFrame, pitch) {
   }
 }
 
-async function offline(buffer, mode, bpm, { signal, onProgress, pitch } = {}) {
+async function offline(buffer, mode, bpm, { signal, onProgress, pitch, sketch } = {}) {
   signal?.throwIfAborted()
   const { sampleRate: rate, length, numberOfChannels: count } = buffer ?? {}
   if (![1, 2].includes(count) || !Number.isSafeInteger(length) || length < 1)
@@ -141,9 +141,10 @@ async function offline(buffer, mode, bpm, { signal, onProgress, pitch } = {}) {
   // The tap stores up to 250 MB of stereo 16-bit PCM, plus its last block.
   if (length > 64000000) throw Error('Split the recording into smaller sections first.')
   let position = 0
-  const job = start({ mode, rate, bpm, length, count, pitch }, async ({ more }, post) => {
+  const job = start({ mode, rate, bpm, length, count, pitch, sketch }, async ({ more, progress }, post) => {
+    if (mode === 'sketch' && progress != null) return onProgress?.(0.1 + 0.9 * progress)
     if (!more || position >= length) throw Error('Unexpected take analysis request.')
-    await onProgress?.((position / length) * (mode === 'clean' ? 0.6 : 1))
+    await onProgress?.((position / length) * (mode === 'clean' ? 0.6 : mode === 'sketch' ? 0.1 : 1))
     signal?.throwIfAborted()
     if (job.closed) return
     // The worker requests the next slice only after consuming this one.
@@ -174,3 +175,4 @@ async function offline(buffer, mode, bpm, { signal, onProgress, pitch } = {}) {
 
 export const analyzeTake = (buffer, bpm, options) => offline(buffer, 'pitch', bpm, options)
 export const cleanTake = (buffer, options) => offline(buffer, 'clean', undefined, options)
+export const sketchTake = (buffer, bpm, options) => offline(buffer, 'sketch', bpm, options)

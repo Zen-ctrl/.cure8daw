@@ -16,10 +16,30 @@ Use **Mic · Audio + MIDI** in the project bar. In a narrow window the button re
 | Audio + live MIDI | Keeps the stereo WAV and follows a single voice or instrument with CURE8, or captures notes from one selected MIDI input. The monitor below the timeline shows the latest pitch, level and recent notes. |
 | Audio + MIDI after recording | Starts transcription after the mic stops. Pick Melody for single lines, Harmony for simple sustained chords, or Drums for kick, snare and hats. The piano and drum presets initially select this mode. |
 | Audio only | Captures the WAV without running pitch detection. Select its clip later and choose **Review take → Create MIDI**. |
+| Voice sketch | Separates a mixed vocal performance or records one part at a time. Choose **Review take → Voice sketch** to process an existing microphone take or voice import. |
 
 ![Live note and waveform monitor during a synthetic performance](take-live.png)
 
 The original recording is stored first as 16-bit stereo PCM at the audio context's sample rate. A mono input is duplicated to both channels. The app requests that the browser disable automatic gain, echo cancellation and noise suppression. Your input device or operating system may still process the signal. The live estimate has some delay. Note times come from sample positions, so the visual refresh rate does not determine their placement. If the live worker falls behind, the app can analyze the saved recording after you stop. Short input gaps are filled with silence to keep later notes in time. A longer dropout ends the take and preserves audio already received.
+
+## Build a song with your voice
+
+1. Set the project tempo and move the playhead to the first beat. In **Mic → Voice sketch**, choose **Beatbox + one voice**. Try a soft boom, a sharp pf and a short ts between hummed notes. **Beat sensitivity** controls how many hits the detector accepts. **Snap beats** aligns just the drum notes to the project grid.
+2. Choose **Start recording**, then Space to finish, or **Import voice**. Processing runs locally after the take. Both editions work without a model, network connection or separation service.
+3. In **Review take**, preview a row or switch the take between **Original**, **Audio parts** and **MIDI parts**. New tracks start muted, so your mix sounds the same until you choose. Use the WAV and MID buttons to export individual parts. Choose **Edit** to adjust timing or **Open score** to work on the selected MIDI part.
+4. For a second pass choose **Layer from start → Harmony**. Wear headphones and sing a different line over the first. Recording and import both start on the earlier take's starting beat. The new take has its own WAV and editable notes. Repeat with **Beats** or **Melody** to add layers.
+
+### What gets separated
+
+Mixed modes retain your original and create **Pitched voice** and **Mouth percussion** WAVs using complementary time-frequency masks. Only recorded sound goes into those audio tracks. No synthesizer, voice model or generative audio enters the split. They are separate from the optional six-stem service for finished music.
+
+**Beatbox + one voice** follows one lead line. **Stacked vocals + beatbox** estimates the highest overlapping note as melody and sends lower simultaneous notes to harmony. Both create separate kick, snare and hi-hat MIDI tracks for detected sounds. A single melody does not imply a harmony. **Beatbox only**, **Melody only** and **Harmony line only** keep the source WAV and transcribe the chosen part directly.
+
+### Limits and recovery
+
+Use mono or stereo recordings of at least 150 ms. A take can be up to five minutes at 44.1 or 48 kHz, or two and a half minutes at 96 kHz. Longer takes stay on the timeline as audio. For large arrangements, save the original before adding more parts. A .cure8 project can hold up to 512 MiB.
+
+Short vowels, pitched pops, simultaneous consonants and room noise can leak across parts. For difficult harmonies or overlapping beat sounds, use separate passes. Very close mouth rolls can merge. No live separation is needed while recording. Cancel during analysis to leave only the source, or undo the creation of all derived parts in one step. Running the split again adds new tracks. If versions are ambiguous or tracks are soloed, use the individual timeline mutes.
 
 ## Import an existing vocal
 

@@ -1,6 +1,6 @@
 # CURE8
 
-**0.16.0 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+**0.17.0 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
 
 Record audio and MIDI, arrange tracks, edit notes, read scores and mix offline. Open the included *Afterimage* session to explore the tools. CURE8 is free software under GPL-3.0-or-later. See the [third-party notices](THIRD_PARTY.md) for the engine, model, fonts and other dependencies.
 
@@ -118,6 +118,8 @@ The notation and theory tools run offline in both editions, including when the a
 Open **Clip → Theory aids** to inspect a pitched MIDI note, see its scale degree and interval, and preview a harmony. **Next outside** steps through the striped notes. Use **Fit clip** to bring existing notes into the scale with one undo. To keep just the controls, switch **Tips** off in the panel or in Settings. **Theory → Theory aids** offers three next chords, with preview, drag and drop, and optional explanations. See the [illustrated guide and assistant controls](docs/theory-aids.md).
 
 ## Record and route
+
+**Beatbox a rhythm and hum a melody.** Choose **Mic → Voice sketch** in Full or Lite. Keep your original WAV, separate pitched voice and mouth percussion, then edit melody and drum notes on individual tracks. For harmonies, record another pass from the same starting beat or try the stacked vocals option on a layered recording. [Voice sketch guide](docs/mic-takes.md#build-a-song-with-your-voice)
 
 Choose **Mic · Audio + MIDI**. Start with **Audio + live MIDI** to follow a voice or a single instrument, or select **Audio + MIDI after recording** for chords or drums. **Space** finishes the take. The original WAV plays first and MIDI lands on a separate muted track at the same beat. In **Review take**, choose **Play together** to hear the original WAV and selected MIDI version in sync for up to 30 seconds. You can compare and export versions, clean audio or notes on new tracks, and switch the score to staff notation or TAB. See [record a performance](docs/mic-takes.md) for the three capture modes, limits and keyboard controls.
 

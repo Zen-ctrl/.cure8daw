@@ -11,7 +11,7 @@ import { registerAgents } from './agents/main.js'
 import { Documents } from './documents.js'
 import { createThemeStore } from './theme-store.js'
 import { createExtensionStore } from './extensions/store.js'
-import { atomic, pack, unpack, readLimited } from './files.js'
+import { atomic, pack, packParts, unpack, readLimited } from './files.js'
 import { askAI, stopAI, bundled, validateConnection } from './assistant.js'
 import { createBridge } from './bridge.js'
 import { isVX } from './plugins/vx.js'
@@ -349,6 +349,19 @@ handle('voiceFile', async () => {
   return { name: basename(file), bytes: await readLimited(file, 128 * 1024 * 1024) }
 })
 handle('load', (key) => documents.media.get(key))
+handle('checkSketch', (project, ids, frames) => {
+  if (!Array.isArray(ids) || ![0, 2].includes(ids.length) || !Number.isInteger(frames) || frames < 1 || frames > 14400000)
+    throw Error('Invalid voice sketch size.')
+  // Preflight the actual save layout with size-only entries for pending WAVs.
+  const bank = new Map(documents.media)
+  for (const id of ids) {
+    if (typeof id !== 'string' || id.length !== 36 || bank.has(id)) throw Error('Invalid sketch reference.')
+    bank.set(id, { length: 44 + frames * 4 })
+  }
+  const parts = packParts(project, bank)
+  if (parts.reduce((sum, part) => sum + part.length, 0) > 512 * 1024 * 1024 - 4096)
+    throw Error('Not enough project space for these parts. Save a smaller arrangement first.')
+})
 handle('stash', (bytes, id) => {
   if (!bytes?.byteLength || bytes.byteLength > 268435456) throw Error('Recording too large.')
   return documents.stash(id, Buffer.from(bytes))
@@ -680,6 +693,13 @@ handle('ready', async () => {
 let testHarness
 handle('report', async (result) => {
   if (!testing) return
+  if (result.sketchOnly) return !app.isPackaged && process.argv.includes('--voice-sketch-test')
+  if (result.sketchProject) {
+    const copy = pack(result.sketchProject, documents.media)
+    const reopened = unpack(copy)
+    await writeFile(join(process.cwd(), 'smoke-sketch.cure8'), copy)
+    return { tracks: reopened.project.tracks.length, assets: reopened.media.size }
+  }
   if (result.layoutOnly) return !app.isPackaged && process.argv.includes('--layout-test')
   if (result.proteusOnly) return !app.isPackaged && process.argv.includes('--proteus-test')
   if (result.proteusLibrary) {

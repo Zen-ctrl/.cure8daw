@@ -24,11 +24,13 @@ export const patchOf = (part) =>
 export const suggestion = (result) =>
   Object.hasOwn(inputParts, result?.guess) && result.guess !== 'auto' ? result.guess : 'treble'
 
-export const midiVersions = ['first', 'played', 'corrected', 'pass', 'tidy']
+export const sketchMidi = ['vocalLead', 'vocalHarmony', 'mouthKick', 'mouthSnare', 'mouthHat']
+export const sketchAudio = ['humWav', 'beatWav']
+export const midiVersions = ['first', 'played', 'corrected', 'pass', 'tidy', ...sketchMidi]
 
 export function readTake(c, out) {
   if (typeof c.takeId !== 'string' || !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(c.takeId)) return
-  if (!(out.audioId ? ['raw', 'clean'] : midiVersions).includes(c.takeRole)) return
+  if (!(out.audioId ? ['raw', 'clean', ...sketchAudio] : midiVersions).includes(c.takeRole)) return
   out.takeId = c.takeId
   out.takeRole = c.takeRole
   if (Object.hasOwn(inputParts, c.takePart)) out.takePart = c.takePart
@@ -59,7 +61,7 @@ export function takeGroup(p, selected) {
   return {
     raw: find('raw'),
     clean: find('clean'),
-    ...Object.fromEntries(midiVersions.map((role) => [role, find(role)])),
+    ...Object.fromEntries([...midiVersions, ...sketchAudio].map((role) => [role, find(role)])),
   }
 }
 export function takeNotes(notes, duration) {
