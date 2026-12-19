@@ -93,6 +93,7 @@ import { transcribe } from './transcribe.js'
 import { freezeTrack, thawTrack } from './freeze.js'
 import { createTakeStudio } from './take-studio.js'
 import { monitorTake } from './take-monitor.js'
+import { voiceEcho } from './take-performance.js'
 import { captureMicrophone } from './microphone.js'
 import { installWeb } from './web/panel.js'
 let web
@@ -1039,8 +1040,9 @@ async function putAudio(
   relink = false,
   start = audio.now(),
   target = -1,
+  decoded,
 ) {
-  const buf = await decode(bytes)
+  const buf = decoded ?? await decode(bytes)
   start = webBeat(start)
   media.set(id, buf)
   edit(
@@ -1358,7 +1360,11 @@ async function connectMidi() {
     const refresh = () => {
       for (const port of midi.inputs.values())
         port.onmidimessage = (e) => {
+          // A dedicated note source is captured alongside the WAV. Avoid
+          // playing the same input through the armed track and into the mic.
+          if (rec?.settings?.port?.id === port.id) return
           if (midiId !== 'all' && midiId !== port.id) return
+          if (voiceEcho(port, e.data)) return
           const [st, k, v] = e.data
           if ((st & 240) === 144 && v) keyDown(k, v / 127)
           else if ((st & 240) === 128 || (st & 240) === 144) keyUp(k)
@@ -1404,8 +1410,26 @@ function keyUp(k) {
       ),
     )
 }
+const correctionService = {
+  model: () => config?.mode && config.mode !== 'off' ? modelLabel() : null,
+  async ask(payload, signal) {
+    signal.throwIfAborted()
+    if (busy) throw Error('Wait for the current model request to finish.')
+    busy = true
+    const cancel = () => api.cancel().catch(() => {})
+    signal.addEventListener('abort', cancel, { once: true })
+    try {
+      return await api.ai(payload)
+    } finally {
+      signal.removeEventListener('abort', cancel)
+      busy = false
+    }
+  },
+}
 const takes = createTakeStudio({
   api,
+  correctionModel: () => correctionService.model(),
+  correctAsk: (payload, signal) => correctionService.ask(payload, signal),
   dialog: dlg,
   modal,
   opts,
@@ -1422,10 +1446,37 @@ const takes = createTakeStudio({
   activate,
   setPart,
 })
+window.addEventListener('pagehide', () => {
+  takes.stopAudition()
+  rec?.monitor?.detachPort()
+})
 async function microphoneDialog() {
   const devices = await navigator.mediaDevices.enumerateDevices()
   const inputs = devices.filter((d) => d.kind === 'audioinput' && d.deviceId)
-  takes.setup(inputs, inputId)
+  takes.setup(inputs, inputId, [...(midi?.inputs.values() || [])], [...(midi?.outputs.values() || [])])
+}
+async function importVoice(file, settings) {
+  if (!file || s.record || settings.port) throw Error('Choose an audio file with internal note tracking.')
+  if (s.p.tracks.length >= 1024) throw Error('Track limit reached.')
+  const start = snapBeat(audio.now(), s)
+  if (audio.playing || audio.preparing) audio.stop()
+  const original = await decode(file.bytes)
+  if (original.numberOfChannels > 2 || original.length > 64000000)
+    throw Error('Choose a shorter mono or stereo recording.')
+  const wave = String.fromCharCode(...file.bytes.slice(0, 4)) === 'RIFF' &&
+    String.fromCharCode(...file.bytes.slice(8, 12)) === 'WAVE'
+  // Take export always writes WAV. Preserve existing PCM sources verbatim
+  // and convert other formats once, without changing the selected file.
+  const bytes = wave ? file.bytes : await encodeMix(original)
+  const name = wave ? file.name : file.name.replace(/\.[^.]+$/, '') + '.wav'
+  const id = await api.stash(bytes, workspace.active.id)
+  const recorded = { ...settings, mode: settings.mode === 'audio' ? 'audio' : 'post' }
+  await putAudio({id,name,bytes,recorded},false,start,-1,wave ? original : undefined)
+  activate('Clip')
+  $('#arrange').revealTrack?.(s.t, s.c)
+  if (recorded.mode !== 'audio' || settings.denoise)
+    await takes.complete(C(), null, settings.pitch, settings.performance, settings.correction, settings.denoise)
+  else toast('Original audio imported · Review take for MIDI and cleanup')
 }
 async function audioToMidi(mode) {
   const c = C(),
@@ -1553,6 +1604,7 @@ async function record(
   if (newMic && s.p.tracks.length >= 1024) throw Error('Track limit reached.')
   const t = newMic ? null : s.p.tracks[s.arm],
     midiTrack = !newMic && t.instrument !== 'audio'
+  if (settings.port?.state === 'disconnected') throw Error('Reconnect the MIDI input or choose CURE8 tracking.')
   if (t?.frozen) throw Error('Unfreeze this track before recording.')
   const tap = midiTrack
     ? null
@@ -1565,6 +1617,7 @@ async function record(
         sourceStream,
       )
   let monitor
+  const wasPlaying = audio.playing
   try {
     if (tap) {
       if (s.performance) {
@@ -1576,10 +1629,16 @@ async function record(
     }
     if (!audio.playing) audio.play(s.p)
     rec = { midi: midiTrack, start: audio.now(), i: newMic ? -1 : s.arm, notes: [], tap, settings, monitor }
-    tap?.start(audio.anchor + rec.start * audio.sec)
+    if (tap) {
+      const when = audio.anchor + rec.start * audio.sec
+      monitor.start(audio.ensure(), when)
+      tap.start(when, settings.mode === 'live')
+    }
     s.recordingMic = !!tap
     s.record = audio.recording = true
   } catch (e) {
+    if (tap && rec?.tap === tap) rec = null
+    if (!wasPlaying) audio.stop()
     monitor?.cancel()
     tap?.release()
     throw e
@@ -1618,6 +1677,7 @@ async function finishRecording() {
   if (!s.record) return
   for (const k of held.keys()) keyUp(k)
   const take = rec
+  take.monitor?.detachPort()
   rec = null
   if (s.liveTake) {
     s.liveTake = null
@@ -1663,9 +1723,11 @@ async function finishRecording() {
     )
     activate('Clip')
     $('#arrange').revealTrack?.(s.t, s.c)
-    if (take.settings.mode !== 'audio') await takes.complete(C(), firstPass)
+    if (take.settings.mode !== 'audio' || take.settings.denoise)
+      await takes.complete(C(), firstPass, take.settings.pitch, take.settings.performance, take.settings.correction, take.settings.denoise)
     else toast('Original WAV saved to your project · Review take for MIDI and cleanup')
-    if (take.tap.maximum < 0.0001) toast('Take saved, but no signal detected. Check your recording input.')
+    if (take.tap.interrupted) toast('Recording stopped early. Saved the audio received so far.')
+    else if (take.tap.maximum < 0.0001) toast('Take saved, but no signal detected. Check your recording input.')
   }
 }
 async function settings() {
@@ -1850,7 +1912,19 @@ async function act(action, el) {
   if (a === 'takeReview') return takes.review()
   if (a === 'take') return takes.action(arg, extra)
   if (a === 'dismiss' && ($('#takeReview') || $('#takeWork'))) takes.cancel()
+  if (a === 'takeImport') {
+    takes.stopAudition()
+    const settings = takes.options()
+    if (settings.port) throw Error('Choose CURE8 microphone tracking to import audio.')
+    return locked(async () => {
+      const file = await api.voiceFile()
+      if (!file) return
+      dlg.close()
+      await importVoice(file, settings)
+    })
+  }
   if (a === 'startMic') {
+    takes.stopAudition()
     inputId = $('#micSource').value
     const settings = takes.options()
     dlg.close()
@@ -3299,6 +3373,10 @@ async function smoke() {
       record,
       monitor: () => rec?.monitor,
       options: takes.options,
+      setup: takes.setup,
+      audition: takes.audition,
+      importVoice,
+      correctionService,
       workspace,
     })
   }

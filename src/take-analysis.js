@@ -89,9 +89,9 @@ function start(plan, receive) {
   }
 }
 
-export function liveAnalysis(rate, bpm, onFrame) {
+export function liveAnalysis(rate, bpm, onFrame, pitch) {
   let pending = 0
-  const job = start({ mode: 'live', rate, bpm }, ({ frame }) => {
+  const job = start({ mode: 'live', rate, bpm, pitch }, ({ frame }) => {
     pending--
     return onFrame?.(frame)
   })
@@ -133,7 +133,7 @@ export function liveAnalysis(rate, bpm, onFrame) {
   }
 }
 
-async function offline(buffer, mode, bpm, { signal, onProgress } = {}) {
+async function offline(buffer, mode, bpm, { signal, onProgress, pitch } = {}) {
   signal?.throwIfAborted()
   const { sampleRate: rate, length, numberOfChannels: count } = buffer ?? {}
   if (![1, 2].includes(count) || !Number.isSafeInteger(length) || length < 1)
@@ -141,7 +141,7 @@ async function offline(buffer, mode, bpm, { signal, onProgress } = {}) {
   // The tap stores up to 250 MB of stereo 16-bit PCM, plus its last block.
   if (length > 64000000) throw Error('Split the recording into smaller sections first.')
   let position = 0
-  const job = start({ mode, rate, bpm, length, count }, async ({ more }, post) => {
+  const job = start({ mode, rate, bpm, length, count, pitch }, async ({ more }, post) => {
     if (!more || position >= length) throw Error('Unexpected take analysis request.')
     await onProgress?.((position / length) * (mode === 'clean' ? 0.6 : 1))
     signal?.throwIfAborted()

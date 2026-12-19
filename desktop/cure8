@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+here=$(CDPATH='' cd -P "$(dirname "$0")" && pwd)
+case "$(uname -s)" in
+  Darwin) runtime="$here/../MacOS/cure8daw" ;;
+  Linux) runtime="$here/../cure8daw" ;;
+  *) echo 'Unsupported CURE8 platform' >&2; exit 1 ;;
+esac
+export ELECTRON_RUN_AS_NODE=1
+exec "$runtime" "$here/app.asar/src/cli/index.js" "$@"

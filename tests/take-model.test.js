@@ -42,6 +42,39 @@ test('native save preserves both mic versions, their staff assignment and origin
   assert.equal(first.t.mute, true)
   assert.equal(raw.t.mute, false)
 })
+test('AI correction reopens as its own muted melody without overwriting the live take or instrument', () => {
+  const { p, midi } = pair()
+  const original = Buffer.from([82, 73, 70, 70, 32, 34, 39])
+  const played = {
+    ...midi,
+    takeRole: 'played',
+    takeMethod: 'harmony',
+    notes: [note(69, 0, 2), note(72, 0, 2)],
+  }
+  const corrected = { ...midi, takeRole: 'corrected', notes: [note(68, 0, 2)] }
+  p.tracks.push(
+    { ...track('Instrument', 'pad', 2, [played]), mute: true },
+    { ...track('AI correction', 'pluck', 3, [corrected]), mute: true },
+  )
+  const restored = unpack(pack(p, new Map([['data', original]])))
+  const group = takeGroup(restored.project, restored.project.tracks[3].clips[0])
+  assert.deepEqual(restored.media.get(group.raw.c.audioId), original)
+  assert.deepEqual(group.first.c.notes, midi.notes)
+  assert.deepEqual(group.played.c.notes, played.notes)
+  assert.deepEqual(group.corrected.c.notes, corrected.notes)
+  assert.equal(group.corrected.c.start, group.first.c.start)
+  assert.equal(group.corrected.t.instrument, group.first.t.instrument)
+  assert.equal(group.corrected.t.mute, true)
+  assert.equal(group.corrected.c.takeMethod, 'melody')
+})
+test('external note source survives reopening and corrected is only a MIDI role', () => {
+  const { p, raw, midi } = pair()
+  midi.takeExternal = true
+  raw.takeRole = 'corrected'
+  const restored = normalize(p)
+  assert.equal(restored.tracks[0].clips[0].takeId, undefined)
+  assert.equal(restored.tracks[1].clips[0].takeExternal, true)
+})
 test('take links do not depend on media ID, tab order or names', () => {
   const { p, raw, midi } = pair()
   raw.audioId = 'remapped'

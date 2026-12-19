@@ -1,16 +1,21 @@
 import { pitchName } from './music.js'
 import { inputParts } from './take-model.js'
 import { liveAnalysis } from './take-analysis.js'
+import { capturePort } from './take-port.js'
+import { voicePlayer } from './take-player.js'
 
 export function monitorTake(root, tap, rate, bpm, settings, icon) {
-  const { mode, part } = settings,
+  const { mode, part, port } = settings,
     live = mode === 'live'
   let frame = null,
     active = true,
     tracker = null,
+    source = null,
+    player,
     failure = '',
     drawAt = 0
-  const levels = new Float32Array(640)
+  const levels = new Float32Array(2500)
+  const times = new Float64Array(levels.length)
   let next = 0
   root.hidden = false
   root.innerHTML = `<div class="takeTop row"><span class="takeDot"></span><strong>Recording</strong><span class="takeMode">Original WAV${mode === 'audio' ? '' : live ? ' + live MIDI' : ' + MIDI after stop'}</span><span class="push"></span><span id="takeClock">00:00.0</span><button data-do="record" class="takeStop">${icon('Square')}Stop &amp; save</button></div>
@@ -27,22 +32,33 @@ export function monitorTake(root, tap, rate, bpm, settings, icon) {
     dim = get('--dim', '#999')
   function changed(msg) {
     if (!active) return
-    if (msg?.error) failure = 'Live notes unavailable. MIDI will be analyzed after recording.'
-    else frame = msg
+    if (msg?.error) {
+      player?.dispose()
+      frame = null
+      failure = 'Live notes unavailable. MIDI will be analyzed after recording.'
+    } else {
+      frame = msg
+      player?.update(frame, tap.peak)
+    }
   }
-  if (live)
+  if (live && !port)
     try {
-      tracker = liveAnalysis(rate, bpm, changed)
+      tracker = liveAnalysis(rate, bpm, changed, settings.pitch)
     } catch {
       failure = 'Live notes unavailable. MIDI will be analyzed after recording.'
     }
   tap.onPcm = (block) => {
+    times[next % levels.length] = tap.seconds - block.length / (2 * rate)
     levels[next++ % levels.length] = tap.peak
     tracker?.push(block)
   }
   function tick(ms) {
     if (!active || ms - drawAt < 42) return
     drawAt = ms
+    if (source) {
+      frame = source.snapshot()
+      failure = source.warning
+    }
     const secs = tap.seconds,
       beat = (secs * bpm) / 60
     const pitch = frame?.pitch,
@@ -56,27 +72,36 @@ export function monitorTake(root, tap, rate, bpm, settings, icon) {
       : tap.peak
         ? Math.round(20 * Math.log10(tap.peak)) + ''
         : '—'
-    q('#takeCents').textContent = live
-      ? Number.isFinite(pitch)
-        ? (cents > 0 ? '+' : '') + cents + ' cents  ·  ' + (frame?.count || 0) + ' notes'
-        : (frame?.count || 0) + ' notes'
-      : 'dBFS · peak'
+    q('#takeCents').textContent = port
+      ? (frame?.count || 0) + ' MIDI notes'
+      : live
+        ? Number.isFinite(pitch)
+          ? (cents > 0 ? '+' : '') + cents + ' cents  ·  ' + (frame?.count || 0) + ' notes'
+          : (frame?.count || 0) + ' notes'
+        : 'dBFS · peak'
     q('.takeMeter i').style.width = Math.min(100, Math.sqrt(tap.peak) * 100) + '%'
     const guess = part !== 'auto' ? part : frame?.guess
-    q('#takeIdentity').textContent =
-      part === 'auto'
-        ? inputParts[guess]
-          ? 'Possible ' + inputParts[guess].split(' ·')[0].toLowerCase()
-          : live
-            ? 'Listening…'
-            : mode === 'audio'
-              ? 'Audio only'
-              : 'Identify on stop'
-        : inputParts[part].split(' ·')[0]
+    const played = player?.current
+    q('#takeIdentity').textContent = played
+      ? 'Playing ' + played.label
+      : port
+        ? port.name || 'MIDI input'
+        : part === 'auto'
+          ? inputParts[guess]
+            ? 'Possible ' + inputParts[guess].split(' ·')[0].toLowerCase()
+            : live
+              ? 'Listening…'
+              : mode === 'audio'
+                ? 'Audio only'
+                : 'Identify on stop'
+          : inputParts[part].split(' ·')[0]
     q('#takeHint').textContent =
       tap.peak >= 0.995
         ? 'Input clipping · turn down the input gain'
         : failure ||
+          player?.warning ||
+          (played ? 'Output · ' + played.pitches.map(pitchName).join('   ') : '') ||
+          (port ? 'Recording MIDI input and microphone on separate tracks.' : '') ||
           (live
             ? 'Follow one voice or instrument. Change the score after stopping.'
             : mode === 'post'
@@ -131,38 +156,54 @@ export function monitorTake(root, tap, rate, bpm, settings, icon) {
     } else if (live) {
       ctx.fillStyle = dim
       ctx.globalAlpha = 0.8
-      ctx.fillText('Sing or play a note…', 20, top * 0.5)
+      ctx.fillText(port ? 'Waiting for MIDI…' : 'Sing or play a note…', 20, top * 0.5)
     }
     ctx.globalAlpha = 1
-    const baseline = top + (h - top) / 2,
-      dx = (((px * 2048) / rate) * bpm) / 60
+    const baseline = top + (h - top) / 2
+    let end = edge
     ctx.fillStyle = blue
     for (let j = 0; j < Math.min(levels.length, next); j++) {
-      const x = edge - (j + 1) * dx
+      const index = (next - 1 - j) % levels.length
+      const x = edge - (((secs - times[index]) * bpm) / 60) * px
+      const amp = Math.max(1, Math.sqrt(levels[index]) * (h - top) * 0.46)
+      ctx.fillRect(x, baseline - amp, Math.max(1, end - x - 0.9), 2 * amp)
       if (x < 0) break
-      const amp = Math.max(1, Math.sqrt(levels[(next - 1 - j) % levels.length]) * (h - top) * 0.46)
-      ctx.fillRect(x, baseline - amp, Math.max(1, dx - 0.9), 2 * amp)
+      end = x
     }
     ctx.fillStyle = ink
     ctx.fillRect(edge, 1, 1, h)
   }
   function hide() {
     active = false
+    player?.dispose()
     tap.onPcm = null
     root.hidden = true
     root.replaceChildren()
   }
   return {
+    start(ctx, when) {
+      if (port) source = capturePort(port, bpm, ctx, when)
+      else if (live && settings.performance && !failure) player = voicePlayer(ctx, settings)
+    },
+    get played() {
+      return player?.current
+    },
+    detachPort() {
+      player?.dispose()
+      source?.cancel()
+    },
     tick,
     get frame() {
       return frame
     },
     cancel() {
       hide()
+      source?.cancel()
       tracker?.cancel()
     },
     stop() {
       hide()
+      if (source) return Promise.resolve(source.finish(tap.seconds))
       return tracker?.finish().catch(() => null) ?? Promise.resolve(null)
     },
   }

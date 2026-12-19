@@ -7,19 +7,71 @@ Use **Mic · Audio + MIDI** in the project bar. In a narrow window the button re
 ## Before you play
 
 1. Set the tempo, choose where to begin on the arrangement and plug in headphones. A backing track can leak back into the mic through speakers.
-2. Choose your microphone or line input. To see input names, use **Audio settings → Detect devices**. Input monitoring is off.
+2. Choose your microphone or line input. To see input names, use **Audio settings → Detect devices**. The raw microphone signal stays out of the speakers.
 3. Leave **Suggest from the sound** selected, or choose the instrument and staff you want. The suggestion uses pitch range, attack, decay and pitch movement. Voices and sustained instruments can sound similar. You can change the suggestion.
 4. Pick a recording mode. Click **Start recording**, sing or play, then press **Space** or **Stop & save**.
 
 | Recording mode | What happens |
 | --- | --- |
-| Audio + live MIDI | Records stereo WAV and follows one note at a time. The current note, cents from pitch, level and recent notes appear below the timeline. A change to the next sustained pitch can start a note without silence between them. |
+| Audio + live MIDI | Keeps the stereo WAV and follows a single voice or instrument with CURE8, or captures notes from one selected MIDI input. The monitor below the timeline shows the latest pitch, level and recent notes. |
 | Audio + MIDI after recording | Starts transcription after the mic stops. Pick Melody for single lines, Harmony for simple sustained chords, or Drums for kick, snare and hats. The piano and drum presets initially select this mode. |
 | Audio only | Captures the WAV without running pitch detection. Select its clip later and choose **Review take → Create MIDI**. |
 
 ![Live note and waveform monitor during a synthetic performance](take-live.png)
 
-The original recording is stored first as 16-bit stereo PCM at the audio context's sample rate. A mono input is duplicated to both channels. The app requests that the browser disable automatic gain, echo cancellation and noise suppression. Your input device or operating system may still process the signal. The live estimate has some delay. Note times come from sample positions, so the visual refresh rate does not determine their placement. If the live worker falls behind, the app can analyze the saved recording after you stop.
+The original recording is stored first as 16-bit stereo PCM at the audio context's sample rate. A mono input is duplicated to both channels. The app requests that the browser disable automatic gain, echo cancellation and noise suppression. Your input device or operating system may still process the signal. The live estimate has some delay. Note times come from sample positions, so the visual refresh rate does not determine their placement. If the live worker falls behind, the app can analyze the saved recording after you stop. Short input gaps are filled with silence to keep later notes in time. A longer dropout ends the take and preserves audio already received.
+
+## Import an existing vocal
+
+Open **Mic**, choose your tracking settings and click **Import voice**. Choose an audio file to place it at the playhead. Import uses the file without starting microphone capture. Choose **CURE8 · microphone** as the note source if a MIDI port is selected. Live mode settings, including the optional voice instrument, apply to the file after import. **Audio only** skips transcription.
+
+The app keeps the original bytes for supported RIFF WAV files. It converts other supported formats to 16-bit stereo WAV for the project. The source file on disk stays untouched.
+
+## Reduce noise on a copy
+
+**Noise reduction** starts off. Turn it on before recording or importing to add a muted **Clean WAV** alongside the original. Processing runs locally and reduces low rumble and quiet background noise between phrases. It cannot isolate a voice from backing music. In **Review take**, compare the two WAVs and click **Use** on the version you prefer.
+
+For an import or transcription after recording, **First MIDI** uses the clean copy when available. If live tracking already captured notes, **First MIDI** and **Voice instrument** keep that performance. **New analysis** shows the result of tracking the clean copy. External MIDI notes stay independent of audio cleanup.
+
+## Follow a vocal line
+
+Choose **Audio + live MIDI → Note source → CURE8 · microphone**. Select **Voice** under **Instrument & score** to start with a D2 through C6 range. Expand **Pitch tracking** to fine-tune the detector.
+
+- **Response** defaults to Balanced. Choose Fast runs for short phrases with distinct notes. Choose Steady for held notes with wide vibrato. Steady waits longer to confirm pitch changes.
+- **Note range** limits which notes the detector accepts. Voice helps reject low electrical hum. Use Full range for bass or notes outside the vocal range.
+- **Noise gate** affects the notes only. Try Room or Loud for unwanted quiet notes, or Quiet if the beginnings of soft notes are missing.
+
+These controls are also available for **Melody** after recording and under **Review take**. Use **Analyze again** to compare a new pass without changing the first MIDI or WAV.
+
+## Play an instrument with your voice
+
+In Full or Lite, choose **Audio + live MIDI → CURE8 · microphone** and turn on **Play an instrument with your voice**. Start with headphones. Try **Pad → Triads in key**, click **Try live** and sing one note. In F minor, singing F4 plays F4, A♭4 and C5.
+
+![A sung F4 playing an F minor chord in the microphone dialog](take-voice.png)
+
+**Try live** lets you listen for up to 90 seconds without saving audio or starting playback. **Stop preview**, a setting change or closing the dialog releases the input. Start preview again to hear new settings. The live sounds are lightweight previews of the selected instruments.
+
+- **As sung** follows the detected semitones. **Snap to key**, **Triads in key**, **Triad + bass** and **Sevenths in key** use the project key and scale shown above the controls. Set the key in the transport before opening Mic.
+- **Octave** shifts the instrument up or down by up to two octaves. **Fix register at C4** puts notes in the octave beginning at middle C before shifting. In **Triad + bass** a low note follows the singer's scale note and stays below the upper chord.
+- Under **Expression & MIDI output**, **Centered** holds a steady pitch, **Gentle bend** softens small pitch variations and **Follow pitch** keeps more vibrato. Pitch movement within a note is limited to one semitone in either direction.
+- **MIDI out** starts off. Select a device and a dedicated channel to play an external instrument. Match the receiver's bend range. **Level → CC11** sends expression from the mic level. **Mute local sound** lets you hear only the external instrument. These controls apply to the current setup. Opening a saved project never starts sending notes.
+
+Click **Start recording** to keep the original WAV, **First MIDI** melody and **Voice instrument** part together. The two MIDI tracks start muted. Preview them separately in **Review take**, or mute the WAV and unmute the instrument in the arrangement. The instrument clip uses the finalized melody, so a brief pitch that settles into a different note may be corrected. Timing, velocity and notes are editable. Live bends and expression are not recorded as automation.
+
+## Check a melody with AI
+
+Choose the project key and scale first. With CURE8 live tracking or post-recording melody analysis selected, enable **AI correction after recording** for one take or import. The checkbox starts off. You can also choose **AI correction** in **Review take** when a **First MIDI** melody is available. The displayed assistant model reviews the original melody, even if you are listening to a generated chord part. The review starts after local pitch detection and leaves live monitoring alone.
+
+CURE8 looks for brief out-of-key notes between nearby notes in the key. For each candidate it sends the selected model a short sequence of MIDI pitch numbers, allowed replacements, note length, key and scale. The request excludes audio, filenames, project names and other tracks. If there are no candidates, CURE8 skips the request. **Cancel** or close the review to stop a pending correction.
+
+Accepted suggestions appear on a new muted **AI correction** track. Compare it with **First MIDI** before unmuting it. Intentional chromatic notes can sound better in the original. The corrected copy keeps timing and velocity. Use **Edit** to change pitches, **MID** to export the copy, or close the review and undo to remove the last change. If the model suggests no changes or the request fails, the saved versions remain available.
+
+## Record a virtual MIDI port alongside the mic
+
+1. Open your voice controller and enable its MIDI output. Use a shared microphone driver if both applications need the same device. The controller and its drivers are separate installations.
+2. In **Mic**, select the audio input, choose **Audio + live MIDI**, then select the controller under **Note source**. If the port is missing, check **Audio settings → Detect devices** and reopen Mic. A MIDI input on its own can also record to an armed instrument track without a mic.
+3. Choose a score and record. The WAV and the muted MIDI clip start at the same project beat. Incoming notes can overlap. Velocity, repeated attacks, releases and sustain affect the resulting notes. Channel numbers, pitch bends and controller automation are not stored in the clip. An external tracker can add its own detection delay.
+4. If the port disconnects, held notes end and audio capture continues. If no notes arrived, use **Create MIDI** to analyze the WAV with CURE8. The note source selection applies to one take.
 
 ## Compare versions
 
@@ -41,8 +93,8 @@ Choose the MIDI row, choose **Instrument & score**, then click **Open score** or
 
 ### Limits and privacy
 
-- Pitch tracking and cleanup run locally. These paths use signal processing and do not require an AI model or send microphone audio to the assistant. The assistant can open setup and review using the reviewed recording commands. It can also edit the resulting MIDI with the usual track controls.
-- Live mode follows a single clear line. Vibrato, fast slides, chords, overlapping instruments, noise or room reflections can cause missed or extra notes. Use separate close-mic takes or try **Stems & MIDI** for a full mix. Automatic instrument hints are estimates.
+- Pitch tracking, noise reduction and **Clean MIDI** run locally without a model. Only optional **AI correction** sends note excerpts to the displayed model. The assistant can open setup and review using the reviewed recording commands. It can also edit the resulting MIDI with the usual track controls.
+- CURE8’s built-in live detector follows a single clear line. Vibrato, fast slides, chords, overlapping instruments, noise or room reflections can cause missed or extra notes. Use separate close-mic takes or try **Stems & MIDI** for a full mix. Automatic instrument hints are estimates. External MIDI capture supports up to 100,000 note attacks per take.
 - Harmony and drum analysis support up to ten minutes per pass. The mic has an approximately 250 MB PCM limit. The native project size limit is 512 MB including all saved recordings. A cleaned WAV takes additional space.
 - For a cut or reversed recording, use **Audio to MIDI** on the edited clip. Review cleanup and reanalysis use a whole recording.
 

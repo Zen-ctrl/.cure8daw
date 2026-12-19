@@ -4,15 +4,20 @@ import {
   staffOf,
   patchOf,
   methodOf,
+  midiVersions,
   takeGroup,
   takeNotes,
   suggestion,
 } from './take-model.js'
-import { track, clip, trackUnits, project } from './music.js'
-import { audio, media, wav, renderInstrument } from './sound.js'
+import { track, clip, trackUnits, project, keys, pitchName, instruments } from './music.js'
+import { performancePlan, playedNotes } from './take-performance.js'
+import { auditionVoice } from './take-player.js'
+import { audio, media, encodeMix, renderInstrument } from './sound.js'
 import { transcribe } from './transcribe.js'
 import { cleanNotes } from './take-clean.js'
 import { analyzeTake, cleanTake } from './take-analysis.js'
+import { pitchOptions } from './take-pitch.js'
+import { correctMelody } from './take-correction.js'
 
 const get = (id) => document.getElementById(id)
 const seconds = (buf) => buf.duration.toFixed(2) + ' s'
@@ -22,13 +27,15 @@ const display = {
   raw: 'Original WAV',
   clean: 'Clean WAV',
   first: 'First MIDI',
+  played: 'Voice instrument',
+  corrected: 'AI correction',
   pass: 'New analysis',
   tidy: 'Clean MIDI',
 }
 const choices = Object.fromEntries(Object.entries(inputParts).filter(([k]) => k !== 'auto'))
-function newMidi(row, notes, part, method, role, index, duration) {
+function newMidi(row, notes, part, method, role, index, duration, patch = patchOf(part)) {
   const raw = row.c
-  const name = short(part) + ' · ' + display[role]
+  const name = (role === 'played' ? instruments[patch] : short(part)) + ' · ' + display[role]
   const c = {
     ...clip(name, raw.start, duration, takeNotes(notes, duration)),
     takeId: raw.takeId,
@@ -37,7 +44,7 @@ function newMidi(row, notes, part, method, role, index, duration) {
     takeMethod: method,
   }
   if (!c.notes.length) throw Error('No stable notes found. Try another method or record one clear phrase.')
-  const t = track(name, patchOf(part), index, [c])
+  const t = track(name, patch, index, [c])
   t.mute = true
   return t
 }
@@ -72,8 +79,12 @@ export function createTakeStudio({
   toast,
   activate,
   setPart,
+  correctionModel = () => null,
+  correctAsk,
 }) {
   let job,
+    correction,
+    setupModel,
     session,
     preview,
     token = 0
@@ -81,8 +92,138 @@ export function createTakeStudio({
   function rawOf(c) {
     return takeGroup(state().p, c)?.raw
   }
-  function setup(inputs, inputId) {
+  let ports = [],
+    outputs = [],
+    trial
+  function stopAudition() {
+    trial?.stop()
+    trial = null
+  }
+  function audition(sourceStream) {
+    if (trial) return stopAudition()
+    const settings = options()
+    if (!settings.performance) return
+    const button = get('voiceTry'),
+      message = get('voiceFeedback')
+    button.textContent = 'Stop preview'
+    button.classList.add('on')
+    message.textContent = 'Opening microphone…'
+    const observer = new MutationObserver(() => {
+      if (!button.isConnected || !dialog.open) stopAudition()
+    })
+    observer.observe(dialog, { childList: true, attributes: true, attributeFilter: ['open'] })
+    let lastText = ''
+    trial = auditionVoice(
+      audio.ensure(),
+      get('micSource').value,
+      state().p.bpm,
+      settings,
+      (event) => {
+        if (event.stopped) {
+          observer.disconnect()
+          button.textContent = 'Try live'
+          button.classList.remove('on')
+          message.textContent = event.reason || 'Preview stopped. Nothing recorded.'
+          trial = null
+          return
+        }
+        const text =
+          event.warning ||
+          (event.note
+            ? pitchName(event.pitch) + ' → ' + event.note.pitches.map(pitchName).join('  ·  ')
+            : 'Listening… Sing a note.')
+        if (text !== lastText) message.textContent = lastText = text
+      },
+      sourceStream,
+    )
+  }
+  function instrumentFields() {
+    const p = state().p
+    const devices = Object.fromEntries([
+      ['off', 'Off'],
+      ...outputs.map((port, i) => ['out' + i, port.name || 'Output ' + (i + 1)]),
+    ])
+    const channels = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i + 1, 'Channel ' + (i + 1)]))
+    return `<div id="voiceInstrument">
+      <div class="voiceHeader"><label><input type="checkbox" id="voiceEnabled"> Play an instrument with your voice</label>
+      <span>${esc(keys[p.root] + ' ' + p.scale)}</span></div>
+      <div id="voiceControls" hidden>
+        <div class="takeFields">
+          <label>Sound<select id="voicePatch">${opts({ lead: 'Lead', piano: 'Piano', pad: 'Pad', bass: 'Bass' }, 'lead')}</select></label>
+          <label>Notes<select id="voiceMode">${opts({ single: 'As sung', scale: 'Snap to key', triad: 'Triads in key', bassTriad: 'Triad + bass', seventh: 'Sevenths in key' }, 'single')}</select></label>
+          <label>Octave<select id="voiceOctave">${opts({ m2: '−2', m1: '−1', same: 'Same', p1: '+1', p2: '+2' }, 'same')}</select></label>
+        </div>
+        <div class="voicePlay"><button type="button" id="voiceTry">Try live</button>
+          <span id="voiceFeedback">Use headphones. Preview plays without recording.</span>
+        </div>
+        <details><summary>Expression &amp; MIDI output</summary>
+          <div class="takeFields voiceRouting">
+            <label>Live tuning<select id="voiceBend">${opts({ off: 'Centered', smooth: 'Gentle bend', free: 'Follow pitch' }, 'off')}</select></label>
+            <label>MIDI bend range<select id="voiceRange">${opts({ 1: '±1 semitone', 2: '±2 semitones', 12: '±12 semitones' }, 2)}</select></label>
+            <label>MIDI out<select id="voiceOutput">${opts(devices, 'off')}</select></label>
+            <label>Send on<select id="voiceChannel">${opts(channels, 1)}</select></label>
+          </div>
+          <div class="voiceChecks">
+            <label><input type="checkbox" id="voiceFixed"> Fix register at C4</label>
+            <label><input type="checkbox" id="voiceDynamics"> Level → CC11</label>
+            <label><input type="checkbox" id="voiceMute"> Mute local sound</label>
+          </div>
+          <small>Use a dedicated channel and match the instrument’s bend range. Bends and expression are live only. MIDI clips keep notes, timing and velocity.</small>
+        </details>
+      </div>
+    </div>`
+  }
+  function playSettings() {
+    if (get('voiceInstrument').hidden || !get('voiceEnabled').checked) return {}
+    const output = outputs[get('voiceOutput').selectedIndex - 1]
+    if (output?.state === 'disconnected') throw Error('Reconnect the MIDI output or select Off.')
+    const performance = performancePlan(state().p, {
+      patch: get('voicePatch').value,
+      mode: get('voiceMode').value,
+      octave: get('voiceOctave').selectedIndex - 2,
+      fixed: get('voiceFixed').checked,
+      bend: get('voiceBend').value,
+      range: Number(get('voiceRange').value),
+      channel: Number(get('voiceChannel').value),
+      dynamics: !!output && get('voiceDynamics').checked,
+    })
+    return { performance, output, monitor: !output || !get('voiceMute').checked }
+  }
+  function pitchFields(settings) {
+    const { response, gateDb, voice } = pitchOptions(settings)
+    return `<details class="takePitchSettings" id="micTracking">
+      <summary>Pitch tracking</summary>
+      <div class="takeFields">
+        <label>Response<select id="micResponse">${opts({ balanced: 'Balanced', fast: 'Fast runs', steady: 'Steady · vibrato' }, response)}</select></label>
+        <label>Note range<select id="micRange">${opts({ wide: 'Full range', voice: 'Voice · D2–C6' }, voice ? 'voice' : 'wide')}</select></label>
+        <label>Noise gate<select id="micGate">${opts({ '-66': 'Quiet · −66 dB', '-55': 'Normal · −55 dB', '-42': 'Room · −42 dB', '-32': 'Loud · −32 dB' }, gateDb)}</select></label>
+      </div><small>Use Voice to reject low hum. Raise the gate for background noise or lower it for soft notes. Only MIDI is affected.</small>
+    </details>`
+  }
+  function readPitch() {
+    return pitchOptions({
+      response: get('micResponse').value,
+      voice: get('micRange').value === 'voice',
+      gateDb: Number(get('micGate').value),
+    })
+  }
+  const provider = () => (correctAsk && correctionModel()) || null
+  function correctionNotice(model) {
+    return model
+      ? `Checks First MIDI with ${esc(model)} using short pitch sequences, note lengths and the project key. Audio stays on your computer.`
+      : 'Choose an assistant model in Settings to use AI correction.'
+  }
+  function setup(inputs, inputId, midiInputs = [], midiOutputs = []) {
+    stopAudition()
+    cancelCorrection()
+    setupModel = provider()
+    outputs = midiOutputs.filter((port) => port.state !== 'disconnected')
     const available = rawOf(selection())
+    ports = midiInputs.filter((port) => port.state !== 'disconnected')
+    const sources = Object.fromEntries([
+      ['internal', 'CURE8 · microphone'],
+      ...ports.map((port, i) => ['port' + i, port.name || 'MIDI input ' + (i + 1)]),
+    ])
     const deviceList = Object.fromEntries([
       ['', 'System default'],
       ...inputs.map((d, i) => [d.deviceId, d.label || 'Input ' + (i + 1)]),
@@ -92,7 +233,7 @@ export function createTakeStudio({
     modal(
       'Record microphone',
       `<section class="recordSetup takePanel">
-     <p>Sing or play from the playhead. Your original WAV always stays on its own track.</p>
+     <p>Sing, play or import a recording at the playhead. Your original stays on its own track.</p>
      <div class="takeFields"><label>Recording input<select id="micSource">${opts(deviceList, inputId)}</select></label>
      <label>Instrument &amp; score<select id="micPart">${opts(inputParts, 'auto')}</select></label></div>
      <fieldset><legend>What to capture</legend>
@@ -101,31 +242,100 @@ export function createTakeStudio({
        ${option('audio', 'Audio only', 'Skip analysis. You can add MIDI from Review take later.')}
      </fieldset>
      <label id="micMethodRow" hidden>Transcription<select id="micMethod">${opts(methods, 'melody')}</select></label>
-     <div class="takeNotice">${icon('Mic')}<div><strong>${audio.ensure().sampleRate / 1000} kHz · 16-bit WAV · Monitoring off</strong><small>Use headphones to keep the backing track out. Detection runs locally.</small></div></div>
-     <div class="row">${btn('settings', 'Settings2', '', 'Audio settings')}${available ? btn('takeReview', 'History', '', 'Review take') : ''}<div class="push"></div>${btn('startMic', 'Circle', '', 'Start recording', 'startMic')}</div>
+     <div id="micNotesRow"><label>Note source<select id="micNotes">${opts(sources, 'internal')}</select></label>
+     <small id="micNotesHint"></small></div>
+     ${instrumentFields()}
+     <div class="takeCorrection">
+       <label><input type="checkbox" id="micDenoise" aria-describedby="micDenoiseInfo"> Noise reduction</label>
+       <small id="micDenoiseInfo">Reduce rumble and quiet background noise on a separate WAV.</small>
+     </div>
+     <div class="takeCorrection" id="micCorrectionRow">
+       <label><input type="checkbox" id="micCorrection" aria-describedby="micCorrectionInfo" ${setupModel ? '' : 'disabled'}> AI correction after recording</label>
+       <small id="micCorrectionInfo">${correctionNotice(setupModel)}</small>
+     </div>
+     ${pitchFields()}
+     <div class="takeNotice">${icon('Mic')}<div><strong>${audio.ensure().sampleRate / 1000} kHz · 16-bit WAV · Mic passthrough off</strong><small>Use headphones to keep the backing track out. Detection runs locally.</small></div></div>
+     <div class="row">${btn('settings', 'Settings2', '', 'Audio settings')}${available ? btn('takeReview', 'History', '', 'Review take') : ''}<div class="push"></div>${btn('takeImport', 'FolderOpen', 'Analyze an audio file using these settings', 'Import voice', 'takeAccent')}${btn('startMic', 'Circle', '', 'Start recording', 'startMic')}</div>
    </section>`,
     )
     const all = [...dialog.querySelectorAll('input[name=takeMode]')]
+    get('voiceTry').onclick = () => {
+      try {
+        audition()
+      } catch (error) {
+        get('voiceFeedback').textContent = error.message
+      }
+    }
+    dialog.querySelector('.recordSetup').addEventListener('change', stopAudition, true)
+    get('voiceEnabled').onchange = () => {
+      get('voiceControls').hidden = !get('voiceEnabled').checked
+      if (get('voiceEnabled').checked && get('micPart').value === 'auto') {
+        get('micPart').value = 'voice'
+        sync(true)
+      }
+    }
+    get('voiceBend').onchange = get('voiceOutput').onchange = () => {
+      const off = get('voiceOutput').value === 'off'
+      get('voiceRange').disabled = off || get('voiceBend').value === 'off'
+      for (const key of ['voiceChannel', 'voiceDynamics', 'voiceMute']) get(key).disabled = off
+      if (off) get('voiceDynamics').checked = get('voiceMute').checked = false
+    }
+    get('voiceOutput').onchange()
     function sync(changed) {
       const intended = methodOf(get('micPart').value)
+      const external = all[0].checked && get('micNotes').value !== 'internal'
       if (changed) {
         get('micMethod').value = intended
-        if (intended !== 'melody' && all[0].checked) all[1].checked = true
+        get('micRange').value = get('micPart').value === 'voice' ? 'voice' : 'wide'
+        if (
+          intended !== 'melody' &&
+          all[0].checked &&
+          !external &&
+          !(intended === 'harmony' && get('voiceEnabled').checked)
+        )
+          all[1].checked = true
       }
       get('micMethodRow').hidden = !all[1].checked
-      if (all[0].checked && intended === 'drums') get('micPart').value = 'auto'
+      get('micNotesRow').hidden = !all[0].checked
+      get('voiceInstrument').hidden = !all[0].checked || external
+      const importButton = dialog.querySelector('[data-do="takeImport"]')
+      importButton.disabled = external
+      importButton.title = external
+        ? 'Choose CURE8 tracking to import a file.'
+        : 'Import a recording with these settings'
+      get('micCorrectionRow').hidden =
+        external || all[2].checked || (all[1].checked && get('micMethod').value !== 'melody')
+      if (get('micCorrectionRow').hidden) get('micCorrection').checked = false
+      get('micNotesHint').textContent = external
+        ? 'Record notes from this MIDI input alongside the original WAV. Both apps need shared mic access.'
+        : ports.length
+          ? 'Choose a virtual MIDI port to use another pitch tracker.'
+          : 'To use a virtual MIDI port, open its app and reopen Mic.'
+      get('micTracking').hidden =
+        external || all[2].checked || (all[1].checked && get('micMethod').value !== 'melody')
+      if (all[0].checked && intended === 'drums' && !external) get('micPart').value = 'auto'
       if (all[2].checked && intended === 'drums') get('micMethod').value = 'drums'
     }
     get('micPart').onchange = () => sync(true)
+    get('micNotes').onchange = get('micMethod').onchange = () => sync(false)
     for (const el of all) el.onchange = () => sync(false)
+    sync(false)
   }
   function options() {
     const mode = dialog.querySelector('input[name=takeMode]:checked').value
+    const port = mode === 'live' ? ports[get('micNotes').selectedIndex - 1] : undefined
+    if (port?.state === 'disconnected') throw Error('Reconnect the MIDI input or choose CURE8 tracking.')
     return {
+      port,
+      denoise: get('micDenoise').checked,
+      correction: !get('micCorrectionRow').hidden && get('micCorrection').checked ? setupModel : null,
+      ...playSettings(),
+      pitch: get('micTracking').hidden ? undefined : readPitch(),
       part: get('micPart').value,
       mode,
-      method:
-        mode === 'live'
+      method: port
+        ? methodOf(get('micPart').value)
+        : mode === 'live'
           ? 'melody'
           : mode === 'audio'
             ? methodOf(get('micPart').value)
@@ -146,7 +356,9 @@ export function createTakeStudio({
     }
   }
   function cancel() {
+    stopAudition()
     stopPreview()
+    cancelCorrection()
     job?.abort()
     session = null
   }
@@ -168,13 +380,16 @@ export function createTakeStudio({
     const row = set[role]
     if (isMidi(row)) {
       session.part = row.c.takePart
-      session.method = row.c.takeMethod
+      // A chord performance is generated from one sung melody. Reanalyze
+      // that original input as a melody even when viewing the chords.
+      session.method = role === 'played' ? 'melody' : row.c.takeMethod
     }
   }
   function begin(c, details, preferred) {
     const raw = rawOf(c)
     if (!raw) throw Error('Select a microphone take. Record one with Mic · Audio + MIDI.')
     stopPreview()
+    cancelCorrection()
     const set = takeGroup(state().p, c)
     const part = raw.c.takePart === 'auto' || !raw.c.takePart ? raw.c.takeGuess || 'treble' : raw.c.takePart
     session = {
@@ -185,28 +400,37 @@ export function createTakeStudio({
       role: 'raw',
       source: 'raw',
       details,
+      pitch: pitchOptions({ voice: part === 'voice' }),
       grid: false,
     }
-    selectVersion(preferred || (isMidi(set[c.takeRole]) ? c.takeRole : set.first ? 'first' : 'raw'))
+    const fallback = midiVersions.find((role) => isMidi(set[role]))
+    selectVersion(preferred || (isMidi(set[c.takeRole]) ? c.takeRole : fallback || 'raw'))
   }
   function review() {
     if (audio.playing || audio.preparing) audio.stop()
     begin(selection())
     paint()
   }
-  function paint(message = '') {
-    stopPreview()
+  function paint(message = '', keepPreview = false) {
+    const playing = keepPreview && dialog.querySelector('.takePlay.on')?.dataset.do
+    if (!playing) stopPreview()
     const set = group(),
       raw = set.raw.c,
       buf = media.get(raw.audioId)
     const { role, method, part, source, details } = session
-    const current = isMidi(set[role]) ? set[role] : set.first || set.pass || set.tidy
+    const versions = midiVersions.map((r) => set[r]).filter(Boolean)
+    const current = isMidi(set[role]) ? set[role] : versions[0]
     const key = current?.c.takeRole
     const hint = set.first?.c.takeGuess || raw.takeGuess || details?.guess
     const version = (row) => {
       const r = row.c.takeRole,
         midi = isMidi(row),
-        data = midi ? row.c.notes.length + ' notes · ' + short(row.c.takePart) : 'Stereo · WAV'
+        sound = r === 'played' ? instruments[row.t.instrument] : short(row.c.takePart),
+        data = midi
+          ? row.c.notes.length + ' notes · ' + sound
+          : r === 'raw' && buf?.numberOfChannels === 1
+            ? 'Mono · WAV'
+            : 'Stereo · WAV'
       const active = midi && key === r
       return `<div class="takeVersion ${active ? 'active' : ''}">
        ${btn('take:play:' + r, 'Play', 'Preview ' + display[r] + (midi ? ' · first 30 seconds' : ''), '', 'takePlay')}
@@ -216,7 +440,7 @@ export function createTakeStudio({
        ${btn('take:save:' + r, 'Download', midi ? 'Save this MIDI performance' : 'Save this WAV without mix effects', midi ? 'MID' : 'WAV')}
       </div>`
     }
-    const versions = ['first', 'pass', 'tidy'].map((r) => set[r]).filter(Boolean)
+    session.model = provider()
     const detected = hint && hint !== 'unknown' && inputParts[hint]
     const desc = detected
       ? 'Possible ' + short(hint).toLowerCase()
@@ -232,21 +456,31 @@ export function createTakeStudio({
     ${version(set.raw)}${set.clean ? version(set.clean) : ''}</div>
     <div class="takeSection"><div class="takeTitle">MIDI <span>${versions.length ? 'Editable tracks' : 'No draft yet'}</span><span class="push"></span>${current ? `<label class="takeSnap"><input id="takeGrid" type="checkbox" ${session.grid ? 'checked' : ''}> Snap to grid</label>${btn('take:tidy', 'WandSparkles', 'Tidy short breaks and stray notes on a new track', 'Clean MIDI', 'takeAccent')}` : ''}</div>
     ${versions.map(version).join('') || '<p>Choose a method below to make an editable MIDI track.</p>'}
+    ${canCorrect(set) || set.corrected ? '<div class="takeCorrection" id="takeCorrection"></div>' : ''}
     </div>
     <div class="takeFields">
      <label>Instrument &amp; score<select id="takePart">${opts(choices, part)}</select></label>
      <label>Transcription<select id="takeMethod">${opts(methods, method)}</select></label>
      ${set.clean ? `<label>Analyze<select id="takeSource">${opts({ raw: 'Original', clean: 'Clean WAV' }, source)}</select></label>` : ''}
     </div>
+    ${pitchFields(session.pitch)}
     <div id="takeTip" class="takeTip">${esc(message || desc + '. ' + (details?.reason || 'Choose the instrument to change notation.'))}</div>
     <div class="row takeBottom">${btn('take:analyze', 'RefreshCw', 'Read the audio again into a new MIDI track', current ? 'Analyze again' : 'Create MIDI')}
     <span class="push"></span>${btn('dismiss', null, 'All versions stay on the timeline', 'Done')}
     ${current ? btn('take:score', 'BookOpen', 'Open the selected notes as notation', part === 'guitar' || part === 'bassTab' ? 'Open tabs' : 'Open score', 'primary') : ''}</div>
    </section>`,
     )
+    const syncPitch = () => {
+      get('micTracking').hidden = session.method !== 'melody'
+      session.pitch = readPitch()
+    }
+    get('micTracking').onchange = syncPitch
+    syncPitch()
     get('takePart').onchange = (e) => {
       session.part = e.target.value
       session.method = methodOf(session.part)
+      get('micRange').value = session.part === 'voice' ? 'voice' : 'wide'
+      syncPitch()
       get('takeMethod').value = session.method
       const button = dialog.querySelector('[data-do="take:score"]')
       if (button)
@@ -257,6 +491,7 @@ export function createTakeStudio({
     }
     get('takeMethod').onchange = (e) => {
       session.method = e.target.value
+      syncPitch()
       if (session.method === 'drums') session.part = 'kit'
       else if (session.part === 'kit') session.part = 'treble'
       get('takePart').value = session.part
@@ -275,6 +510,150 @@ export function createTakeStudio({
         session.grid = e.target.checked
       }
     drawShape(get('takeShape'), buf, current?.c)
+    paintCorrection()
+    if (playing) {
+      const button = dialog.querySelector(`[data-do="${playing}"]`)
+      if (button) {
+        button.classList.add('on')
+        button.innerHTML = icon('Square')
+      }
+    }
+  }
+
+  function canCorrect({ first, corrected }) {
+    return !corrected && first?.c.takeMethod === 'melody' && !first.c.takeExternal && first.c.notes.length
+  }
+  function paintCorrection() {
+    const panel = get('takeCorrection')
+    if (!panel || !session) return
+    const done = !!takeGroup(state().p, session.selected)?.corrected
+    const message =
+      session.correctionStatus || (done ? 'Compare AI correction with First MIDI before using it.' : '')
+    const action = done
+      ? ''
+      : correction
+        ? btn('take:cancelCorrection', 'X', 'Stop AI correction', 'Cancel')
+        : btn(
+            'take:correct',
+            'WandSparkles',
+            'Check First MIDI for pitch errors',
+            'AI correction',
+            'takeAccent',
+          )
+    panel.innerHTML = `<div>${done || correction ? '' : '<small>' + correctionNotice(session.model) + '</small>'}
+      <small role="status" id="takeCorrectionStatus">${esc(message)}</small></div>${action}`
+    const start = panel.querySelector('[data-do="take:correct"]')
+    if (start) start.disabled = !session.model
+  }
+  function cancelCorrection() {
+    if (!correction) return
+    correction.abort()
+    correction = null
+    if (session) session.correctionStatus = 'AI correction cancelled. All saved takes are unchanged.'
+  }
+  // This request runs only after local processing has ended. Keep the review
+  // usable while awaiting the model and discard replies for a stale selection.
+  async function correct(model) {
+    if (correction || job || !session || !dialog.open || !get('takeCorrection')) return
+    const set = group()
+    if (!canCorrect(set)) return
+    const expected = session,
+      p = state().p,
+      tab = tabId(),
+      first = set.first
+    const { bpm, root, scale } = p
+    const { start, duration, takePart } = first.c
+    const notes = first.c.notes.map((n) => ({ ...n }))
+    const controller = (correction = new AbortController())
+    const { signal } = controller
+    const panel = get('takeCorrection')
+    const current = () =>
+      !signal.aborted &&
+      session === expected &&
+      dialog.open &&
+      get('takeCorrection') === panel &&
+      state() === expected.state &&
+      tabId() === tab &&
+      state().p === p &&
+      selection() === expected.selected
+    function check() {
+      signal.throwIfAborted()
+      const latest = takeGroup(p, expected.selected)
+      if (
+        !current() ||
+        p.bpm !== bpm ||
+        p.root !== root ||
+        p.scale !== scale ||
+        first.c.start !== start ||
+        first.c.duration !== duration ||
+        latest?.first?.c !== first.c ||
+        latest?.raw?.c !== set.raw.c ||
+        latest?.corrected
+      )
+        throw Error('The take changed. Reopen it to retry.')
+      if (!model || provider() !== model)
+        throw Error('The assistant model changed. Reopen the take to retry.')
+    }
+    try {
+      check()
+      session.correctionStatus = 'Checking First MIDI with ' + model + '…'
+      paintCorrection()
+      const result = await correctMelody(notes, {
+        bpm,
+        root,
+        scale,
+        signal,
+        ask: (payload) => {
+          check()
+          return correctAsk(payload, signal)
+        },
+      })
+      check()
+      if (
+        first.c.notes.length !== notes.length ||
+        notes.some((n, i) => {
+          const other = first.c.notes[i]
+          return (
+            n.pitch !== other.pitch ||
+            n.start !== other.start ||
+            n.duration !== other.duration ||
+            n.velocity !== other.velocity
+          )
+        })
+      )
+        throw Error('First MIDI changed. Reopen the take to retry.')
+      if (!result.changes) {
+        session.correctionStatus = 'No changes suggested. First MIDI is unchanged.'
+        return
+      }
+      const t = newMidi(
+        first,
+        result.notes,
+        takePart,
+        'melody',
+        'corrected',
+        p.tracks.length,
+        duration,
+        first.t.instrument,
+      )
+      append(t, 'AI correction · First MIDI', 'corrected', signal)
+      session.correctionStatus =
+        result.changes +
+        (result.changes === 1 ? ' change' : ' changes') +
+        ' on a new muted track. Compare with First MIDI.'
+      paint('', true)
+    } catch (error) {
+      if (current())
+        session.correctionStatus =
+          'AI correction unavailable. ' + (error.message || 'Try again later.') + ' Your original is safe.'
+    } finally {
+      if (correction === controller) {
+        correction = null
+        if (current()) paintCorrection()
+        else if (session === expected && dialog.open && get('takeCorrection') === panel)
+          panel.textContent = 'The selection changed. Reopen the take to retry AI correction.'
+      }
+    }
   }
 
   async function run(title, process) {
@@ -325,8 +704,15 @@ export function createTakeStudio({
     const duration = src.c.duration
     const method = session.method
     const automatic = initial && raw.c.takePart === 'auto'
+    if (live?.external && !live.notes.length)
+      throw Error(
+        'No notes arrived from the MIDI input. Your WAV is saved. Choose Create MIDI to analyze it.',
+      )
     const analysis =
-      live || (method === 'melody' || automatic ? await analyzeTake(buf, p.bpm, options) : null)
+      live ||
+      (method === 'melody' || automatic
+        ? await analyzeTake(buf, p.bpm, { ...options, pitch: session.pitch })
+        : null)
     options.signal.throwIfAborted()
     if (analysis) session.details = { guess: analysis.guess, reason: analysis.reason }
     const detected = suggestion(analysis)
@@ -337,13 +723,20 @@ export function createTakeStudio({
     else if (part === 'kit') part = 'treble'
     if (automatic && mode === 'harmony' && part === 'treble') part = 'piano'
     const result =
-      mode === 'melody' ? analysis : await transcribe(buf, { ...options, mode, bpm: p.bpm, duration })
+      live?.external || mode === 'melody'
+        ? analysis
+        : await transcribe(buf, { ...options, mode, bpm: p.bpm, duration })
     options.signal.throwIfAborted()
     const role = set.first ? 'pass' : 'first'
     const t = newMidi(src, result.notes, part, mode, role, p.tracks.length, duration)
+    if (live?.external) t.clips[0].takeExternal = true
     if (automatic && detected !== 'treble') t.clips[0].takeGuess = detected
     append(t, 'Add ' + display[role], role, options.signal)
     session.part = part
+    if (live?.external)
+      return live.warning
+        ? 'MIDI capture was interrupted. Earlier notes and your WAV are saved.'
+        : 'MIDI input recorded alongside your original WAV. Unmute First MIDI to hear it.'
     return (
       (initial && !live && raw.c.takeMode === 'live'
         ? 'Live notes were unavailable. Analyzed the saved WAV. '
@@ -353,13 +746,68 @@ export function createTakeStudio({
         : 'Your original plays in the mix. Unmute a MIDI track to hear it alongside the audio.')
     )
   }
-  async function complete(c, liveResult) {
+  function addInstrument(performance, options) {
+    const { raw, first } = group()
+    if (!performance || !first || first.c.takeExternal || first.c.takeMethod !== 'melody') return
+    const mapped = playedNotes(first.c.notes, performance)
+    const { harmony } = performance
+    const part = harmony ? 'piano' : performance.patch === 'bass' ? 'bass' : first.c.takePart
+    const rendered = newMidi(
+      raw,
+      mapped,
+      part,
+      harmony ? 'harmony' : 'melody',
+      'played',
+      state().p.tracks.length,
+      first.c.duration,
+      performance.patch,
+    )
+    append(rendered, 'Record voice instrument', 'played', options.signal)
+    return 'Voice instrument is ready to edit. Your original WAV and first melody are unchanged.'
+  }
+  async function complete(c, liveResult, pitch, performance, model, denoise = false) {
     begin(c)
+    const expected = session
+    if (pitch) session.pitch = pitch
     await run('Reading your take', async (options) => {
       const live = await liveResult
       options.signal.throwIfAborted()
-      return analyze(options, live, true)
+      let message = '',
+        cleanup = ''
+      // Commit the live notes first so optional cleanup cannot erase a
+      // performance, even if the user cancels processing halfway through.
+      const keepLive = !!live?.notes?.length
+      if (keepLive) {
+        message = await analyze(options, live, true)
+        options.signal.throwIfAborted()
+        message = addInstrument(performance, options) || message
+      }
+      if (denoise) {
+        try {
+          cleanup = await clean(options)
+          options.signal.throwIfAborted()
+          session.source = 'clean'
+        } catch (error) {
+          options.signal.throwIfAborted()
+          cleanup = 'Noise reduction unavailable. ' + error.message
+        }
+      }
+      if (c.takeMode === 'audio') return cleanup
+      if (!keepLive) {
+        message = await analyze(options, live?.external || !denoise ? live : null, true)
+        options.signal.throwIfAborted()
+        message = addInstrument(performance, options) || message
+        if (session.source === 'clean') return 'First MIDI uses the clean WAV. Your original is unchanged.'
+      } else if (session.source === 'clean' && !live.external) {
+        // Keep First MIDI, played notes and the clean pass distinct.
+        selectVersion('first')
+        await analyze(options)
+        return 'New analysis uses the clean WAV. First MIDI keeps your live notes.'
+      }
+      return [message, cleanup].filter(Boolean).join(' ')
     })
+    if (model && session === expected && dialog.open && selection() === c && get('takeCorrection'))
+      void correct(model)
   }
   async function clean(options) {
     const set = group(),
@@ -370,7 +818,11 @@ export function createTakeStudio({
     options.signal.throwIfAborted()
     const copy = audio.ensure().createBuffer(channels.length, buf.length, buf.sampleRate)
     channels.forEach((ch, i) => copy.copyToChannel(ch, i))
-    const bytes = wav(copy)
+    const bytes = await encodeMix(copy, async () => {
+      await (globalThis.scheduler?.yield?.() ?? new Promise((resolve) => setTimeout(resolve, 0)))
+      options.signal.throwIfAborted()
+    })
+    options.signal.throwIfAborted()
     const id = await api.stash(bytes, tabId())
     options.signal.throwIfAborted()
     const name = 'Clean take.wav',
@@ -406,7 +858,16 @@ export function createTakeStudio({
       duration: row.c.duration,
       mode: row.c.takeMethod,
     })
-    const t = newMidi(row, notes, row.c.takePart, row.c.takeMethod, 'tidy', p.tracks.length, row.c.duration)
+    const t = newMidi(
+      row,
+      notes,
+      row.c.takePart,
+      row.c.takeMethod,
+      'tidy',
+      p.tracks.length,
+      row.c.duration,
+      row.t.instrument,
+    )
     append(t, 'Clean recorded MIDI', 'tidy')
     paint(
       'Created a new track. The first MIDI take is unchanged.' +
@@ -475,6 +936,15 @@ export function createTakeStudio({
     const set = group()
     const row = set[key]
     if (op === 'play') return play(row, key)
+    if (op === 'correct') {
+      void correct(session.model)
+      return
+    }
+    if (op === 'cancelCorrection') {
+      cancelCorrection()
+      return paintCorrection()
+    }
+    if (op !== 'save') cancelCorrection()
     stopPreview()
     if (op === 'pick') {
       selectVersion(key)
@@ -512,7 +982,7 @@ export function createTakeStudio({
       paint('The mix now uses the ' + display[key].toLowerCase() + '.')
     }
   }
-  return { setup, options, review, complete, action, cancel }
+  return { setup, options, review, complete, action, cancel, audition, stopAudition }
 }
 
 // Read a fixed number of samples per pixel, even on a long recording.

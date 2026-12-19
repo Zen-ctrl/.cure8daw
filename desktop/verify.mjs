@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { access, mkdtemp, stat } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { verifyCli } from './verify-cli.mjs'
 import { plan } from '../desktop.mjs'
 import assets from '../src/ai-assets.json' with { type: 'json' }
 import assert from 'node:assert/strict'
@@ -38,6 +39,7 @@ if (mac) {
   assert.match(refused.stderr, /CURE8 requires the Linux browser sandbox/)
 }
 await access(join(resources, 'app.asar'))
+await verifyCli(join(resources, 'cure8'), lite ? 'lite' : 'full')
 assert.equal(existsSync(join(resources, 'plugins')), false)
 const runtime = join(resources, 'runtime')
 assert.equal(existsSync(runtime), !lite)

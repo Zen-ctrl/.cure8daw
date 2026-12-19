@@ -6,7 +6,7 @@ A `.cure8ext` file describes one tool in JSON. CURE8 supplies the controls and p
 
 ## Try the source build
 
-The released 0.14.0 installers predate extensions. To try the current source with Node.js 24 and npm, run these commands in a fresh checkout.
+Extensions work in [CURE8 0.15.0 Beta](https://cure8.media/downloads) and later, in both Full and Lite. To try the current source with Node.js 24 and npm, run these commands in a fresh checkout.
 
 ```sh
 npm ci

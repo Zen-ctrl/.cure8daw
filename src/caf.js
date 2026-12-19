@@ -65,6 +65,7 @@ export function decodeCAF(ctx, b) {
       if (!Number.isFinite(x)) throw Error('Invalid CAF sample.')
       out[j] = x
     }
+    ctx.commitChannel?.(buf, ch, out)
   }
   return buf
 }

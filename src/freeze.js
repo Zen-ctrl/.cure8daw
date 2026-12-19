@@ -31,7 +31,7 @@ function floatWave(buffer) {
 // Caller owns the undoable track swap. Until the render and media write both
 // succeed, the project and playing graph are untouched. Offline generation uses
 // the instrument's envelopes but leaves mixer, filter and shared effects live.
-export async function freezeTrack(p, index, stash, rate = 44100) {
+export async function freezeTrack(p, index, stash, rate = 44100, OfflineContext) {
   const t = p.tracks[index]
   if (
     !t ||
@@ -63,7 +63,7 @@ export async function freezeTrack(p, index, stash, rate = 44100) {
     throw Error('Freeze a shorter track. The render must fit in 30 minutes and 256 MiB.')
   const frozen = { instrument: t.instrument, clips: t.clips.map((c) => ({ ...c })) }
   const track = { ...t, fx: { ...t.fx }, instrument: 'audio', frozen }
-  const buffer = await renderInstrument(t, p.bpm, rate, start, frames)
+  const buffer = await renderInstrument(t, p.bpm, rate, start, frames, OfflineContext)
   const audioId = await stash(floatWave(buffer))
   if (typeof audioId !== 'string' || !audioId || audioId.length > 160)
     throw Error('Could not store the frozen recording.')

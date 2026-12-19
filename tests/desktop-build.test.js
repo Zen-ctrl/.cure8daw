@@ -37,7 +37,10 @@ test('desktop target matrix and files distinguish Lite, Full and Windows binarie
         config.extraResources.some((entry) => entry.to === 'runtime'),
         !lite,
       )
-      assert.deepEqual(config.files, baseConfig.files)
+      assert.deepEqual(config.files.slice(0, baseConfig.files.length), baseConfig.files)
+      assert.ok(config.extraResources.some((entry) => entry.to === 'cure8'))
+      assert.ok(config.asarUnpack[0].includes(host.replace('_', '-')))
+      assert.ok(!config.files.includes('!' + config.asarUnpack[0]))
       assert.equal(config.afterPack, baseConfig.afterPack)
       assert.equal(config.nsis, undefined)
       assert.equal(config.win, undefined)
@@ -62,7 +65,10 @@ test('desktop target matrix and files distinguish Lite, Full and Windows binarie
 test('Git LF and CRLF checkouts both restore the exact upstream model license bytes', async () => {
   const lf = (await readFile('assets/Qwen-LICENSE.txt', 'utf8')).replaceAll('\r\n', '\n')
   for (const input of [lf, lf.replaceAll('\n', '\r\n')])
-    assert.equal(createHash('sha256').update(qwenLicense(input)).digest('hex'), assets.models.small.license.sha256)
+    assert.equal(
+      createHash('sha256').update(qwenLicense(input)).digest('hex'),
+      assets.models.small.license.sha256,
+    )
   assert.throws(() => qwenLicense(lf + 'altered'), /differs from the pinned model/)
 })
 

@@ -128,6 +128,7 @@ function sourceBuffer(ctx, kind, key) {
       else a[i] = (0.46 * Math.sin(TAU * hz * t * 1.8) + 0.19 * r) * Math.exp(-9 * t)
     }
   }
+  ctx.commitChannel?.(data, 0, a)
   // Limit sample memory even on 192 kHz interfaces.
   while (waves.size && (waves.size >= 166 || cachedSamples + data.length > 20 * 1024 * 1024)) {
     const oldest = waves.keys().next().value
@@ -145,6 +146,7 @@ function impulse(ctx) {
   for (let ch = 0; ch < 2; ch++) {
     const a = ir.getChannelData(ch)
     for (let i = 0; i < a.length; i++) a[i] = i < 0.012 * ctx.sampleRate ? 0 : rng() * (1 - i / a.length) ** 3
+    ctx.commitChannel?.(ir, ch, a)
   }
   impulses.set(ctx.sampleRate, ir)
   return ir
@@ -192,7 +194,9 @@ function graph(ctx, p, active = null) {
     meter.connect(send).connect(room)
     meter.connect(wet).connect(delay).connect(master)
     delay.connect(fb).connect(delay)
-    let prev = -1,
+    // A new waveshaper already passes input through. Some offline engines
+    // cannot accept an explicit null curve on initialization.
+    let prev = 0,
       lastVolume,
       gain,
       initial = true
@@ -261,7 +265,7 @@ function graph(ctx, p, active = null) {
     },
   }
 }
-function collect(p, endBeat = Infinity, active = null) {
+function collect(p, endBeat = Infinity, active = null, buffers = media) {
   const solo = active && p.tracks.some((t) => t.solo)
   const max = active ? 120000 : Infinity
   let count = 0
@@ -277,10 +281,10 @@ function collect(p, endBeat = Infinity, active = null) {
     t.clips.forEach((c) => {
       if (c.start >= endBeat) return
       const fade = c.fadeIn > 0 || c.fadeOut > 0 ? clipFade(c, 60 / p.bpm) : null
-      if (c.audioId && media.has(c.audioId)) {
+      if (c.audioId && buffers.has(c.audioId)) {
         // Include the rendered release, without extending the visible clip,
         // project bar count or loop range.
-        const duration = t.frozen ? (media.get(c.audioId).duration * p.bpm) / 60 : c.duration
+        const duration = t.frozen ? (buffers.get(c.audioId).duration * p.bpm) / 60 : c.duration
         all[cursor++] = { index, start: c.start, duration, c }
         if (fade) all[cursor - 1].fade = fade
       }
@@ -371,7 +375,7 @@ function voice(ctx, dest, t, e, at, duration, elapsed = 0, offline = false, pass
     f = t.fx
   let offset = 0
   if (e.c) {
-    const original = media.get(e.c.audioId)
+    const original = (pass?.buffers ?? media).get(e.c.audioId)
     if (!original) return
     if (e.c.reversed) {
       const source = playbackSource(ctx, original, e.c, duration + elapsed)
@@ -702,27 +706,39 @@ export const audio = {
 }
 // Route MIDI voices straight to a mono recording. All channel processing
 // (including pan, effects sends and master dynamics) stays in the live graph.
-export async function renderInstrument(t, bpm, rate, start, frames) {
+export async function renderInstrument(
+  t,
+  bpm,
+  rate,
+  start,
+  frames,
+  OfflineContext = globalThis.OfflineAudioContext,
+) {
   const source = { ...t, mute: false, solo: false, volume: 0 }
-  const list = collect({ tracks: [source], bpm }, Infinity, new Set())
   const sec = 60 / bpm
+  const list = collect({ tracks: [source], bpm }, start + frames / (rate * sec), new Set())
   if (!list.some((e) => e.duration * sec > 0.001)) throw Error('Choose a track with audible MIDI notes.')
-  const ctx = new OfflineAudioContext(1, frames, rate)
+  const ctx = new OfflineContext(1, frames, rate)
   const pass = { anchor: -start * sec }
   for (const e of list)
     voice(ctx, ctx.destination, source, e, (e.start - start) * sec, e.duration * sec, 0, true, pass)
   return ctx.startRendering()
 }
-export async function render(p, rate = 44100, seconds = (bars(p) * 240) / p.bpm + 2.5) {
+export async function render(
+  p,
+  rate = 44100,
+  seconds = (bars(p) * 240) / p.bpm + 2.5,
+  { OfflineContext = globalThis.OfflineAudioContext, buffers = media } = {},
+) {
   if (seconds > 1800 || !Number.isFinite(seconds) || seconds <= 0)
     throw Error('Render a selection up to 30 minutes.')
   const sec = 60 / p.bpm,
     active = new Set()
   // Offline Web Audio schedules by timestamp. No timeline sort is required.
-  const list = collect(p, seconds / sec, active)
-  const ctx = new OfflineAudioContext(2, Math.ceil(rate * seconds), rate),
+  const list = collect(p, seconds / sec, active, buffers)
+  const ctx = new OfflineContext(2, Math.ceil(rate * seconds), rate),
     g = graph(ctx, p, active)
-  const pass = { anchor: 0 }
+  const pass = { anchor: 0, buffers }
   try {
     for (const e of list) {
       const at = e.start * sec

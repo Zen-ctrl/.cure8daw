@@ -23,98 +23,135 @@ function wav(parts, size, rate) {
   }
   return bytes
 }
-export async function captureMicrophone(ctx, inputId, stop, sourceStream) {
-  await ctx.resume()
-  if (!modules.has(ctx))
-    modules.set(
-      ctx,
-      ctx.audioWorklet.addModule(new URL('./mic-worklet.js', import.meta.url)).catch((e) => {
-        modules.delete(ctx)
-        throw e
-      }),
-    )
-  await modules.get(ctx)
-  const stream =
-    sourceStream ||
-    (await navigator.mediaDevices.getUserMedia({
+export async function captureMicrophone(ctx, inputId, stop, sourceStream, { audition = false, signal } = {}) {
+  let stream = sourceStream,
+    source,
+    node,
+    bytes = 0,
+    stopping = false,
+    released = false,
+    interrupted = false,
+    failure,
+    timer,
+    finish,
+    result
+  const parts = []
+  const done = new Promise((resolve) => {
+    finish = resolve
+  })
+  function requestStop() {
+    if (stopping) return
+    stopping = true
+    // Also bound device lifetime on unplug, even if the project is busy
+    // and the UI cannot call finish() immediately.
+    if (!released)
+      timer = setTimeout(() => {
+        interrupted = true
+        release()
+      }, 2200)
+    try {
+      node?.port.postMessage('stop')
+    } catch (error) {
+      failure ??= error
+      release()
+    }
+  }
+  function release() {
+    if (released) return
+    released = true
+    requestStop()
+    clearTimeout(timer)
+    finish()
+    for (const t of stream?.getTracks() || []) {
+      t.removeEventListener?.('ended', interrupt)
+      t.stop()
+    }
+    source?.disconnect()
+    node?.disconnect()
+    node?.port.close()
+  }
+  function interrupt() {
+    if (stopping) return
+    interrupted = true
+    requestStop()
+    stop()
+  }
+  function fail(error) {
+    if (released) return
+    const notify = !stopping
+    failure = error
+    // A broken processor cannot flush. Release the device even if the UI
+    // is busy and keep all the complete blocks for a later finish().
+    release()
+    if (notify) stop()
+  }
+  async function finalize() {
+    if (audition) {
+      release()
+      throw Error('Preview audio is not recorded.')
+    }
+    requestStop()
+    await done
+    if (failure && !bytes) throw failure
+    return wav(parts, bytes, ctx.sampleRate)
+  }
+  try {
+    signal?.throwIfAborted()
+    await ctx.resume()
+    if (!modules.has(ctx))
+      modules.set(
+        ctx,
+        ctx.audioWorklet.addModule(new URL('./mic-worklet.js', import.meta.url)).catch((e) => {
+          modules.delete(ctx)
+          throw e
+        }),
+      )
+    await modules.get(ctx)
+    signal?.throwIfAborted()
+    stream ??= await navigator.mediaDevices.getUserMedia({
       audio: {
         ...(inputId ? { deviceId: { exact: inputId } } : {}),
         echoCancellation: false,
         noiseSuppression: false,
         autoGainControl: false,
       },
-    }))
-  let source,
-    node,
-    bytes = 0,
-    stopping = false,
-    ended = false,
-    failure
-  const parts = []
-  function release() {
-    stopping = true
-    stream.getTracks().forEach((t) => t.stop())
-    source?.disconnect()
-    node?.disconnect()
-    node?.port.close()
-  }
-  try {
+    })
+    signal?.throwIfAborted()
     source = ctx.createMediaStreamSource(stream)
     node = new AudioWorkletNode(ctx, 'cure8-mic-tap', { numberOfOutputs: 1, outputChannelCount: [1] })
-    source.connect(node)
-    node.connect(ctx.destination)
-    let finish
-    const done = new Promise((resolve) => {
-      finish = resolve
-    })
-    function interrupt() {
-      if (!stopping && !ended) {
-        ended = true
-        stop()
-      }
-    }
     const tap = {
       peak: 0,
       maximum: 0,
+      get interrupted() {
+        return interrupted || !!failure
+      },
       get seconds() {
         return bytes / (4 * ctx.sampleRate)
       },
-      start(when) {
-        node.port.postMessage({ start: Math.round(when * ctx.sampleRate) })
-      },
-      release,
-      async finish() {
-        stopping = true
-        let timer
+      start(when, live = false) {
+        if (stopping) throw Error('Recording input stopped.')
         try {
-          node.port.postMessage('stop')
-          await Promise.race([
-            done,
-            new Promise((resolve) => {
-              timer = setTimeout(resolve, 2200)
-            }),
-          ])
-          if (failure && !bytes) throw failure
-          return wav(parts, bytes, ctx.sampleRate)
-        } finally {
-          clearTimeout(timer)
+          const start = Math.round(when * ctx.sampleRate)
+          if (!Number.isSafeInteger(start)) throw Error('Invalid recording start time.')
+          node.port.postMessage({ start, live })
+        } catch (error) {
           release()
+          throw error
         }
       },
+      release,
+      finish() {
+        return (result ??= finalize())
+      },
     }
-    node.onprocessorerror = () => {
-      failure = Error('Recording input stopped.')
-      finish()
-      interrupt()
-    }
+    node.onprocessorerror = () => fail(Error('Recording input stopped.'))
+    node.port.onmessageerror = () => fail(Error('Could not read recording input.'))
     node.port.onmessage = ({ data }) => {
-      if (data.done) {
-        finish()
-        return
-      }
+      if (released) return
+      if (data.done) return data.error ? fail(Error(data.error)) : release()
       if (bytes >= 250000000) return
       const block = new Uint8Array(data.buffer, 0, data.used * 2)
-      parts.push(block)
+      if (!audition) parts.push(block)
       bytes += block.byteLength
       tap.peak = data.peak
       tap.maximum = Math.max(tap.maximum, tap.peak)
@@ -128,6 +165,8 @@ export async function captureMicrophone(ctx, inputId, stop, sourceStream) {
       if (bytes >= 250000000) interrupt()
     }
     for (const tr of stream.getAudioTracks()) tr.addEventListener('ended', interrupt, { once: true })
+    source.connect(node)
+    node.connect(ctx.destination)
     return tap
   } catch (e) {
     release()

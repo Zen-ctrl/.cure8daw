@@ -27,6 +27,8 @@ if(!$WithoutModel){
  Receive-VerifiedFile ($model.url+'?download=true') (Join-Path $runtime $model.name) $model.sha256
 }
 }
+& $Zig cc -target x86_64-windows-gnu -municode -Os -s desktop/cli.c -o build-cache/cure8.exe
+if($LASTEXITCODE){throw 'Windows CLI compilation failed'}
 & ./src/plugins/native/build.ps1 -Zig $Zig
 node tools.mjs
 if($LASTEXITCODE){throw 'Icon generation failed'}

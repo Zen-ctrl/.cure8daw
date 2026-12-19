@@ -109,6 +109,7 @@ export function decodeAIFF(ctx, arrayBuffer) {
     const out = audio.getChannelData(ch)
     let p = samples + ch * width
     for (let i = 0; i < frames; i++, p += stride) out[i] = read(p)
+    ctx.commitChannel?.(audio, ch, out)
   }
   return audio
 }

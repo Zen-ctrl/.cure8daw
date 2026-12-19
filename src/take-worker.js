@@ -31,7 +31,7 @@ self.onmessage = ({ data }) => {
       plan = data.plan
       if (plan.mode === 'clean') {
         working = Array.from({ length: plan.count }, () => new Float32Array(plan.length))
-      } else tracker = new PitchTracker(plan.rate, plan.bpm)
+      } else tracker = new PitchTracker(plan.rate, plan.bpm, plan.pitch)
       if (plan.mode !== 'live') self.postMessage({ more: true })
       return
     }

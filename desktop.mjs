@@ -7,6 +7,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Arch, build, Platform } from 'electron-builder'
 import sharp from 'sharp'
+import { packageCli } from './scripts/cli-package.mjs'
 import { checkPackPaths } from './scripts/pack-paths.mjs'
 import defaults from './build-settings.json' with { type: 'json' }
 import metadata from './package.json' with { type: 'json' }
@@ -34,6 +35,7 @@ export function plan(host, lite, stage) {
   const arch = host.endsWith('_arm64') ? Arch.arm64 : Arch.x64
   const targets = (mac ? Platform.MAC : Platform.LINUX).createTarget(extensions, arch)
   const config = structuredClone(defaults)
+  packageCli(config, host)
   delete config.win
   delete config.nsis
   config.directories = { output }

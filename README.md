@@ -1,6 +1,6 @@
 # CURE8
 
-**0.14.0 Beta** · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+**0.15.0 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
 
 Record audio and MIDI, arrange tracks, edit notes, read scores and mix offline. Open the included *Afterimage* session to explore the tools. CURE8 is free software under GPL-3.0-or-later. See the [third-party notices](THIRD_PARTY.md) for the engine, model, fonts and other dependencies.
 
@@ -8,7 +8,19 @@ Record audio and MIDI, arrange tracks, edit notes, read scores and mix offline. 
 
 ## Community extensions
 
-The [extension library and developer guide](extensions/README.md) include eight tools for writing, arranging and mixing. In a source build, open **Extensions** or press **Ctrl+K**. Create reusable music commands with a connected model or offline phrases. Preview each change before applying it, then undo the entire edit in one step. [Try the extension-enabled build](extensions/README.md#try-the-source-build).
+Open **Extensions** beside the theme palette or press **Ctrl+K**. The [library and developer guide](extensions/README.md) cover eight starter tools, custom controls, the AI builder and the offline phrase builder. Preview each change before applying it. Undo the whole edit with Ctrl+Z.
+
+## Headless agents
+
+Both editions include the [command line and MCP server](docs/cli.md). Use your own model or script to write music, edit notes and clips, mix tracks, save a project and render WAV or MIDI. The CLI runs with no display, sound device, model or account. Full and Lite share the same 40 actions.
+
+```sh
+node src/cli/index.js state --demo
+node src/cli/index.js render --demo --seconds 8 -o preview.wav
+node src/cli/index.js mcp --demo -o draft.cure8 --wav draft.wav --midi draft.mid
+```
+
+Run `npm ci --omit=dev --ignore-scripts` with Node 24 for a source-only CLI. On Windows the installer places `cure8.exe` beside `cure8daw.exe`. See the [SDK client](examples/mcp-agent.mjs) and [local Qwen example](examples/qwen-agent.mjs).
 
 ## Install and play
 
@@ -181,6 +193,8 @@ See [native builds and playback checks](docs/desktop-builds.md) for target archi
 The [update workflow](docs/ai-updates.md) checks supported models, upstream releases, licenses and hashes. Changes go through review and testing before inclusion in a release. Dependabot checks npm, Python and GitHub Actions.
 
 ## Test scope
+
+The Windows 0.15.0 CLI checks cover both installers, offline PCM, frozen tracks, MIDI round-trips, transcription, permission boundaries, revision conflicts, and external agents. Use `node --test tests/cli-*.test.js` for the source CLI. Set `CURE8_TEST_CLI` to the absolute launcher path to exercise an installed build with `node --test tests/cli-e2e.test.js`.
 
 See the [performance notes](docs/performance.md) for local measurements.
 

@@ -87,6 +87,33 @@ test('live and post-recording melody results agree through legato and a partial 
   assert.deepEqual(src.pcm, raw)
 })
 
+test('voice and gate choices reach both workers and leave the original untouched', async () => {
+  const src = take(24000)
+  for (let i = 0; i < src.length; i++) {
+    const hz = i < 12000 ? 60 : 440
+    src.pcm[2 * i] = src.pcm[2 * i + 1] = Math.round(
+      (i < 12000 ? 10000 : 500) * Math.sin((i * 2 * Math.PI * hz) / 48000),
+    )
+  }
+  const original = src.pcm.slice()
+  for (const [pitch, expected] of [
+    [{ voice: true, gateDb: -55, response: 'fast' }, [69]],
+    [{ voice: true, gateDb: -32, response: 'steady' }, []],
+    [{ voice: false, gateDb: -32 }, [35]],
+  ]) {
+    const live = liveAnalysis(48000, 120, null, pitch)
+    for (let i = 0; i < src.pcm.length; i += 1024) assert.ok(live.push(src.pcm.subarray(i, i + 1024)))
+    const first = await live.finish()
+    const after = await analyzeTake(src, 120, { pitch })
+    assert.deepEqual(first, after)
+    assert.deepEqual(
+      first.notes.map((n) => n.pitch),
+      expected,
+    )
+  }
+  assert.deepEqual(src.pcm, original)
+})
+
 test('mono, stereo, bounded slices, progress and private cleanup without touching source audio', async () => {
   for (const count of [1, 2]) {
     const src = take(131072 + 11771, count, 44100)

@@ -16,6 +16,7 @@ for (const name of [
   'project',
   'load',
   'audio',
+  'voiceFile',
   'pitchLoop',
   'stash',
   'save',

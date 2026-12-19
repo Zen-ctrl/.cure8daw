@@ -339,6 +339,12 @@ handle('pitchLoop', async (data, id) => {
   return { id: documents.stash(id, Buffer.from(bytes)), bytes, before, after }
 })
 handle('audio', async (id) => importAudio(await show(['openFile'], 'Audio', audioExt), id))
+handle('voiceFile', async () => {
+  const file = await show(['openFile'], 'Voice or instrument recording', audioExt)
+  if (!file) return null
+  if (!audioExt.includes(ext(file))) throw Error('Choose a voice or instrument recording.')
+  return { name: basename(file), bytes: await readLimited(file, 128 * 1024 * 1024) }
+})
 handle('load', (key) => documents.media.get(key))
 handle('stash', (bytes, id) => {
   if (!bytes?.byteLength || bytes.byteLength > 268435456) throw Error('Recording too large.')
@@ -813,12 +819,14 @@ handle('report', async (result) => {
       throw Error('Take export mismatch')
     const native = pack(project, originals)
     const reopened = unpack(native)
-    if (reopened.media.size !== 2 || !reopened.media.get(raw)?.equals(original))
+    const played = result.verifyTakeExport.played === true
+    if (reopened.media.size !== (played ? 1 : 2) || !reopened.media.get(raw)?.equals(original))
       throw Error('Take did not round trip')
-    const filename = join(process.cwd(), 'smoke-take.mid')
+    const base = played ? 'smoke-voice' : 'smoke-take'
+    const filename = join(process.cwd(), base + '.mid')
     await writeFile(filename, exported.mid)
-    await writeFile(join(process.cwd(), 'smoke-take.wav'), original)
-    await writeFile(join(process.cwd(), 'smoke-take.cure8'), native)
+    await writeFile(join(process.cwd(), base + '.wav'), original)
+    await writeFile(join(process.cwd(), base + '.cure8'), native)
     const midi = await parse(filename)
     return {
       notes: midi.tracks.flatMap((t) => t.clips.flatMap((c) => c.notes)).map((n) => n.pitch),

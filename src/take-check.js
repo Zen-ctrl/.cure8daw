@@ -1,5 +1,6 @@
 import { takeGroup } from './take-model.js'
-import { media } from './sound.js'
+import { media, wav } from './sound.js'
+import { normalize } from './music.js'
 
 // Exercise the app's real MediaStream → AudioWorklet → worker path without
 // asking for a microphone or capturing anything playing on the computer.
@@ -15,11 +16,15 @@ export async function checkTakes({
   record,
   monitor,
   options,
+  setup,
+  audition,
+  importVoice,
+  correctionService,
 }) {
   const $ = (query) => document.querySelector(query)
   const selected = () => s.p.tracks[s.t]?.clips[s.c]
-  async function until(condition, message) {
-    for (let n = 0; n < 100; n++) {
+  async function until(condition, message, attempts = 100) {
+    for (let n = 0; n < attempts; n++) {
       if (condition()) return
       await wait(40)
     }
@@ -43,7 +48,17 @@ export async function checkTakes({
     $('#micPart') && $('#dialog input[name=takeMode]:checked')?.value === 'live',
     'Missing live recording setup',
   )
+  change('#micPart', 'voice')
+  $('#micTracking').open = true
+  change('#micResponse', 'steady')
+  change('#micGate', '-42')
+  assert(
+    options().pitch.voice && options().pitch.response === 'steady' && options().pitch.gateDb === -42,
+    'Voice tracking controls',
+  )
   await capture('takeSetup')
+  change('#micResponse', 'balanced')
+  change('#micGate', '-55')
   change('#micPart', 'guitar')
   const cfg = options()
   assert(cfg.part === 'guitar' && cfg.mode === 'live' && cfg.method === 'melody', 'Guitar capture mode')
@@ -235,6 +250,298 @@ export async function checkTakes({
     }
   }
   console.log('Delayed and audio only checks passed')
+  // Send a polyphonic event through a disposable port while an unrelated
+  // oscillator feeds the capture worklet. No physical inputs are opened.
+  const port = Object.assign(new EventTarget(), { name: 'Test virtual port', id: 'test', state: 'connected' })
+  setup([], '', [port])
+  change('#micNotes', 'port0')
+  change('#micPart', 'piano')
+  const external = options()
+  assert(
+    external.port === port && external.mode === 'live' && $('#micTracking').hidden,
+    'External MIDI setup',
+  )
+  $('#dialog').close()
+  const mic = ctx.createMediaStreamDestination(),
+    signal = ctx.createOscillator()
+  signal.frequency.value = 220
+  signal.connect(mic)
+  signal.start()
+  const send = (pitch, velocity) =>
+    port.dispatchEvent(
+      Object.assign(new Event('midimessage'), { data: new Uint8Array([144, pitch, velocity]) }),
+    )
+  try {
+    await locked(() => record(mic.stream, true, external))
+    await wait(180)
+    send(60, 100)
+    send(67, 80)
+    await until(() => monitor()?.frame?.count === 2, 'External MIDI monitor')
+    await wait(150)
+    send(60, 0)
+    await act('stop')
+    const set = takeGroup(s.p, selected())
+    assert(
+      set?.first?.t.mute && set.first.c.start === set.raw.c.start && set.raw.c.audioId,
+      'External MIDI alignment',
+    )
+    assert(
+      set.first.c.notes.map((n) => n.pitch).join(',') === '60,67',
+      'External note source was replaced by mic pitch',
+    )
+    assert(
+      set.first.c.notes.every(
+        (n) => n.start > 0 && n.duration > 0 && n.start + n.duration <= set.raw.c.duration + 1e-6,
+      ),
+      'External note boundaries',
+    )
+    await act('dismiss')
+  } finally {
+    signal.stop()
+    signal.disconnect()
+    mic.stream.getTracks().forEach((t) => t.stop())
+  }
+  console.log('External MIDI and microphone capture passed')
+  // Play an F in the demo's F minor key. Exercise the real worklet, tracking
+  // worker, instrument mapper and dialog, with an isolated MIDI destination.
+  const messages = []
+  const destination = Object.assign(new EventTarget(), {
+    name: 'Test output',
+    state: 'connected',
+    send: (data) => messages.push(data),
+  })
+  function configureVoice() {
+    setup([], '', [], [destination])
+    assert(!options().performance && !options().output, 'Unexpected automatic note output')
+    change('#voiceEnabled', true)
+    change('#voiceMode', 'triad')
+    change('#voicePatch', 'pad')
+    assert(
+      options().monitor && !options().output && $('#voiceRange').disabled,
+      'Local sound should start alone',
+    )
+    change('#voiceOutput', 'out0')
+    change('#voiceChannel', '3')
+    change('#voiceBend', 'smooth')
+    change('#voiceRange', '12')
+    assert(!$('#voiceRange').disabled && options().performance.range === 12, 'MIDI range is disconnected')
+    change('#voiceBend', 'off')
+    change('#voiceMute', true)
+    return options()
+  }
+  const feedTone = () => {
+    const stream = ctx.createMediaStreamDestination(),
+      signal = ctx.createOscillator(),
+      volume = ctx.createGain()
+    signal.frequency.value = hz(65)
+    volume.gain.value = 0.2
+    signal.connect(volume).connect(stream)
+    signal.start()
+    return {
+      source: stream.stream,
+      signal,
+      volume,
+      stop() {
+        signal.stop()
+        signal.disconnect()
+        volume.disconnect()
+        stream.stream.getTracks().forEach((t) => t.stop())
+      },
+    }
+  }
+  configureVoice()
+  destination.state = 'disconnected'
+  $('#voiceTry').click()
+  assert($('#voiceFeedback').textContent.includes('Reconnect'), 'Disconnected port should stay in setup')
+  destination.state = 'connected'
+  const count = s.p.tracks.length
+  const tryFeed = feedTone()
+  try {
+    audition(tryFeed.source)
+    await until(() => messages.some((m) => m[0] === 146), 'Preview did not start')
+    assert(
+      messages
+        .filter((m) => m[0] === 146)
+        .map((m) => m[1])
+        .join(',') === '65,68,72',
+      'Preview harmony',
+    )
+    assert($('#voiceFeedback').textContent.includes('F4'), 'Preview pitch label')
+    await wait(1500)
+    await capture('takeVoice')
+    await act('dismiss')
+    await until(
+      () => tryFeed.source.getTracks().every((t) => t.readyState === 'ended'),
+      'Preview left input open',
+    )
+    assert(s.p.tracks.length === count && !s.record, 'Preview recorded a take')
+    assert(
+      messages.filter((m) => m[0] === 130).length === 3,
+      'Unexpected preview releases ' + JSON.stringify(messages),
+    )
+  } finally {
+    tryFeed.stop()
+  }
+  const voiceSettings = configureVoice()
+  $('#dialog').close()
+  const voiceFeed = feedTone()
+  messages.length = 0
+  try {
+    await locked(() => record(voiceFeed.source, true, voiceSettings))
+    const time = audio.anchor + audio.now() * audio.sec
+    const roots = [65, 61, 56, 63]
+    const expected = [65, 68, 72, 61, 65, 68, 56, 60, 63, 63, 67, 70]
+    roots.forEach((pitch, index) => {
+      const at = time + index * 2 * audio.sec
+      voiceFeed.signal.frequency.setValueAtTime(hz(pitch), at)
+      voiceFeed.volume.gain.setValueAtTime(0.2, at)
+      voiceFeed.volume.gain.exponentialRampToValueAtTime(0.06, at + 1.85 * audio.sec)
+    })
+    await until(() => monitor()?.played?.pitches.length === 3, 'Missing live triad')
+    await until(() => ctx.currentTime >= time + 7.8 * audio.sec, 'Voice phrase incomplete', 200)
+    await act('stop')
+    const set = takeGroup(s.p, selected())
+    assert(
+      set?.played?.t.instrument === 'pad' && set.played.t.mute && set.played.c.start === set.raw.c.start,
+      'Voice track missing or out of sync',
+    )
+    assert(
+      set.first.c.notes.map((n) => n.pitch).join(',') === roots.join(',') && set.raw.c.audioId,
+      'Melody or original changed ' + JSON.stringify(set.first.c.notes),
+    )
+    assert(
+      set.played.c.notes.map((n) => n.pitch).join(',') === expected.join(','),
+      'Unexpected chord in clip',
+    )
+    assert(
+      messages
+        .filter((m) => m[0] === 146)
+        .map((m) => m[1])
+        .join(',') === expected.join(',') && messages.filter((m) => m[0] === 130).length === 12,
+      'Missing MIDI attacks or releases ' + JSON.stringify(messages),
+    )
+    assert(
+      normalize(s.p).tracks.some((t) =>
+        t.clips.some((c) => c.takeRole === 'played' && c.takeId === set.raw.c.takeId),
+      ),
+      'Lost harmony link on reopen',
+    )
+    assert($('#takeMethod').value === 'melody', 'The original vocal needs single-note analysis')
+    await wait(1500)
+    await capture('takeHarmony')
+    await api.report({ startTakeExport: true })
+    await act('take:save:raw')
+    await act('take:save:played')
+    const project = {
+      ...s.p,
+      name: 'Voice instrument · F minor',
+      tracks: [set.raw, set.first, set.played].map(({ t, c }) => ({
+        ...t,
+        mute: c.takeRole !== 'played',
+        clips: [{ ...c, start: 0 }],
+      })),
+    }
+    const files = await api.report({ verifyTakeExport: { project, raw: set.raw.c.audioId, played: true } })
+    assert(
+      files.versions.join(',') === 'raw,first,played' && files.notes.join(',') === expected.join(','),
+      'Voice instrument export mismatch',
+    )
+    await act('take:tidy')
+    assert(
+      takeGroup(s.p, selected()).tidy?.t.instrument === 'pad',
+      'Cleaning changed the selected voice patch',
+    )
+    await act('dismiss')
+  } finally {
+    voiceFeed.stop()
+  }
+  console.log('Voice instrument preview, MIDI output, release and recorded chord passed')
+  // A short F minor phrase with a deliberately sharp third. Hold the model
+  // response open to check that the user can already inspect the first MIDI.
+  const services = { ...correctionService }
+  try {
+    let reply, request
+    correctionService.model = () => 'Test provider'
+    correctionService.ask = (payload) => {
+      request = payload
+      return new Promise((resolve) => {
+        reply = resolve
+      })
+    }
+    setup([], '')
+    assert(!options().correction && !options().denoise, 'Processing must be opt-in')
+    assert($('[data-do="takeImport"]') && !$('#micCorrection').disabled, 'Missing file or AI option')
+    change('#micPart', 'voice')
+    change('input[name=takeMode][value=post]', true)
+    change('#micCorrection', true)
+    assert(options().correction === 'Test provider', 'Post-recording melody correction missing')
+    change('#micMethod', 'drums')
+    assert(!options().correction && $('#micCorrectionRow').hidden, 'Drums allow pitch correction')
+    change('#micMethod', 'melody')
+    assert(!options().correction, 'Switching back to melody must require fresh consent')
+    change('input[name=takeMode][value=live]', true)
+    change('#micDenoise', true)
+    change('#micCorrection', true)
+    const settings = options()
+    assert(settings.denoise && settings.correction === 'Test provider', 'Missing optional take settings')
+    await capture('takeOptions')
+    $('#dialog').close()
+    const phrase = [65, 67, 69, 72, 73]
+    const length = Math.round(ctx.sampleRate * 0.32)
+    const buf = ctx.createBuffer(1, length * phrase.length, ctx.sampleRate)
+    const channel = buf.getChannelData(0)
+    for (const [i, pitch] of phrase.entries())
+      for (let j = 0; j < length; j++) {
+        const gate = Math.min(1, j / 200, Math.max(0, (length - j - 1700) / 220))
+        channel[i * length + j] =
+          0.24 * gate * Math.sin((2 * Math.PI * hz(pitch) * j) / ctx.sampleRate) +
+          0.001 * Math.sin((2 * Math.PI * 15 * j) / ctx.sampleRate)
+      }
+    const bytes = wav(buf)
+    await locked(() => importVoice({ name: 'Private voice.wav', bytes }, settings))
+    const initial = takeGroup(s.p, selected())
+    assert(
+      initial.clean?.t.mute && initial.first?.t.mute && !initial.raw.t.mute,
+      'Missing independent cleanup',
+    )
+    assert(
+      initial.first.c.notes.map((n) => n.pitch).join(',') === phrase.join(','),
+      'Unexpected imported notes ' + JSON.stringify(initial.first.c.notes),
+    )
+    assert(
+      reply &&
+        !initial.corrected &&
+        !JSON.stringify(request).includes('Private voice') &&
+        !Object.keys(request.context).length,
+      'Model request or review missing',
+    )
+    const rawBytes = await api.load(initial.raw.c.audioId)
+    assert(
+      bytes.every((b, i) => rawBytes[i] === b) && bytes.length === rawBytes.length,
+      'Original WAV was modified',
+    )
+    reply('68')
+    await until(() => takeGroup(s.p, selected())?.corrected, 'Correction was not added')
+    const result = takeGroup(s.p, selected())
+    assert(
+      result.corrected.t.mute &&
+        result.corrected.c.notes[2].pitch === 68 &&
+        result.first.c.notes[2].pitch === 69,
+      'AI changed the source',
+    )
+    assert(
+      result.corrected.c.start === result.raw.c.start && result.clean.c.start === result.raw.c.start,
+      'Processing changed alignment',
+    )
+    await capture('takeCorrected')
+    await act('dismiss')
+    await act('undo')
+    const restored = takeGroup(s.p, selected())
+    assert(!restored.corrected && restored.clean && restored.first, 'Undo removed more than the correction')
+    console.log('File import, noise reduction, deferred pitch correction and undo passed')
+  } finally {
+    Object.assign(correctionService, services)
+  }
   console.log(
     'Take tests passed',
     JSON.stringify({

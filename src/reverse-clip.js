@@ -64,6 +64,7 @@ export function playbackSource(ctx, buf, c, seconds) {
     const data = buffer.getChannelData(ch)
     buf.copyFromChannel(data, ch, start)
     data.reverse()
+    ctx.commitChannel?.(buffer, ch, data)
   }
   if (entries.length >= 64) entries.shift()
   entries.push({ ref: new WeakRef(buffer), from: start, to: stop })

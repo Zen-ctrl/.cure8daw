@@ -267,6 +267,58 @@ test('instrument hints respond to range, attacks, sustain and brightness, and al
   assert.equal(result.count, 0)
 })
 
+test('vocal envelopes separate repeated syllables without a silence threshold crossing', () => {
+  const rate = 48000
+  for (const gap of [0, 0.01, 0.02, 0.04]) {
+    const len = Math.round((0.35 + gap) * rate)
+    const samples = new Int16Array(2 * 5 * len)
+    for (let i = 0; i < samples.length / 2; i++) {
+      const t = (i % len) / rate
+      const envelope = Math.max(0, Math.min(1, t / 0.02, (0.35 - t) / 0.02))
+      const phase = (2 * Math.PI * 261.626 * i) / rate
+      const signal = envelope * (Math.sin(phase) + 0.5 * Math.sin(phase * 2))
+      samples[2 * i] = samples[2 * i + 1] = Math.round(
+        5400 * signal + 80 * Math.sin((i * 2 * Math.PI * 60) / rate),
+      )
+    }
+    const tracker = new PitchTracker(rate, 60, { voice: true })
+    tracker.push(samples)
+    const take = tracker.finish()
+    assert.deepEqual(pitches(take), [60, 60, 60, 60, 60])
+    for (let i = 0; i < 5; i++) assert.ok(Math.abs(take.notes[i].start - i * (0.35 + gap)) < 0.04)
+  }
+})
+
+test('steady mode tolerates wide vibrato while fast mode captures a short melody', () => {
+  const rate = 48000
+  const tracker = new PitchTracker(rate, 60, { response: 'steady', voice: true })
+  tracker.push(pcm(rate, [[60, 1.4]], { vibrato: 0.8 }))
+  assert.deepEqual(pitches(tracker.finish()), [60])
+  const fast = new PitchTracker(rate, 60, { response: 'fast', voice: true })
+  const line = [60, 62, 64, 65, 67, 69, 71, 72]
+  fast.push(
+    pcm(
+      rate,
+      line.map((n) => [n, 0.09]),
+      { harm: 0.45 },
+    ),
+  )
+  assert.deepEqual(pitches(fast.finish()), line)
+})
+
+test('short overtone bursts are ignored while a sustained octave survives', () => {
+  const p = new PitchTracker(48000, 60, { voice: true })
+  p.push(
+    pcm(48000, [
+      [57, 0.25],
+      [69, 0.04],
+      [57, 0.3],
+      [69, 0.4],
+    ]),
+  )
+  assert.deepEqual(pitches(p.finish()), [57, 69])
+})
+
 test('invalid stream settings fail explicitly', () => {
   assert.throws(() => new PitchTracker(0, 120), /sample rate/)
   assert.throws(() => new PitchTracker(48000, NaN), /tempo/)
