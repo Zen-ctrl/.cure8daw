@@ -30,6 +30,7 @@ export function createWorkspace(state, hooks) {
     ])
     if (rendered === signature) return
     rendered = signature
+    if (api.browser) document.title = active.state.p.name + ' · CURE8 Studio'
     const old = strip.scrollLeft
     strip.innerHTML = tabs
       .map(
@@ -37,13 +38,13 @@ export function createWorkspace(state, hooks) {
           t,
         ) => `<div class="projectTab ${t === active ? 'selected' : peer === t ? 'paired' : ''}" data-project="${t.id}" draggable="true">
     <button role="tab" aria-selected="${t === active}" data-do="focus:${t.id}" title="${esc(t.state.p.name)}${t.state.dirty ? ' · Unsaved' : ''}"><span style="color:${tint(t)}">${icon('AudioLines')}</span><span class="cut">${esc(t.state.p.name)}</span>${t.state.dirty ? '<em></em>' : ''}</button>
-    <button data-do="closeDoc:${t.id}" title="Close tab · ${keyHint('Ctrl+W')}">${icon('X')}</button></div>`,
+    <button data-do="closeDoc:${t.id}" title="${api.browser ? 'Close project tab' : 'Close tab · ' + keyHint('Ctrl+W')}">${icon('X')}</button></div>`,
       )
       .join('')
     strip.scrollLeft = old
     $('#pairButton').classList.toggle('on', !!peer)
     $('#pairButton').innerHTML = icon('PanelLeft') + (peer ? 'Single view' : 'Split view')
-    $('#labButton').innerHTML = icon('Waves') + 'Stems & MIDI'
+    $('#labButton').innerHTML = api.browser ? icon('FolderOpen') + 'Open' : icon('Waves') + 'Stems & MIDI'
     $('#pasteProject').hidden = !clipboard
     if (clipboard)
       $('#pasteProject').innerHTML =

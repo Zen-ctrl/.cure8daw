@@ -1,0 +1,47 @@
+#bar .win,
+#bar > .vline:last-of-type,
+#tabs [data-do='plugins'],
+#micCorrectionRow,
+#takeCorrection:has([data-do='take:correct']:disabled) {
+  display: none !important;
+}
+#projects #webButton {
+  font-weight: 650;
+  padding-inline: 12px;
+  color: var(--ink);
+}
+.browserGuide h3 {
+  margin: 18px 0 4px;
+  font-size: 14px;
+}
+.browserGuide p {
+  line-height: 1.55;
+  margin: 5px 0 12px;
+}
+.browserGuide .row,
+dialog:not([id]) {
+  gap: 8px;
+}
+dialog:not([id]) button {
+  margin-right: 8px;
+}
+.browserError {
+  position: fixed;
+  bottom: 24px;
+  inset-inline: 24px;
+  background: #202225;
+  color: white;
+  padding: 20px;
+  border: 1px solid #fb8;
+  z-index: 99999;
+}
+button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+@media (max-height: 720px) {
+  .browserGuide {
+    max-height: 72vh;
+    overflow-y: auto;
+  }
+}

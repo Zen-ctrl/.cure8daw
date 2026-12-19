@@ -152,7 +152,7 @@ let fileBusy = false,
   dragging = false
 const dlg = $('#dialog'),
   menu = $('#menu')
-const modelLabel = () => modelName(config)
+const modelLabel = () => api.browser ? 'Local commands' : modelName(config)
 function toast(msg) {
   const el = $('#toast')
   el.hidden = false
@@ -277,7 +277,7 @@ function sidebar() {
   const bridgeFlag = $('#bridgeStatus')
   bridgeFlag.hidden = !config.bridge.enabled
   bridgeFlag.textContent = 'Bridge · ' + config.bridge.port + (automatic ? ' · Direct' : ' · Review')
-  $('#model').title = 'AI connections · ' + (automatic ? 'Direct music edits' : 'Review requests')
+  $('#model').title = api.browser ? 'Browser Studio guide' : 'AI connections · ' + (automatic ? 'Direct music edits' : 'Review requests')
   $('#model').classList.toggle('direct', automatic)
   $('#model').innerHTML = `<span class="cut">${esc(modelLabel())}</span>${icon('ChevronDown')}`
   $('#mode').innerHTML = (s.edit ? 'Edit' : 'Ask') + icon('ChevronDown')
@@ -304,7 +304,7 @@ function sidebar() {
  <div class="row" style="margin-bottom:0">${btn('suggestchords', 'Plus', '', 'Insert progression', 'suggestadd')}</div></div>
  <div class="kicker">Try an edit</div>
  ${btn('suggest:melody', 'WandSparkles', '', 'Write a counter-melody', 'suggestion') + btn('suggest:drums', 'AudioLines', '', 'Build a four-bar groove', 'suggestion') + btn('suggest:humanize', 'SlidersHorizontal', '', 'Humanize the selected clip', 'suggestion')}
- ${config.mode === 'off' ? `<div class="card"><b>Bring your own agent</b><p>Connect a model server, link an agent over MCP, or set up a local model.</p>${btn('connections', 'Plug2', '', 'AI connections', 'primary')}</div>` : ''}
+ ${api.browser ? api.browser.card : config.mode === 'off' ? `<div class="card"><b>Bring your own agent</b><p>Connect a model server, link an agent over MCP, or set up a local model.</p>${btn('connections', 'Plug2', '', 'AI connections', 'primary')}</div>` : ''}
  <div class="kicker">${automatic && !web?.context().sharing ? 'Direct edits on.' : 'Review edits before applying them.'} ${keyHint('Ctrl+Z')} undoes a change.</div>`
   el.innerHTML =
     (chat.length ? '' : intro) +
@@ -330,6 +330,7 @@ function showConnections() {
   modal('AI connections', connections(config, automatic, Object.keys(tools).length))
 }
 async function studioConnections() {
+  if (api.browser) return api.browser.guide(modal)
   config = await api.config()
   showConnections()
   sidebar()
@@ -764,7 +765,7 @@ async function ask() {
     const external = ['server', 'harness'].includes(provider)
     const structured = mode && prompt.startsWith('{')
     const question = !mode && aidIntent(prompt)
-    if (!external && provider === 'off' && !question && !structured && !(mode && shortcut(prompt, s.p))) {
+    if (!api.browser && !external && provider === 'off' && !question && !structured && !(mode && shortcut(prompt, s.p))) {
       field.value = prompt
       chat.pop()
       return await studioConnections()
@@ -1323,7 +1324,7 @@ async function fileAction(a) {
       s.dirty = false
       workspace.names()
       bar(s)
-      toast('Saved ' + name)
+      toast((api.browser ? 'Download requested · ' : 'Saved ') + name)
     } else if (name) api.changed(true, workspace.active.id)
   } else if (a === 'audio' || a === 'relink') {
     const r = await api.audio(workspace.active.id)
@@ -1454,8 +1455,11 @@ window.addEventListener('pagehide', () => {
   takes.stopAudition()
   rec?.monitor?.detachPort()
 })
+async function availableDevices() {
+  return (await navigator.mediaDevices?.enumerateDevices().catch(() => [])) ?? []
+}
 async function microphoneDialog(layer) {
-  const devices = await navigator.mediaDevices.enumerateDevices()
+  const devices = await availableDevices()
   const inputs = devices.filter((d) => d.kind === 'audioinput' && d.deviceId)
   takes.setup(inputs, inputId, [...(midi?.inputs.values() || [])], [...(midi?.outputs.values() || [])], layer)
 }
@@ -1739,8 +1743,8 @@ async function finishRecording() {
   }
 }
 async function settings() {
-  await connectMidi()
-  const devices = await navigator.mediaDevices.enumerateDevices()
+  if (!api.browser) await connectMidi()
+  const devices = await availableDevices()
   const choices = (k) =>
     Object.fromEntries([
       ['', 'System default'],
@@ -1751,11 +1755,13 @@ async function settings() {
   config = await api.config()
   modal(
     'Studio settings',
-    `<label>Output　·　${audio.ensure().sampleRate} Hz</label><select id="output">${opts(choices('audiooutput'), outputId)}</select>
+    `<label>Output　·　${audio.ensure().sampleRate} Hz</label><select id="output" ${audio.ensure().setSinkId ? '' : 'disabled'}>${opts(choices('audiooutput'), outputId)}</select>
  <label>Recording input</label><div class="row"><select id="input">${opts(choices('audioinput'), inputId)}</select>${btn('detect', 'Mic', 'Allow microphone access to list devices', 'Detect devices')}</div>
- <label>MIDI keyboard</label><select id="midiInput">${opts(Object.fromEntries([['all', 'All inputs'], ...[...(midi?.inputs.values() || [])].map((i) => [i.id, i.name])]), midiId)}</select>
- <hr style="margin-top:18px"><label>AI connections　·　${esc(modelLabel())}</label>
- <div class="row">${btn('connections', 'Plug2', 'Connect agents and models', 'Manage connections', 'primary')}<span class="push"></span><span class="muted">${config.lite ? 'Lite' : 'Full'} · ${config.bridge.enabled ? 'Bridge on' : 'Bridge off'}</span></div>
+ <label>MIDI keyboard</label>${api.browser && !midi
+   ? navigator.requestMIDIAccess ? btn('browserMidi', 'Piano', '', 'Connect MIDI keyboard') : '<p>Web MIDI is unavailable in this browser.</p>'
+   : `<select id="midiInput">${opts(Object.fromEntries([['all', 'All inputs'], ...[...(midi?.inputs.values() || [])].map((i) => [i.id, i.name])]), midiId)}</select>`}
+ ${api.browser ? `<hr><div class="row">${btn('help','CircleHelp','','Browser guide')}${btn('clearRecovery','Trash2','','Clear recovery copies')}</div>` : `<hr style="margin-top:18px"><label>AI connections　·　${esc(modelLabel())}</label>
+ <div class="row">${btn('connections', 'Plug2', 'Connect agents and models', 'Manage connections', 'primary')}<span class="push"></span><span class="muted">${config.lite ? 'Lite' : 'Full'} · ${config.bridge.enabled ? 'Bridge on' : 'Bridge off'}</span></div>`}
  <hr><div class="row">${tipsToggle()}<span class="muted">Show inline tips in Theory aids across projects</span></div>
  <div class="row">${btn('themes', 'Palette', 'Customize colors and backgrounds', 'Theme studio')}<span class="muted">Colors, wallpapers and theme files</span></div>
  <hr><div class="row"><span class="muted">cure8daw ${esc(config.version)} · ${esc(config.system)}</span>${btn('updates', 'RefreshCw', '', 'Check releases')}<span class="push"></span>${btn('dismiss', null, '', 'Done', 'primary')}</div>`,
@@ -1919,6 +1925,21 @@ async function act(action, el) {
     a.startsWith('tab')
   )
     stopSequence()
+  if (api.browser) {
+    if (a === 'help') return api.browser.guide(modal)
+    if (a === 'browserMidi') {
+      await connectMidi()
+      if (!midi) toast('MIDI access unavailable. Check browser permissions.')
+      return settings()
+    }
+    if (a === 'clearRecovery') {
+      if (!confirm('Clear all recovery copies in this profile? Downloaded files are unaffected.')) return
+      for (const tab of workspace.tabs) clearTimeout(tab.saveTimer)
+      await api.clearRecovery()
+      return toast('Recovery copies cleared.')
+    }
+    if (dlg.open && ['new', 'open', 'save', 'recover', 'mic'].includes(a)) dlg.close()
+  }
   if (['min', 'max', 'close'].includes(a)) return api.window(a)
   if (['focus', 'focusPeer', 'closeDoc', 'cycle', 'copy', 'copyLane', 'paste', 'pair'].includes(a))
     return workspaceAction(a, arg)
@@ -2012,22 +2033,22 @@ async function act(action, el) {
   }
   if (a === 'file')
     return pop(el, [
-      ['find', 'Search', '', keyHint('Find anything   Ctrl+K')],
-      ['new', 'FilePlus2', '', keyHint('New project tab   Ctrl+N')],
+      ['find', 'Search', '', keyHint(api.browser ? 'Find anything   Ctrl+F' : 'Find anything   Ctrl+K')],
+      ['new', 'FilePlus2', '', api.browser ? 'New project tab' : keyHint('New project tab   Ctrl+N')],
       ['open', 'FolderOpen', '', keyHint('Open or import   Ctrl+O')],
-      ['folder', 'Folder', '', keyHint('Open Logic or project folder   Ctrl+Shift+O')],
+      ...(api.browser ? [] : [['folder', 'Folder', '', keyHint('Open Logic or project folder   Ctrl+Shift+O')]]),
       ['audio', 'AudioLines', '', 'Import audio'],
       ['save', 'Save', '', keyHint('Save   Ctrl+S')],
-      ['as', 'Copy', '', 'Save as…'],
-      ['closeDoc', 'X', '', keyHint('Close tab   Ctrl+W')],
+      ...(api.browser ? [] : [['as', 'Copy', '', 'Save as…']]),
+      ['closeDoc', 'X', '', api.browser ? 'Close project tab' : keyHint('Close tab   Ctrl+W')],
       ['rename', 'PencilLine', '', 'Rename project'],
       null,
       ['recover', 'History', '', 'Open recovery'],
       ['demo', 'Music2', '', 'Open demo'],
-      ['themes', 'Palette', '', keyHint('Theme studio   Ctrl+Shift+T')],
+      ['themes', 'Palette', '', api.browser ? 'Theme studio' : keyHint('Theme studio   Ctrl+Shift+T')],
       ['extensions', 'LayoutGrid', '', 'Extensions'],
       ['settings', 'Settings2', '', 'Settings'],
-      ['help', 'CircleHelp', '', 'Keyboard shortcuts'],
+      ['help', 'CircleHelp', '', api.browser ? 'Browser Studio guide' : 'Keyboard shortcuts'],
     ])
   if (a === 'help')
     return modal(
@@ -2068,8 +2089,8 @@ async function act(action, el) {
   if (a === 'aiMode') {
     s.edit = !s.edit
     $('#prompt').placeholder = s.edit
-      ? 'Describe an edit to your project…'
-      : 'Ask a music or production question…'
+      ? api.browser ? 'Try “Set tempo to 110 BPM”' : 'Describe an edit to your project…'
+      : api.browser ? 'Try “What chords are in F minor?”' : 'Ask a music or production question…'
     return sidebar()
   }
   if (a === 'send') return ask()
@@ -3169,6 +3190,8 @@ const kb = 'awsedftgyhujk'
 document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase(),
     cmd = e.ctrlKey || e.metaKey
+  if (api.browser && (k === 'tab' || (cmd && (['w', 'n', 't'].includes(k) || (k === 'o' && e.shiftKey))) ||
+      (k === ' ' && e.target.matches?.('button:focus-visible')))) return
   if (cmd && (k === 'k' || k === 'f') && !e.altKey && !e.shiftKey) {
     e.preventDefault()
     if (!e.repeat) searchStudio()
@@ -4205,7 +4228,7 @@ async function boot() {
     },
   })
   workspace = startWorkspace()
-  web = installWeb({
+  web = api.browser?.web ?? installWeb({
     tab: () => workspace.active,
     tabs: () => workspace.tabs,
     modal,
@@ -4216,7 +4239,7 @@ async function boot() {
     redraw,
     drag,
   })
-  $('#findButton').innerHTML = icon('Search') + `<span>Find anything</span><kbd>${keyHint('Ctrl K')}</kbd>`
+  $('#findButton').innerHTML = icon('Search') + `<span>Find anything</span><kbd>${keyHint(api.browser ? 'Ctrl F' : 'Ctrl K')}</kbd>`
   $('#findButton').onclick = searchStudio
   await extensions.init()
   connectScoreEditor({
@@ -4237,7 +4260,7 @@ async function boot() {
       if (stay) activate('Theory')
     },
   })
-  installAgents({
+  if (!api.browser) installAgents({
     windows: config.windows,
     api,
     modal,
@@ -4249,7 +4272,7 @@ async function boot() {
   })
   for (const b of $$('[data-i]')) b.innerHTML = icon(b.dataset.i)
   redraw()
-  connectMidi()
+  if (!api.browser) connectMidi()
   requestAnimationFrame(tick)
   const ready = await locked(() => api.ready())
   if (ready === 'sampleTest') {

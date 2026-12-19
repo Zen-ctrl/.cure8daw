@@ -147,15 +147,15 @@ export function createExtensions({ api, dialog, modal, icon, esc, toast, model, 
       draw(
         `<div class="exTools"><input type="search" id="exSearch" placeholder="Search extensions" aria-label="Search extensions" maxlength="90" value="${esc(term)}">
       <select id="exFilter" aria-label="Category">${categories.map((x) => `<option ${x === category ? 'selected' : ''}>${x}</option>`).join('')}</select>
-      ${discover ? button('refresh', 'Refresh from GitHub', 'RefreshCw') : ''}
+      ${discover && !api.browser ? button('refresh', 'Refresh from GitHub', 'RefreshCw') : ''}
       ${discover && catalog.online ? button('bundled', 'Use included tools') : ''}
       ${button('import', 'Import file', 'Download')}</div>
       <div class="exGrid"></div>`,
         discover
           ? catalog.online
             ? 'GitHub catalog · Packages are checked against the selected listing.'
-            : 'Included with CURE8 · Refresh to check GitHub for new tools.'
-          : keyHint('Press Ctrl+K anywhere in your project to find an enabled tool.'),
+            : api.browser ? 'Included with CURE8 · Review a tool or import a local .cure8ext file.' : 'Included with CURE8 · Refresh to check GitHub for new tools.'
+          : api.browser ? 'Use Find anything to locate an enabled tool.' : keyHint('Press Ctrl+K anywhere in your project to find an enabled tool.'),
       )
       list()
     }
@@ -180,7 +180,8 @@ export function createExtensions({ api, dialog, modal, icon, esc, toast, model, 
       q('#exPolicy').textContent =
         engine === 'ai'
           ? 'Only the request and available commands go to your connected model. Project data stays in CURE8.'
-          : 'Use the examples above, or join steps with “then”. Choose a model in Connect AI for free-form prompts.'
+          : 'Use the examples above, or join steps with “then”.' +
+            (api.browser ? '' : ' Choose a model in Connect AI for free-form prompts.')
     }
     function developer() {
       draw(

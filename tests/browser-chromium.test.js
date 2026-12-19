@@ -1,0 +1,130 @@
+// Run after building. Install playwright-core as an optional testing tool.
+// CURE8_TEST_CHROMIUM points to Chrome for Testing, Brave or Edge.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+
+function melody() {
+  const rate = 44100
+  const bytes = Buffer.alloc(44 + 4 * rate)
+  bytes.write('RIFF')
+  bytes.writeUInt32LE(bytes.length - 8, 4)
+  bytes.write('WAVEfmt ', 8)
+  bytes.writeUInt32LE(16, 16)
+  bytes.writeUInt16LE(1, 20)
+  bytes.writeUInt16LE(1, 22)
+  bytes.writeUInt32LE(rate, 24)
+  bytes.writeUInt32LE(rate * 2, 28)
+  bytes.writeUInt16LE(2, 32)
+  bytes.writeUInt16LE(16, 34)
+  bytes.write('data', 36)
+  bytes.writeUInt32LE(bytes.length - 44, 40)
+  for (let i = 0; i < rate * 2; i++) {
+    const hz = [220, 330, 440, 330][Math.floor((i * 2) / rate)]
+    if (i % (rate / 2) < rate * 0.45)
+      bytes.writeInt16LE(8000 * Math.sin((2 * Math.PI * hz * i) / rate), 44 + i * 2)
+  }
+  return bytes
+}
+
+const executablePath = process.env.CURE8_TEST_CHROMIUM
+test(
+  'Chromium studio plays, edits, transcribes, exports and recovers offline',
+  {
+    skip: !executablePath,
+    timeout: 120000,
+  },
+  async (t) => {
+    const { chromium } = createRequire(import.meta.url)('playwright-core')
+    const root = fileURLToPath(new URL('../build-cache/browser-studio/chromium', import.meta.url))
+    const context = await chromium.launchPersistentContext('', {
+      executablePath,
+      headless: true,
+      acceptDownloads: true,
+      args: [
+        '--disable-extensions-except=' + root,
+        '--load-extension=' + root,
+        '--mute-audio',
+        '--disable-background-networking',
+        '--use-fake-device-for-media-stream',
+        '--use-fake-ui-for-media-stream',
+      ],
+    })
+    t.after(() => context.close())
+    const errors = []
+    context.on('page', (page) => {
+      page.on('pageerror', (e) => errors.push(e.message))
+      page.on('request', (r) => {
+        if (/^https?:/.test(r.url())) errors.push(r.url())
+      })
+    })
+    const launcher = (worker) => worker.url().endsWith('/browser-studio/launch.js')
+    const worker =
+      context.serviceWorkers().find(launcher) ||
+      (await context.waitForEvent('serviceworker', { predicate: launcher, timeout: 15000 }))
+    const [page] = await Promise.all([context.waitForEvent('page'), worker.evaluate(() => openStudio())])
+    page.setDefaultTimeout(15000)
+    const click = (selector) => page.locator(selector).first().click()
+    const action = (name) => click('[data-do="' + name + '"]')
+    const visible = (selector) => page.locator(selector).first().waitFor({ state: 'visible' })
+    const pick = async (selector, file) => {
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), click(selector)])
+      await chooser.setFiles(file)
+    }
+    const save = async (selector, magic) => {
+      const [download] = await Promise.all([page.waitForEvent('download'), click(selector)])
+      const bytes = await readFile(await download.path())
+      assert.equal(bytes.subarray(0, magic.length).toString(), magic)
+      return bytes
+    }
+    await visible('#transport [data-do=play]')
+    await worker.evaluate(() => openStudio())
+    assert.equal(context.pages().filter((p) => p.url() === page.url()).length, 1)
+    await action('play')
+    await page.waitForFunction(() => document.querySelector('#beat').textContent !== '1.1.1')
+    await action('stop')
+    await action('tabScore')
+    await visible('.musicSystem svg')
+    await action('tabTheory')
+    await action('tabClip')
+    await page.fill('#prompt', 'Set tempo to 110 BPM')
+    await page.press('#prompt', 'Enter')
+    await action('apply')
+    await page.waitForFunction(() => document.querySelector('#bpm').value === '110')
+    await click('#themeButton')
+    await visible('#themeStudio')
+    await page.keyboard.press('Escape')
+    await click('#extensionsButton')
+    await click('[data-ex=review]')
+    await click('[data-ex=install]')
+    await visible('[data-ex=toggle]')
+    await page.keyboard.press('Escape')
+    await action('new')
+    await visible('.projectTab:nth-child(2)')
+    await click('#micButton')
+    await page.check('input[value=sketch]', { force: true })
+    await pick('[data-do=takeImport]', { name: 'melody.wav', mimeType: 'audio/wav', buffer: melody() })
+    await visible('#takeReview')
+    assert.match(await page.innerText('#takeReview'), /Melody/)
+    await page.keyboard.press('Escape')
+    await action('export')
+    const midi = await save('#menu [data-do=mid]', 'MThd')
+    assert.ok(midi.length > 40)
+    await action('export')
+    const audio = await save('#menu [data-do=wav]', 'RIFF')
+    assert.ok(audio.subarray(100).some((x) => x !== 0))
+    const project = await save('#webButton', 'CURE8DAW')
+    await pick('#labButton', { name: 'session.cure8', mimeType: 'application/octet-stream', buffer: project })
+    await visible('.projectTab:nth-child(3)')
+    await click('#pairButton')
+    await visible('#peerPane')
+    await click('#pairButton')
+    await click('.brand')
+    await action('recover')
+    await click('[data-do^="recoverDoc:"]')
+    await visible('.projectTab:nth-child(4)')
+    assert.deepEqual(errors, [])
+  },
+)

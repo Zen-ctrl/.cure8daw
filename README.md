@@ -6,6 +6,10 @@ Record audio and MIDI, arrange tracks, edit notes, read scores and mix offline. 
 
 ![CURE8 arrangement and piano roll](docs/arrangement.png)
 
+## Browser Studio
+
+[Download the desktop browser extension](https://cure8.media/downloads#browser) or [build it locally](browser-studio/README.md). Open a CURE8 session from the toolbar in Chrome, Brave, Edge or Firefox. The editor runs offline in a tab. Save a .cure8 copy to continue on desktop. Chromium installation is manual and Firefox installation is temporary.
+
 ## Community extensions
 
 Open **Extensions** beside the theme palette or press **Ctrl+K**. The [library and developer guide](extensions/README.md) cover eight starter tools, custom controls, the AI builder and the offline phrase builder. Preview each change before applying it. Undo the whole edit with Ctrl+Z.

@@ -224,7 +224,11 @@ export function openFind({ workspace, plugins, chat, choose, fail, playing, exte
   $('#menu').hidden = true
   const active = workspace.active
   const extras = [
-    ...catalog,
+    ...(window.studio?.browser
+      ? catalog.filter(
+          (item) => !['web', 'folder', 'plugins', 'proteus', 'voice', 'connections', 'separate', 'as'].includes(item.action),
+        )
+      : catalog),
     ...extensions,
     ...plugins.map((p, i) => ({
       kind: 'Plug-in',
