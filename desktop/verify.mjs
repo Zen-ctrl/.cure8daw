@@ -10,6 +10,10 @@ import assert from 'node:assert/strict'
 
 const lite = process.argv.includes('--lite')
 const mac = process.platform === 'darwin'
+// CI tests the same Linux package on two hosts. A normal local run always checks both.
+const cliOnly = process.argv.includes('--linux-cli')
+const desktopOnly = process.argv.includes('--linux-desktop')
+assert(!(cliOnly && desktopOnly) && (!(cliOnly || desktopOnly) || process.platform === 'linux'))
 const { artifacts } = plan(process.platform + '_' + process.arch, lite, 'unused')
 const work = await mkdtemp(resolve('build-cache', 'check-'))
 let exe, resources
@@ -30,16 +34,18 @@ if (mac) {
   resources = join(work, 'squashfs-root', 'resources')
   // Reproduce the stock launcher's fallback on unsupported systems. Refusal
   // must happen before loading a renderer, project or network session.
-  const refused = spawnSync(exe, ['--no-sandbox', '--self-test', '--desktop-test'], {
-    cwd: work,
-    encoding: 'utf8',
-    timeout: 30000,
-  })
-  assert.equal(refused.status, 78, 'Linux must refuse an unsandboxed launch')
-  assert.match(refused.stderr, /CURE8 requires the Linux browser sandbox/)
+  if (!cliOnly) {
+    const refused = spawnSync(exe, ['--no-sandbox', '--self-test', '--desktop-test'], {
+      cwd: work,
+      encoding: 'utf8',
+      timeout: 30000,
+    })
+    assert.equal(refused.status, 78, 'Linux must refuse an unsandboxed launch')
+    assert.match(refused.stderr, /CURE8 requires the Linux browser sandbox/)
+  }
 }
 await access(join(resources, 'app.asar'))
-await verifyCli(join(resources, 'cure8'), lite ? 'lite' : 'full')
+if (!desktopOnly) await verifyCli(join(resources, 'cure8'), lite ? 'lite' : 'full')
 assert.equal(existsSync(join(resources, 'plugins')), false)
 const runtime = join(resources, 'runtime')
 assert.equal(existsSync(runtime), !lite)
@@ -49,6 +55,7 @@ if (!lite) {
   for (const name of ['llama-server', 'Qwen-LICENSE.txt', 'llama-LICENSE.txt'])
     await access(join(runtime, name))
 }
+if (cliOnly) process.exit(0)
 const check = spawnSync(exe, ['--self-test', '--desktop-test'], {
   cwd: work,
   encoding: 'utf8',

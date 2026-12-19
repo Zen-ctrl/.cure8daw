@@ -57,6 +57,10 @@ replace only the affected cache entry before trying again.
   without an audio device. On Ubuntu 24.04 these are `libasound2t64` and
   `libpipewire-0.3-0t64`. Ubuntu 22.04's stock PipeWire 0.3.48 lacks
   `pw_stream_get_time_n`, which the offline renderer requires.
+  CI runs the offline CLI on Ubuntu 24.04 and verifies the same two
+  AppImages by checksum on an Ubuntu 22.04 desktop runner that permits
+  sandboxed user namespaces. Require both jobs to pass before publishing.
+  A local verification without the CI flags runs both checks on one host.
   The AppImage requires a functioning browser sandbox. Its stock launcher
   can add a flag that disables sandboxing when user namespaces are unavailable.
   In that case CURE8 stops before opening a project or browser. Check that

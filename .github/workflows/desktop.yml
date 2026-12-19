@@ -41,16 +41,12 @@ jobs:
         run: |
           node -e 'if (!"${{ matrix.target }}".endsWith("-" + process.arch)) process.exit(1)'
           npm ci --no-audit --no-fund
-      - name: Prepare Linux display and audio
+      - name: Prepare the Linux offline audio engine
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y xvfb xauth dbus-x11 pulseaudio pulseaudio-utils libasound2t64 libpipewire-0.3-0t64 libgtk-3-0t64 libnss3 libgbm1 libgomp1 libssl3t64
+          sudo apt-get install -y libasound2t64 libpipewire-0.3-0t64 libgtk-3-0t64 libnss3 libgbm1 libgomp1 libssl3t64
           node --input-type=module -e "await import('node-web-audio-api')"
-          pulseaudio --check || pulseaudio --start --exit-idle-time=-1
-          pactl load-module module-null-sink sink_name=cure8_output rate=44100 channels=2
-          pactl set-default-sink cure8_output
-          pactl list short sinks
       - name: Run unit and import tests
         run: npm test
       - name: Build and test Lite
@@ -58,7 +54,7 @@ jobs:
         run: |
           node desktop.mjs --lite
           if [[ "$RUNNER_OS" == "Linux" ]]; then
-            dbus-run-session -- xvfb-run -a --server-args="-screen 0 1600x1000x24" node desktop/verify.mjs --lite
+            node desktop/verify.mjs --lite --linux-cli
           else
             node desktop/verify.mjs --lite
           fi
@@ -79,7 +75,7 @@ jobs:
           node desktop.mjs
           node --test tests/desktop-build.test.js
           if [[ "$RUNNER_OS" == "Linux" ]]; then
-            dbus-run-session -- xvfb-run -a --server-args="-screen 0 1600x1000x24" node desktop/verify.mjs
+            node desktop/verify.mjs --linux-cli
           else
             node desktop/verify.mjs
           fi
@@ -94,3 +90,41 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
+
+  linux-desktop:
+    if: inputs.target == 'all' || inputs.target == 'Linux-x64'
+    needs: package
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Prepare sandboxed desktop and virtual audio
+        run: |
+          npm ci --no-audit --no-fund
+          mkdir -p build-cache
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth dbus-x11 pulseaudio pulseaudio-utils libasound2 libgtk-3-0 libnss3 libgbm1 libgomp1 libssl3
+          pulseaudio --check || pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=cure8_output rate=44100 channels=2
+          pactl set-default-sink cure8_output
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: cure8daw-Linux-x64-Lite
+          path: dist/desktop/Linux-x64/Lite
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: cure8daw-Linux-x64-Full
+          path: dist/desktop/Linux-x64/Full
+      - name: Verify both original AppImages with the browser sandbox enabled
+        run: |
+          for edition in Lite Full; do
+            (cd "dist/desktop/Linux-x64/$edition" && sha256sum --check --strict SHA256SUMS && chmod +x ./*.AppImage)
+          done
+          dbus-run-session -- xvfb-run -a --server-args="-screen 0 1600x1000x24" node desktop/verify.mjs --lite --linux-desktop
+          dbus-run-session -- xvfb-run -a --server-args="-screen 0 1600x1000x24" node desktop/verify.mjs --linux-desktop
