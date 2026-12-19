@@ -45,7 +45,8 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y xvfb xauth dbus-x11 pulseaudio pulseaudio-utils libasound2 libgtk-3-0 libnss3 libgbm1 libgomp1 libssl3
+          sudo apt-get install -y xvfb xauth dbus-x11 pulseaudio pulseaudio-utils libasound2 libpipewire-0.3-0 libgtk-3-0 libnss3 libgbm1 libgomp1 libssl3
+          node --input-type=module -e "await import('node-web-audio-api')"
           pulseaudio --check || pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=cure8_output rate=44100 channels=2
           pactl set-default-sink cure8_output
