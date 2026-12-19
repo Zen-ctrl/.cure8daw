@@ -52,10 +52,11 @@ verified assets in `build-cache/`. If a cached download fails validation,
 replace only the affected cache entry before trying again.
 
 - Linux targets a glibc distribution with OpenSSL 3, libgomp, GTK 3 and
-  Chromium's normal desktop dependencies. The workflow uses Ubuntu 22.04.
+  Chromium's normal desktop dependencies. The workflow uses Ubuntu 24.04.
   Offline CLI rendering loads the ALSA and PipeWire shared libraries, even
-  without an audio device. On Ubuntu 22.04 these are `libasound2` and
-  `libpipewire-0.3-0`. The CLI does not need a running PipeWire service.
+  without an audio device. On Ubuntu 24.04 these are `libasound2t64` and
+  `libpipewire-0.3-0t64`. Ubuntu 22.04's stock PipeWire 0.3.48 lacks
+  `pw_stream_get_time_n`, which the offline renderer requires.
   The AppImage requires a functioning browser sandbox. Its stock launcher
   can add a flag that disables sandboxing when user namespaces are unavailable.
   In that case CURE8 stops before opening a project or browser. Check that

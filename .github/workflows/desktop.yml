@@ -27,7 +27,7 @@ jobs:
               inputs.target == 'macOS-arm64' && '["macOS-arm64"]' ||
               inputs.target == 'macOS-x64' && '["macOS-x64"]' ||
               '["Linux-x64","macOS-arm64","macOS-x64"]') }}
-    runs-on: ${{ matrix.target == 'Linux-x64' && 'ubuntu-22.04' || matrix.target == 'macOS-arm64' && 'macos-26' || 'macos-26-intel' }}
+    runs-on: ${{ matrix.target == 'Linux-x64' && 'ubuntu-24.04' || matrix.target == 'macOS-arm64' && 'macos-26' || 'macos-26-intel' }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,7 +45,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y xvfb xauth dbus-x11 pulseaudio pulseaudio-utils libasound2 libpipewire-0.3-0 libgtk-3-0 libnss3 libgbm1 libgomp1 libssl3
+          sudo apt-get install -y xvfb xauth dbus-x11 pulseaudio pulseaudio-utils libasound2t64 libpipewire-0.3-0t64 libgtk-3-0t64 libnss3 libgbm1 libgomp1 libssl3t64
           node --input-type=module -e "await import('node-web-audio-api')"
           pulseaudio --check || pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=cure8_output rate=44100 channels=2
