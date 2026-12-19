@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "glass-steps",
+  "name": "Glass Steps",
+  "author": "CURE8",
+  "description": "Write a syncopated lead in the project key on a new track. Adjust the release to let each note linger over the next.",
+  "version": "1.0.0",
+  "category": "Writing",
+  "controls": [
+    { "id": "length", "label": "Length (bars)", "min": 1, "max": 16, "step": 1, "default": 4 },
+    { "id": "tail", "label": "Release (ms)", "min": 50, "max": 900, "step": 25, "default": 325 }
+  ],
+  "commands": [
+    { "action": "melody", "bars": "$length", "degrees": [0, 2, 4, 7, 6, 4, 2, 1], "rhythm": "syncopated" },
+    { "action": "setTrack", "volume": -10, "fx": { "attack": 8, "release": "$tail", "reverb": 0.16 } }
+  ]
+}

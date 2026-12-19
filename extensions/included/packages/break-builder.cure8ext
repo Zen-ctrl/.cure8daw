@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "break-builder",
+  "name": "Break Builder",
+  "author": "CURE8",
+  "description": "Start a rhythm section at the current bar. Add separate drum and bass tracks with matching lengths and set the bass level.",
+  "version": "1.0.0",
+  "category": "Arrangement",
+  "controls": [
+    { "id": "length", "label": "Length (bars)", "min": 2, "max": 16, "step": 2, "default": 8 },
+    { "id": "bass", "label": "Bass level (dB)", "min": -24, "max": -3, "step": 1, "default": -9 }
+  ],
+  "commands": [
+    { "action": "drums", "bars": "$length" },
+    { "action": "setVolume", "value": -8 },
+    { "action": "bass", "bars": "$length" },
+    { "action": "setVolume", "value": "$bass" }
+  ]
+}

@@ -29,6 +29,9 @@ const glyph = {
   Notation: 'BookOpen',
 }
 const entries = [
+  ['View', 'Extensions', 'extensions', 'extension browser community library tools GitHub install macros'],
+  ['Command', 'Create an extension', 'extensions:create', 'new tool build AI local Qwen macro'],
+  ['Command', 'Import an extension', 'extensions:installed', 'install .cure8ext file package'],
   ['View', 'Piano roll', 'tabClip', 'note editor MIDI velocity length quantize clip sample waveform trim'],
   [
     'View',
@@ -212,7 +215,7 @@ for (const key of Object.keys(fxRanges))
     keywords: 'effect fx ' + groups[key],
   })
 
-export function openFind({ workspace, plugins, chat, choose, fail, playing }) {
+export function openFind({ workspace, plugins, chat, choose, fail, playing, extensions = [] }) {
   const dlg = $('#dialog')
   if (dlg.open) {
     $('#findQuery')?.select()
@@ -222,6 +225,7 @@ export function openFind({ workspace, plugins, chat, choose, fail, playing }) {
   const active = workspace.active
   const extras = [
     ...catalog,
+    ...extensions,
     ...plugins.map((p, i) => ({
       kind: 'Plug-in',
       title: p.name,

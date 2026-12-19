@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "pocket-reset",
+  "name": "Pocket Reset",
+  "author": "CURE8",
+  "description": "Snap a MIDI take to sixteenth notes, then vary each note’s timing and velocity slightly. Try it on a drum clip.",
+  "version": "1.0.0",
+  "category": "MIDI",
+  "controls": [],
+  "commands": [
+    { "action": "quantize" },
+    { "action": "humanize" }
+  ]
+}

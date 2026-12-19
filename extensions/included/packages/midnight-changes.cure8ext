@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "midnight-changes",
+  "name": "Midnight Changes",
+  "author": "CURE8",
+  "description": "Add a new piano track with seventh chords on scale degrees 2, 5, 1 and 4. Set how many beats each chord rings out.",
+  "version": "1.0.0",
+  "category": "Writing",
+  "controls": [
+    { "id": "hold", "label": "Beats per chord", "min": 1, "max": 8, "step": 1, "default": 4 }
+  ],
+  "commands": [
+    { "action": "progression", "degrees": [2, 5, 1, 4], "beats": "$hold", "seventh": true },
+    { "action": "reverb", "value": 18 }
+  ]
+}

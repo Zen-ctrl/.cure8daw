@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "answer-back",
+  "name": "Answer Back",
+  "author": "CURE8",
+  "description": "Follow a MIDI phrase with a copy that plays the notes in reverse order. Shift the reply up or down in semitones.",
+  "version": "1.0.0",
+  "category": "MIDI",
+  "controls": [
+    { "id": "shift", "label": "Reply pitch (semitones)", "min": -12, "max": 12, "step": 1, "default": 12 }
+  ],
+  "commands": [
+    { "action": "duplicate" },
+    { "action": "reverse" },
+    { "action": "transpose", "value": "$shift" }
+  ]
+}

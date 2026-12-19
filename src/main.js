@@ -10,6 +10,7 @@ import { registerSeparation } from './stem-client.js'
 import { registerAgents } from './agents/main.js'
 import { Documents } from './documents.js'
 import { createThemeStore } from './theme-store.js'
+import { createExtensionStore } from './extensions/store.js'
 import { atomic, pack, unpack, readLimited } from './files.js'
 import { askAI, stopAI, bundled, validateConnection } from './assistant.js'
 import { createBridge } from './bridge.js'
@@ -286,6 +287,7 @@ function handle(name, fn) {
   })
 }
 handle('themes', createThemeStore({ data, show, saveAs }))
+handle('extensions', createExtensionStore({ data, show, saveAs }))
 registerSeparation({
   handle,
   show,
@@ -676,6 +678,7 @@ handle('report', async (result) => {
     return zip ? await previewComposer(zip) : null
   }
   if (result.takeOnly) return !app.isPackaged && process.argv.includes('--take-test')
+  if (result.extensionsOnly) return !app.isPackaged && process.argv.includes('--extensions-test')
   if (result.cueOnly) return !app.isPackaged && process.argv.includes('--cue-test')
   if (result.aidOnly) return !app.isPackaged && process.argv.includes('--aid-test')
   if (result.visualOnly) return !app.isPackaged && process.argv.includes('--visual-test')
@@ -839,6 +842,7 @@ handle('report', async (result) => {
     if (
       webCapture ||
       result.capture.startsWith('theme') ||
+      result.capture.startsWith('extension') ||
       result.capture.startsWith('clip') ||
       result.capture.startsWith('layout') ||
       result.capture.startsWith('proteus') ||

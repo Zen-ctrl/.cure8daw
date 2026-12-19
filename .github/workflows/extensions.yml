@@ -1,0 +1,83 @@
+name: Check music extensions
+
+# Always report a status for PRs. The trusted validator skips unrelated changes.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out trusted validator
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+          persist-credentials: false
+      - name: Check out proposed merge or main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Inspect proposed package data with base code only
+        id: review
+        if: github.event_name == 'pull_request'
+        env:
+          REVIEW_BASE: ${{ github.event.pull_request.base.sha }}
+          REVIEW_SHA: ${{ github.sha }}
+        run: node trusted/scripts/review-extensions.mjs --pr
+
+      - name: Verify published package data
+        id: main
+        if: github.event_name == 'push'
+        working-directory: candidate
+        env:
+          REVIEW_SHA: ${{ github.sha }}
+        run: node scripts/review-extensions.mjs
+
+      - name: Update ClamAV signatures and scan every validated file
+        shell: bash
+        env:
+          SCAN: ${{ steps.review.outputs.scan || steps.main.outputs.scan }}
+          EXPECTED: ${{ steps.review.outputs.count || steps.main.outputs.count }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == pull_request && "$SCAN" == false && -z "$EXPECTED" ]]; then
+            echo 'No catalog changes in this pull request.'
+            exit 0
+          fi
+          if [[ "$SCAN" != true || ! "$EXPECTED" =~ ^[1-9][0-9]{0,2}$ ]] || (( EXPECTED > 257 )); then
+            echo 'Missing or invalid extension review decision.' >&2
+            exit 1
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clamav clamav-freshclam
+          sudo systemctl stop clamav-freshclam.service
+          sudo freshclam
+          LC_ALL=C clamscan --stdout --recursive candidate/extensions/catalog.json candidate/extensions/packages \
+            | tee "$RUNNER_TEMP/extensions-scan.log"
+          grep -Fx "Scanned files: $EXPECTED" "$RUNNER_TEMP/extensions-scan.log"
+          grep -Fx "Infected files: 0" "$RUNNER_TEMP/extensions-scan.log"
+
+      - name: Run extension suite on trusted main
+        if: github.event_name == 'push'
+        working-directory: candidate
+        run: |
+          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+          node extensions/catalog.mjs --check
+          node --test tests/extensions-*.test.js

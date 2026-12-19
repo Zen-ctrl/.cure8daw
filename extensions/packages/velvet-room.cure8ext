@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "velvet-room",
+  "name": "Velvet Room",
+  "author": "CURE8",
+  "description": "Soften the highs on the selected track and set its reverb. Lower the cutoff to tuck a bright part behind the lead.",
+  "version": "1.0.0",
+  "category": "Mixing",
+  "controls": [
+    { "id": "cutoff", "label": "Low-pass cutoff (Hz)", "min": 1000, "max": 18000, "step": 250, "default": 6500 },
+    { "id": "room", "label": "Reverb (%)", "min": 0, "max": 60, "step": 1, "default": 24 }
+  ],
+  "commands": [
+    { "action": "setTrack", "fx": { "cutoff": "$cutoff" } },
+    { "action": "reverb", "value": "$room" }
+  ]
+}

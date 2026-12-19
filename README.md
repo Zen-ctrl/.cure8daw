@@ -6,6 +6,10 @@ Record audio and MIDI, arrange tracks, edit notes, read scores and mix offline. 
 
 ![CURE8 arrangement and piano roll](docs/arrangement.png)
 
+## Community extensions
+
+The [extension library and developer guide](extensions/README.md) include eight tools for writing, arranging and mixing. In a source build, open **Extensions** or press **Ctrl+K**. Create reusable music commands with a connected model or offline phrases. Preview each change before applying it, then undo the entire edit in one step. [Try the extension-enabled build](extensions/README.md#try-the-source-build).
+
 ## Install and play
 
 Choose one edition for Windows x64, Linux x64 or macOS (Apple silicon or Intel).

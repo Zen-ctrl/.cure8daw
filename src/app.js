@@ -86,6 +86,8 @@ import { installAgents, reviewAgent } from './agents/panel.js'
 import { createWorkspace } from './projects.js'
 import { loadAppearance, openThemes } from './theme-panel.js'
 import { openFind } from './find.js'
+import { createExtensions } from './extensions/panel.js'
+import { previewExtension } from './extensions/runtime.js'
 import { installTheoryDrag } from './theory-drag.js'
 import { transcribe } from './transcribe.js'
 import { freezeTrack, thawTrack } from './freeze.js'
@@ -824,13 +826,46 @@ async function ask() {
     bottom()
   }
 }
+const extensions = createExtensions({
+  api, modal, dialog: dlg, icon, esc, toast,
+  model: () => config.mode === 'off' ? null : modelLabel(),
+  ask: (payload) => {
+    if (busy || proposal || acting) throw Error('Finish the current assistant request first.')
+    return api.ai(payload)
+  },
+  preview(pkg, values) {
+    if (proposal || busy || s.record || fileBusy || dragging || paramStart || acting)
+      throw Error('Finish the current edit or recording first.')
+    const target = captureTarget()
+    const tab = workspace.active
+    const staged = previewExtension(s, pkg, values, target.beat, copyScoreParts)
+    return {
+      labels: staged.labels,
+      apply() {
+        if (workspace.active !== tab || !currentTarget(target)) throw Error('The project changed. Preview again.')
+        if (proposal || busy || s.record || fileBusy || dragging || paramStart || acting)
+          throw Error('Finish the current edit or recording first.')
+        edit('Extension · ' + pkg.name, () => {
+          s.p = staged.p
+          s.arm = staged.arm
+          fitSequence(s)
+          if (staged.selected) {
+            select(staged.t, staged.c)
+            s.n = staged.n
+          }
+        }, false)
+        if (staged.selected) $('#arrange').revealTrack?.(s.t, s.c)
+      },
+    }
+  },
+})
 function searchStudio() {
   if (dlg.open) {
     $('#findQuery')?.select()
     return
   }
   if (!workspaceReady()) return toast('Finish recording or the current edit before searching.')
-  openFind({ workspace, plugins: pluglist, chat, playing: audio.playing, choose: goToResult, fail })
+  openFind({ workspace, plugins: pluglist, chat, playing: audio.playing, choose: goToResult, fail, extensions: extensions.search() })
 }
 function spotlight(el) {
   if (!el) return
@@ -1855,6 +1890,7 @@ async function act(action, el) {
   )
     return locked(() => fileAction(a))
   if (a === 'find') return searchStudio()
+  if (a === 'extensions') return extensions.open(arg, extra)
   if (a === 'snapToggle') {
     if (s.snapMode === 'off') s.snapMode = s.lastSnap || 'grid'
     else {
@@ -1901,6 +1937,7 @@ async function act(action, el) {
       ['recover', 'History', '', 'Open recovery'],
       ['demo', 'Music2', '', 'Open demo'],
       ['themes', 'Palette', '', 'Theme studio   Ctrl+Shift+T'],
+      ['extensions', 'LayoutGrid', '', 'Extensions'],
       ['settings', 'Settings2', '', 'Settings'],
       ['help', 'CircleHelp', '', 'Keyboard shortcuts'],
     ])
@@ -3318,6 +3355,12 @@ async function smoke() {
       await layouts()
       return await api.report({ finished: true })
     }
+    if (await api.report({ extensionsOnly: true })) {
+      const { checkExtensions } = await import('./extensions/check.js')
+      await act('demo')
+      await checkExtensions({ s, act, api, assert, capture, wait, select, extensions })
+      return await api.report({ finished: true })
+    }
     if (await api.report({ takeOnly: true })) {
       await micTakes()
       return await api.report({ finished: true })
@@ -4070,6 +4113,7 @@ async function boot() {
   })
   $('#findButton').innerHTML = icon('Search') + '<span>Find anything</span><kbd>Ctrl K</kbd>'
   $('#findButton').onclick = searchStudio
+  await extensions.init()
   installTheoryDrag({
     getState: () => s,
     workspace,

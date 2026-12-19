@@ -1,0 +1,5 @@
+# Review the publication channel, validation logic and all workflow changes.
+/extensions/ @Zen-ctrl
+/src/extensions/ @Zen-ctrl
+/scripts/review-extensions.mjs @Zen-ctrl
+/.github/ @Zen-ctrl

@@ -11,6 +11,8 @@
     "!src/**/test*",
     "assets/**/*",
     "themes/*.cure8theme",
+    "extensions/included/catalog.json",
+    "extensions/included/packages/*.cure8ext",
     "LICENSE",
     "THIRD_PARTY.md",
     "!src/plugins/native/**/*",

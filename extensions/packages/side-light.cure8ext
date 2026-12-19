@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "side-light",
+  "name": "Side Light",
+  "author": "CURE8",
+  "description": "Pan a supporting part away from the center and trim its current level. Try opposite pan settings on two harmony tracks.",
+  "version": "1.0.0",
+  "category": "Mixing",
+  "controls": [
+    { "id": "pan", "label": "Pan (left to right)", "min": -1, "max": 1, "step": 0.05, "default": 0.35 },
+    { "id": "trim", "label": "Level change (dB)", "min": -12, "max": 0, "step": 0.5, "default": -3 }
+  ],
+  "commands": [
+    { "action": "setTrack", "pan": "$pan" },
+    { "action": "volume", "value": "$trim" }
+  ]
+}

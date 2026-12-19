@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "extensions": [
+    {
+      "id": "answer-back",
+      "name": "Answer Back",
+      "version": "1.0.0",
+      "author": "CURE8",
+      "description": "Follow a MIDI phrase with a copy that plays the notes in reverse order. Shift the reply up or down in semitones.",
+      "category": "MIDI",
+      "sha256": "3873a5b38fa4a98ca4317eec77a0d889d498b1ff2c67e11877137896c5e5e077"
+    },
+    {
+      "id": "break-builder",
+      "name": "Break Builder",
+      "version": "1.0.0",
+      "author": "CURE8",
+      "description": "Start a rhythm section at the current bar. Add separate drum and bass tracks with matching lengths and set the bass level.",
+      "category": "Arrangement",
+      "sha256": "b515c37acbf043f4e388c109e4ade5ef2539dd6a1c8623ef6fcf469f9fa68bea"
+    },
+    {
+      "id": "echo-lane",
+      "name": "Echo Lane",
+      "version": "1.0.0",
+      "author": "CURE8",
+      "description": "Repeat an audio or MIDI clip on the same track after a gap of your choice. Set the gap to zero for a seamless repeat.",
+      "category": "Arrangement",
+      "sha256": "0327308aa0c8f5d8482c41227b95a30a549e42268a2935601bb550c9247f759f"
+    },
+    {
+      "id": "glass-steps",
+      "name": "Glass Steps",
+      "version": "1.0.0",
+      "author": "CURE8",
+      "description": "Write a syncopated lead in the project key on a new track. Adjust the release to let each note linger over the next.",
+      "category": "Writing",
+      "sha256": "9db9f89a7eabb735111ca6561cc08d1fc09a81120558ef30ec9919f83b9a6bcd"
+    },
+    {
+      "id": "midnight-changes",
+      "name": "Midnight Changes",
+      "version": "1.0.0",
+      "author": "CURE8",
+      "description": "Add a new piano track with seventh chords on scale degrees 2, 5, 1 and 4. Set how many beats each chord rings out.",
+      "category": "Writing",
+      "sha256": "97923f644d0b3e5caea2c971872c7dbf2f4c9f389f215d49bfb297db9882e080"
+    },
+    {
+      "id": "pocket-reset",
+      "name": "Pocket Reset",
+      "version": "1.0.0",
+      "author": "CURE8",
+      "description": "Snap a MIDI take to sixteenth notes, then vary each note’s timing and velocity slightly. Try it on a drum clip.",
+      "category": "MIDI",
+      "sha256": "39c9e217918a44208c0d8cce3603591cc23ed79e602bc67febb813df9e697fc7"
+    },
+    {
+      "id": "side-light",
+      "name": "Side Light",
+      "version": "1.0.0",
+      "author": "CURE8",
+      "description": "Pan a supporting part away from the center and trim its current level. Try opposite pan settings on two harmony tracks.",
+      "category": "Mixing",
+      "sha256": "8138c6e091882fbfd3728deddd3d9f55bb57fded7e2aab004dfd2fab8480e390"
+    },
+    {
+      "id": "velvet-room",
+      "name": "Velvet Room",
+      "version": "1.0.0",
+      "author": "CURE8",
+      "description": "Soften the highs on the selected track and set its reverb. Lower the cutoff to tuck a bright part behind the lead.",
+      "category": "Mixing",
+      "sha256": "f62c83782ae13a10eb49bbc4637d28ad2ca0f54ca398278164084c9c4f1e248b"
+    }
+  ]
+}

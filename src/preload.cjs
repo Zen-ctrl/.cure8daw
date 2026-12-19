@@ -28,6 +28,7 @@ for (const name of [
   'ai',
   'config',
   'themes',
+  'extensions',
   'bridge',
   'agentReply',
   'model',

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "echo-lane",
+  "name": "Echo Lane",
+  "author": "CURE8",
+  "description": "Repeat an audio or MIDI clip on the same track after a gap of your choice. Set the gap to zero for a seamless repeat.",
+  "version": "1.0.0",
+  "category": "Arrangement",
+  "controls": [
+    { "id": "gap", "label": "Gap after clip (bars)", "min": 0, "max": 16, "step": 1, "default": 2 }
+  ],
+  "commands": [
+    { "action": "duplicate" },
+    { "action": "move", "value": "$gap" }
+  ]
+}
