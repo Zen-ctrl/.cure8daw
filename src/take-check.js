@@ -285,10 +285,10 @@ export async function checkTakes({
       set?.first?.t.mute && set.first.c.start === set.raw.c.start && set.raw.c.audioId,
       'External MIDI alignment',
     )
-    assert(
-      set.first.c.notes.map((n) => n.pitch).join(',') === '60,67',
-      'External note source was replaced by mic pitch',
-    )
+    // Same-frame messages can receive identical or slightly reordered timestamps.
+    // Check the captured chord independently of the order of simultaneous notes.
+    const chord = set.first.c.notes.map((n) => n.pitch).sort((a, b) => a - b)
+    assert(chord.join(',') === '60,67', 'Expected external MIDI chord 60,67, got ' + chord.join(','))
     assert(
       set.first.c.notes.every(
         (n) => n.start > 0 && n.duration > 0 && n.start + n.duration <= set.raw.c.duration + 1e-6,

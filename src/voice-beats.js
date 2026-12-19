@@ -128,29 +128,44 @@ export function detectBeats(percussion, rate, { bpm, grid = 0, duration, sensiti
     const initial = sum(power, i, 15)
     const tail = sum(power, i + 21, 15)
     const level = Math.max(attack, sum(power, i + 3, 3) / 3, sum(power, i + 6, 3) / 3)
-    // A hit must decay. Reject stationary room noise, gently swelling
-    // vowels and tiny isolated clicks left over at the edge of the mask.
-    if (tail > initial * 0.78 || initial < 3.2 * level || power[i] < initial * 0.006) continue
+    // Reject tiny clicks. Mouth pops and aspirated consonants can keep gaining
+    // energy through 90 ms. Look for a later decay before rejecting these hits.
+    if (initial < 3.2 * level || power[i] < initial * 0.006) continue
+    if (tail > initial * 0.78) {
+      if (tail > 5 * initial || sum(power, i + 49, 15) > 0.78 * Math.max(initial, tail)) continue
+    }
     const after = sum(power, i + 2, 20)
     const bassRatio = sum(low, i + 2, 20) / (after + 1e-20)
     const bodyRatio = sum(mid, i, 15) / initial
+    // Vocalized kicks can start with a sharp noisy click. Compare the following
+    // 25–75 ms of bass and midrange energy against the full signal.
+    const ring = sum(power, i + 10, 20)
+    const ringingBass = sum(low, i + 10, 20) / (ring + 1e-20)
+    const ringingBody = sum(mid, i + 10, 20) / (ring + 1e-20)
     const kick = bassRatio > 0.53 && after > 0.24 * initial
     const background = (sum(sung, i - 20, 56) / 56) * 15
     if (initial < (background * (bodyRatio > 0.6 ? 0.11 : 0.009)) / sensitivity) continue
-    if (!kick && bodyRatio > 0.96) continue
+    const pop = ringingBass > 0.1 && ringingBody > 0.86 && bodyRatio > 0.45
+    const plosive = pop && bodyRatio < 0.986
+    if (!kick && !plosive && bodyRatio > 0.96) continue
     if (bodyRatio > white * 1.4) {
       const index = sum(first, i, 15) >= initial / 2 ? 0 : 1
       const repeat = periodicity(percussion[index], (i + 1) * step, rate)
-      if (repeat > 0.76 && (!kick || tail > initial * 0.48)) continue
+      if (repeat > (plosive ? 0.975 : 0.76) && (!kick || tail > initial * 0.48)) continue
     }
-    const pitch = kick ? 36 : bodyRatio < white * 0.64 ? 42 : 38
+    // A masked snare can lose the low resonance of its body. Require a much
+    // cleaner hiss for mixed recordings before treating it as a hi-hat.
+    const hat =
+      bodyRatio < white * 0.64 ||
+      (bodyRatio < 0.32 && ringingBody < 0.3 && (!tonal || bassRatio < 0.0025))
+    const pitch = kick || pop ? 36 : hat ? 42 : 38
     const time = (i * step * bpm) / (rate * 60)
     attacks?.push({ start: time })
     const start = grid ? quant(time, grid) : time
     if (duration - start < 0.005) break
     hits.push({ pitch, start, level })
     loudest = Math.max(loudest, level)
-    i += 18 // Hold off for 45 ms so the noise and body of a /pf/ stay together.
+    i += 31 // Hold off for about 80 ms so the noise and body of a /pf/ stay together.
   }
   const notes = [],
     prior = new Map()

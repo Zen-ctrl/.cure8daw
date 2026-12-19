@@ -81,6 +81,21 @@ test('Sustained voice, brief pitched bleed, silence and isolated impulses are no
     assert.deepEqual(detect(), [])
   }
 })
+test('Beatbox only recovers lip pops above the bass range and longer open hats', () => {
+  for (const rate of [16000, 44100, 48000, 96000]) {
+    const { add, rand, detect } = recording(rate, 1)
+    add(0.1, 1 / 6, (t) => {
+      const pop = 0.22 * Math.sin(2 * Math.PI * (300 - 400 * t) * t)
+      const overtone = 0.09 * Math.sin(2 * Math.PI * 480 * t)
+      return (pop + overtone) * Math.exp(-12 * t) + 0.34 * rand() * Math.exp(-110 * t)
+    })
+    add(0.55, 1 / 6, (t) => 0.19 * rand() * Math.max(0, Math.min(1, t * 200, (0.135 - t) * 60)))
+    const notes = detect()
+    assert.deepEqual(notes.map((n) => n.pitch), [36, 42])
+    assert.ok(Math.abs(notes[0].start - 0.2) < 0.015)
+    assert.ok(Math.abs(notes[1].start - 1.1) < 0.015)
+  }
+})
 test('Quantized repeats, attack strength and clip edge', () => {
   const { hat, pop, detect } = recording(48000)
   pop(0.25)
