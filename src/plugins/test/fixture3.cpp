@@ -5,6 +5,21 @@
 #include "pluginterfaces/vst/ivstparameterchanges.h"
 #include "pluginterfaces/vst/ivstprocesscontext.h"
 #include <cstring>
+#ifdef __APPLE__
+#include <CoreFoundation/CoreFoundation.h>
+static bool entered=false;
+extern "C" SMTG_EXPORT_SYMBOL bool bundleEntry(CFBundleRef bundle) {
+    if(entered || !bundle) return false;
+    entered=true;
+    return true;
+}
+extern "C" SMTG_EXPORT_SYMBOL bool bundleExit() {
+    if(!entered) return false;
+    entered=false;
+    return true;
+}
+Steinberg::IPlugView* fixtureEditor(Steinberg::Vst::IComponentHandler*,double);
+#endif
 using namespace Steinberg;
 using namespace Steinberg::Vst;
 #define REFCOUNT \
@@ -53,9 +68,19 @@ struct Processor: IComponent, IAudioProcessor, IEditController {
     ParamValue PLUGIN_API normalizedParamToPlain(ParamID,ParamValue v) override {return v;}
     ParamValue PLUGIN_API plainParamToNormalized(ParamID,ParamValue v) override {return v;}
     ParamValue PLUGIN_API getParamNormalized(ParamID) override {return gain;}
-    tresult PLUGIN_API setParamNormalized(ParamID,ParamValue) override {return kResultOk;}
-    tresult PLUGIN_API setComponentHandler(IComponentHandler*) override {return kResultOk;}
-    IPlugView* PLUGIN_API createView(FIDString) override {return nullptr;}
+    IComponentHandler* handler=nullptr;
+    double level=.5;
+    tresult PLUGIN_API setParamNormalized(ParamID id,ParamValue v) override {
+        if(id==42) level=v;
+        return kResultOk;
+    }
+    tresult PLUGIN_API setComponentHandler(IComponentHandler* h) override {handler=h; return kResultOk;}
+    IPlugView* PLUGIN_API createView(FIDString name) override {
+#if defined(__APPLE__) && SYNTH
+        if(!strcmp(name,ViewType::kEditor)) return fixtureEditor(handler,level);
+#endif
+        return nullptr;
+    }
     tresult PLUGIN_API setBusArrangements(SpeakerArrangement*,int32,SpeakerArrangement*,int32) override {return kResultOk;}
     tresult PLUGIN_API getBusArrangement(BusDirection,int32,SpeakerArrangement&) override {return kNotImplemented;}
     tresult PLUGIN_API canProcessSampleSize(int32 s) override {return s==kSample32?kResultOk:kResultFalse;}
@@ -102,4 +127,9 @@ struct Factory: IPluginFactory {
         return processor.queryInterface(iid,obj);
     }
 } factory;
-extern "C" __declspec(dllexport) IPluginFactory* PLUGIN_API GetPluginFactory() {return &factory;}
+extern "C" SMTG_EXPORT_SYMBOL IPluginFactory* PLUGIN_API GetPluginFactory() {
+#ifdef __APPLE__
+    if(!entered) return nullptr;
+#endif
+    return &factory;
+}

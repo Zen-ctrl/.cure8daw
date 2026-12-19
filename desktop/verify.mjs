@@ -46,7 +46,18 @@ if (mac) {
 }
 await access(join(resources, 'app.asar'))
 if (!desktopOnly) await verifyCli(join(resources, 'cure8'), lite ? 'lite' : 'full')
-assert.equal(existsSync(join(resources, 'plugins')), false)
+if (mac) {
+  const plugins = join(resources, 'plugins')
+  const host = join(plugins, 'cure8host')
+  for (const file of ['cure8host', 'NOTICE.txt', 'cure8host-source.zip']) await access(join(plugins, file))
+  assert((await stat(host)).mode & 0o111, 'VST3 helper is not executable')
+  execFileSync('/usr/bin/codesign', ['--verify', '--strict', host], { stdio: 'inherit' })
+  execFileSync('/bin/bash', ['src/plugins/test/build-mac.sh'], {
+    env: { ...process.env, CURE8_TEST_HOST: host },
+    stdio: 'inherit',
+    timeout: 180000,
+  })
+} else assert.equal(existsSync(join(resources, 'plugins')), false)
 const runtime = join(resources, 'runtime')
 assert.equal(existsSync(runtime), !lite)
 if (!lite) {

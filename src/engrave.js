@@ -12,6 +12,8 @@ import {
   Beam,
   Fraction,
   Accidental,
+  Articulation,
+  Modifier,
   Barline,
 } from '../node_modules/vexflow/build/esm/entry/vexflow-bravura.js'
 import { assignTab } from './fretboard.js'
@@ -23,7 +25,7 @@ import { analyzeClip } from './harmony.js'
 export const fonts = document.fonts.ready
 const ink = '#191b18',
   green = '#24573c'
-function staveVoice(bar, clef, key, selected) {
+function staveVoice(bar, clef, key) {
   const ticks = bar.events.map((e) => {
     const keys = e.rest
       ? [clef === 'bass' ? 'd/3' : clef === 'alto' ? 'c/4' : 'b/4']
@@ -36,7 +38,10 @@ function staveVoice(bar, clef, key, selected) {
       autoStem: true,
     })
     if (e.dots) Dot.buildAndAttach([sn], { all: true })
-    if (e.notes.some((n) => n.index === selected)) sn.setStyle({ fillStyle: green, strokeStyle: green })
+    if (e.short) {
+      const side = sn.getStemDirection() === 1 ? Modifier.Position.BELOW : Modifier.Position.ABOVE
+      sn.addModifier(new Articulation('a.').setPosition(side), 0)
+    }
     return sn
   })
   const voice = new Voice({ numBeats: 4, beatValue: 4 }).addTickables(ticks)
@@ -128,7 +133,7 @@ export function drawSheet(target, s, source, part, startBar, count, cssWidth, cs
   const nearby = pageNotes(source, startBar, count, grid)
   if (nearby.length > 2048)
     throw Error('Over 2,048 notes in this view. Choose a shorter page or a single clip.')
-  const barOpts = { grid, startBar, barCount: count, endBeat: source.duration }
+  const barOpts = { grid, startBar, barCount: count, endBeat: source.duration, group: options.groupRests }
   const upper = rhythmMeasures(piano ? nearby.filter((n) => n.pitch >= 60) : nearby, barOpts)
   const lower = piano
     ? rhythmMeasures(
@@ -163,8 +168,8 @@ export function drawSheet(target, s, source, part, startBar, count, cssWidth, cs
       warnings.push('Overlapping notes are preserved. A single saxophonist may need separate parts.')
   }
   const measures = upper.map((m, i) => {
-    const hi = staveVoice(m, clef, key, s.score.scope === 'clip' ? s.n : -1),
-      lo = piano ? staveVoice(lower[i], 'bass', key, s.score.scope === 'clip' ? s.n : -1) : null
+    const hi = staveVoice(m, clef, key),
+      lo = piano ? staveVoice(lower[i], 'bass', key) : null
     const voices = lo ? [hi.voice, lo.voice] : [hi.voice]
     const fmt = new Formatter()
     for (const v of voices) fmt.joinVoices([v])
@@ -198,6 +203,8 @@ export function drawSheet(target, s, source, part, startBar, count, cssWidth, cs
   svg.style.height = height * scale + 'px'
   svg.setAttribute('aria-label', source.name + ' · bars ' + (startBar + 1) + ' to ' + (startBar + count))
   const points = [],
+    bars = [],
+    heads = [],
     hits = []
   let x = margin
   const harmonic = kit
@@ -268,12 +275,43 @@ export function drawSheet(target, s, source, part, startBar, count, cssWidth, cs
           const sn = row.ticks[j],
             pos = sn.getAbsoluteX()
           if (!ev.rest || !ticks.has(ev.start)) ticks.set(ev.start, pos)
-          if (!ev.rest) hits.push({ beat: ev.start, x: pos, y: stave.getYForLine(2), notes: ev.notes })
+          if (ev.rest) return
+          const hit = { beat: ev.start, x: pos, y: stave.getYForLine(2), notes: ev.notes }
+          hits.push(hit)
+          // VexFlow displaces adjacent seconds on alternating sides of a stem.
+          // Use each engraved head, not the chord's stem or bounding rectangle.
+          sn.noteHeads.forEach((head, k) => {
+            const node = svg.getElementById('vf-' + head.getAttribute('id'))
+            const index = ev.notes[k].index
+            if (node) {
+              node.dataset.scoreIndex = index
+              if (s.score.scope === 'clip' && index === s.n) node.classList.add('picked')
+            }
+            const headX = node?.querySelector('text')?.getAttribute('x') ?? pos
+            heads.push({ index, x: Number(headX) + head.getWidth() / 2, y: head.getY(), hit, node })
+          })
         })
       }
     if (tablature) drawTab(ctx, other, m.hi, positions)
     const local = Array.from(ticks, ([beat, x]) => ({ beat, x })).sort((a, b) => a.beat - b.beat)
     const from = (startBar + i) * 4
+    const rows = [first, piano && other].filter(Boolean).map((stave) => ({
+      clef: stave === first ? clef : 'bass',
+      baseline: stave.getYForLine(4),
+      step: stave.getSpacingBetweenLines() / 2,
+    }))
+    bars.push({
+      from,
+      rows,
+      left: first.getNoteStartX(),
+      right: x + w,
+      // Allow ledger lines when the renderer made room for extreme pitches,
+      // keeping chord labels and the derived tablature outside the input area.
+      top: 29,
+      bottom: tablature ? other.getYForLine(0) - 18 : height - 14,
+      // Keep each bar independent so clefs and signatures never consume beats.
+      anchors: [...local.map((p) => ({ beat: p.beat, x: p.x + 6 })), { beat: from + 4, x: x + w }],
+    })
     points.push(...local)
     label(ctx, String(startBar + i + 1), x + 4, 18, 9.5, '#83857b')
     let lastX = x + 15,
@@ -308,6 +346,8 @@ export function drawSheet(target, s, source, part, startBar, count, cssWidth, cs
     width,
     points,
     hits,
+    heads,
+    bars,
     warnings: [...new Set(warnings)],
     key,
     position: (beat) => atPoint(points, beat) * scale,

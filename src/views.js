@@ -1,3 +1,4 @@
+import { keyHint } from './key-hints.js'
 import { mountWave, refreshWave } from './waveform.js'
 import { beatLabel } from './timeline.js'
 import { clipWindow } from './reverse-clip.js'
@@ -48,7 +49,7 @@ export function bar(s) {
     : icon('Mic') + 'Mic · Audio + MIDI'
   $('#bar').innerHTML =
     `<button class="brand" data-do="file" title="File menu"><img src="../assets/mark.svg">cure8<span>daw</span>${icon('ChevronDown')}</button>
- ${btn('side', 'PanelLeft', 'Show or hide co-producer · Ctrl+J')}${btn('undo', 'Undo2', 'Undo · Ctrl+Z', '', 'smallhide')}${btn('redo', 'Redo2', 'Redo · Ctrl+Y', '', 'wide')}
+ ${btn('side', 'PanelLeft', keyHint('Show or hide co-producer · Ctrl+J'))}${btn('undo', 'Undo2', keyHint('Undo · Ctrl+Z'), '', 'smallhide')}${btn('redo', 'Redo2', keyHint('Redo · Ctrl+Y'), '', 'wide')}
  <div id="transport" class="row">
  ${btn('home', 'SkipBack', 'Return to start · Home', '', 'fill')}${btn('backplay', audio.preparing ? 'Loader' : audio.backward ? 'Pause' : 'Play', audio.preparing ? 'Preparing reverse mix · Click to cancel' : audio.backward ? 'Pause backward playback · Space' : 'Play backwards from the playhead · Shift+Space, or from the end at zero', '', audio.preparing ? 'live busy' : 'fill ' + (audio.backward ? 'live' : ''))}${btn('play', audio.playing && !audio.backward ? 'Pause' : 'Play', audio.backward ? 'Switch to forward playback' : 'Play forward or pause · Space', '', 'fill ' + (audio.playing && !audio.backward ? 'live' : ''))}${btn('stop', 'Square', 'Stop and rewind', '', 'fill')}${btn('record', s.record ? 'CircleStop' : 'Circle', 'Record · R', '', 'rec ' + (s.record ? 'live' : ''))}
  ${btn('loop', 'Repeat2', 'Loop project · L', '', audio.loop ? 'live' : '')}${btn('metro', 'Activity', 'Metronome', '', audio.metro ? 'live' : '')}
@@ -57,7 +58,7 @@ export function bar(s) {
  <span class="vline smallhide"></span><span class="smallhide">4/4</span><span class="vline"></span>
  ${btn('theory', null, 'Key and scale', keys[p.root] + ' ' + p.scale.toLowerCase())}</div>
  <div class="push"></div><div class="row wide">${icon('Volume2')} <input id="master" aria-label="Master volume" type="range" min="-60" max="6" step=".5" value="${p.master}"><span id="masterVal">${sig(p.master)} dB</span></div>
- ${btn('performance', s.performance ? 'LayoutGrid' : 'Piano', 'Performance view · F11') + btn('open', 'FolderOpen', 'Open · Ctrl+O', '', 'smallhide') + btn('settings', 'Settings2', 'Audio, MIDI and local models')}<span class="vline"></span>${btn('min', 'Minus', 'Minimize', '', 'win') + btn('max', 'Square', 'Maximize or restore', '', 'win') + btn('close', 'X', 'Close', '', 'win')}`
+ ${btn('performance', s.performance ? 'LayoutGrid' : 'Piano', 'Performance view · F11') + btn('open', 'FolderOpen', keyHint('Open · Ctrl+O'), '', 'smallhide') + btn('settings', 'Settings2', 'Audio, MIDI and local models')}<span class="vline"></span>${btn('min', 'Minus', 'Minimize', '', 'win') + btn('max', 'Square', 'Maximize or restore', '', 'win') + btn('close', 'X', 'Close', '', 'win')}`
   $('#projectName').innerHTML =
     icon('AudioLines') +
     '<span class="cut">' +
@@ -182,7 +183,7 @@ export function arrange(s, peer = false) {
     width = lane + bw * count
   const virtual = p.tracks.length > 32 || p.tracks.reduce((sum, t) => sum + t.clips.length, 0) > 200
   el.innerHTML = `<div id="${peer ? 'peerSong' : 'song'}" style="width:${width}px;--bar-width:${bw}px;--snap-width:${displayStep(s.grid, s.px)}px;--snap-line:${s.snapMode === 'off' ? 'transparent' : 'var(--roll-beat)'};min-height:100%;height:${36 + rh * p.tracks.length}px">
- <div id="${peer ? 'peerRuler' : 'ruler'}"><div class="corner row">${peer ? btn('focusPeer', 'ArrowLeftRight', 'Activate project', 'Edit project') : btn('add', 'Plus', 'Add track · Ctrl+T', 'New track')}<div class="push"></div>${peer ? '' : btn('export', 'Download', 'Export audio or MIDI', 'Export')}</div><div class="grid" id="${peer ? 'peerTicks' : 'ticks'}" title="Drag to seek · Alt for free movement · Ctrl+wheel to zoom"><div class="rulerNumbers"></div>${peer ? '' : '<div id="headHandle" aria-label="Drag playhead" title="Drag playhead · Alt for free movement"></div>'}</div></div>
+ <div id="${peer ? 'peerRuler' : 'ruler'}"><div class="corner row">${peer ? btn('focusPeer', 'ArrowLeftRight', 'Activate project', 'Edit project') : btn('add', 'Plus', keyHint('Add track · Ctrl+T'), 'New track')}<div class="push"></div>${peer ? '' : btn('export', 'Download', 'Export audio or MIDI', 'Export')}</div><div class="grid" id="${peer ? 'peerTicks' : 'ticks'}" title="${keyHint('Drag to seek · Alt for free movement · Ctrl+wheel to zoom')}"><div class="rulerNumbers"></div>${peer ? '' : keyHint('<div id="headHandle" aria-label="Drag playhead" title="Drag playhead · Alt for free movement"></div>')}</div></div>
  <div id="${peer ? 'peerHead' : 'playhead'}" style="left:${lane + (peer ? (s.parkedBeat || 0) * s.px : 0)}px;top:36px"></div></div>`
   if (left) el.scrollLeft = left
   if (top) el.scrollTop = top
@@ -352,8 +353,8 @@ export function detail(s, keep = false) {
   const names = ['Clip', 'Score', 'Device', 'Stacked', 'Mix', 'Theory', 'Visuals']
   $('#tabs').innerHTML =
     `<span class="cut">${escape(t?.name)} <span class="soft"> / </span> ${escape(c?.name || 'Track')}</span>
- <div class="group">${names.map((n) => btn('tab' + n, n === 'Score' ? 'BookOpen' : n === 'Visuals' ? 'Orbit' : null, n === 'Score' ? 'Live sheet music · Ctrl+Shift+M' : n === 'Visuals' ? 'Audio-reactive animation and live fifths · F10' : n, n, s.tab === n ? 'on' : '')).join('')}</div>
- <span class="push"></span>${t?.clips?.[s.c]?.takeId && !t.frozen ? btn('takeReview', 'Mic', 'Original WAV, MIDI, cleanup and sheet music', 'Review take', 'takeLink') : ''}${t && (t.frozen || t.instrument !== 'audio') ? btn('freezeMidi', 'Disc3', t.frozen ? 'Restore editable MIDI' : 'Render instrument to audio and keep the MIDI', t.frozen ? 'Unfreeze' : 'Freeze', 'freezeControl') : ''}${btn('plugins', 'Plug2', 'VST2 / VST3', 'Plug-ins', 'smallhide')}${btn('zout', 'ZoomOut', 'Zoom out') + btn('zin', 'ZoomIn', 'Zoom in timeline · Ctrl+wheel') + btn('fold', document.body.classList.contains('fold') ? 'ChevronUp' : 'ChevronDown', 'Toggle editor · Tab')}`
+ <div class="group">${names.map((n) => btn('tab' + n, n === 'Score' ? 'BookOpen' : n === 'Visuals' ? 'Orbit' : null, n === 'Score' ? keyHint('Live sheet music · Ctrl+Shift+M') : n === 'Visuals' ? 'Audio-reactive animation and live fifths · F10' : n, n, s.tab === n ? 'on' : '')).join('')}</div>
+ <span class="push"></span>${t?.clips?.[s.c]?.takeId && !t.frozen ? btn('takeReview', 'Mic', 'Original WAV, MIDI, cleanup and sheet music', 'Review take', 'takeLink') : ''}${t && (t.frozen || t.instrument !== 'audio') ? btn('freezeMidi', 'Disc3', t.frozen ? 'Restore editable MIDI' : 'Render instrument to audio and keep the MIDI', t.frozen ? 'Unfreeze' : 'Freeze', 'freezeControl') : ''}${btn('plugins', 'Plug2', 'VST2 / VST3', 'Plug-ins', 'smallhide')}${btn('zout', 'ZoomOut', 'Zoom out') + btn('zin', 'ZoomIn', keyHint('Zoom in timeline · Ctrl+wheel')) + btn('fold', document.body.classList.contains('fold') ? 'ChevronUp' : 'ChevronDown', 'Toggle editor · Tab')}`
   visualPanel.sync(s)
   el.hidden = s.tab === 'Visuals'
   if (el.hidden) {
@@ -397,7 +398,7 @@ export function detail(s, keep = false) {
       ? ''
       : `<button class="guide-toggle ${showDock ? 'on' : ''}" data-do="toggleAids" aria-label="Theory aids" aria-pressed="${!!showDock}" title="Theory aids · Show scale degrees and inspect notes">${icon('Lightbulb')}<span>Theory aids</span></button>`
   el.innerHTML = `<div id="roll"><div class="toolrow row">${btn('pointer', 'MousePointer2', 'Select and move notes', '', !s.pencil ? 'on' : '') + btn('pencil', 'PencilLine', 'Click to add notes · Right-click to erase', '', s.pencil ? 'on' : '')}<span class="vline"></span>Grid
- <select id="grid" aria-label="Piano roll grid" title="Shared with the arrangement · Alt bypasses snapping">${resolutions(q)}</select>${
+ <select id="grid" aria-label="Piano roll grid" title="${keyHint('Shared with the arrangement · Alt bypasses snapping')}">${resolutions(q)}</select>${
    btn('quantize', null, 'Snap note starts to grid', 'Quantize all') +
    (t.instrument === 'drums'
      ? ''
@@ -406,8 +407,8 @@ export function detail(s, keep = false) {
          p.root,
        )}</select><select id="rollScale" aria-label="Project scale" title="Change the project scale">${opts(Object.fromEntries(Object.keys(scales).map((k) => [k, k])), p.scale)}</select></span>`)
  }${toggle}
- <span class="push"></span>${btn('splitclip', 'Scissors', 'Split at playhead · Ctrl+E') + btn('duplicate', 'Copy', 'Duplicate clip · Ctrl+D') + btn('del', 'Trash2', 'Delete selection')}<span class="vline"></span>${btn('rout', 'Minus', 'Zoom out notes') + btn('rin', 'Plus', 'Zoom in notes · Ctrl+wheel')}</div>
- <div id="rollTime" title="Drag in the clip to seek · Alt for free movement · Ctrl+wheel to zoom"><div id="noteTicks"><div class="rulerNumbers"></div><div hidden id="rollHandle"></div></div></div><div id="notes"></div><div id="velocity"></div>${showDock ? '<section id="aidDock"></section>' : ''}</div>`
+ <span class="push"></span>${btn('splitclip', 'Scissors', keyHint('Split at playhead · Ctrl+E')) + btn('duplicate', 'Copy', keyHint('Duplicate clip · Ctrl+D')) + btn('del', 'Trash2', 'Delete selection')}<span class="vline"></span>${btn('rout', 'Minus', 'Zoom out notes') + btn('rin', 'Plus', keyHint('Zoom in notes · Ctrl+wheel'))}</div>
+ <div id="rollTime" title="${keyHint('Drag in the clip to seek · Alt for free movement · Ctrl+wheel to zoom')}"><div id="noteTicks"><div class="rulerNumbers"></div><div hidden id="rollHandle"></div></div></div><div id="notes"></div><div id="velocity"></div>${showDock ? '<section id="aidDock"></section>' : ''}</div>`
   // Measure the roll after layout so opening the inspector doesn't hide the last beats.
   const a = $('#notes'),
     velocity = $('#velocity'),

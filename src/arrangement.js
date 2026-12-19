@@ -1,3 +1,4 @@
+import { keyHint } from './key-hints.js'
 import { gridSteps, snapBeat } from './snapping.js'
 import { overlapPairs, syncFades, crossfade } from './fades.js'
 import { visible } from './viewport.js'
@@ -26,14 +27,14 @@ export function toolbar(s, icon) {
       .map(([v, name]) => `<option value="${v}" ${v === key ? 'selected' : ''}>${name}</option>`)
       .join('')
   el.innerHTML = `<div class="snap-set">
-    <button data-do="snapToggle" aria-pressed="${mode !== 'off'}" title="Toggle time snapping · Ctrl+G. Hold Alt to move freely.">${icon('Magnet')}<span>Snap</span></button>
+    <button data-do="snapToggle" aria-pressed="${mode !== 'off'}" title="${keyHint('Toggle time snapping · Ctrl+G. Hold Alt to move freely.')}">${icon('Magnet')}<span>Snap</span></button>
     <select id="snapMode" aria-label="Time snapping" title="Grid aligns every move. Smart attracts nearby beats and clip edges. Free follows your pointer.">${opts(modeNames, mode)}</select>
     <select id="snapSize" aria-label="Snap interval" title="Grid spacing · T means triplets">${resolutions(s.grid)}</select>
     </div><div class="vline"></div>
     <label class="overlap-label" for="overlapMode">${icon('Layers2')} <span>Overlap</span></label>
     <select id="overlapMode" aria-label="Overlapping clips" title="Crossfade blends clips. Layer plays both together. Avoid returns a colliding clip to its old position.">${opts(overlapNames, overlap)}</select>
-    <button id="fadeButton" data-do="fades" ${!c || selected.frozen ? 'disabled' : ''} title="${selected?.frozen ? 'Unfreeze to edit fades' : c ? 'Edit clip fades · Ctrl+Shift+F' : 'Select a clip first'}">${icon('ChartSpline')} Fades</button>
-    <span class="push"></span><span class="timingNote cut">${mode === 'off' ? 'Free movement' : mode === 'smart' ? 'Snaps near beats & edges' : 'Alt · free move'}<span>　 Shift · layer</span></span><button data-do="snapHelp" title="How snapping and fades work" aria-label="Snapping and fades help">${icon('CircleHelp')}</button>`
+    <button id="fadeButton" data-do="fades" ${!c || selected.frozen ? 'disabled' : ''} title="${selected?.frozen ? 'Unfreeze to edit fades' : c ? keyHint('Edit clip fades · Ctrl+Shift+F') : 'Select a clip first'}">${icon('ChartSpline')} Fades</button>
+    <span class="push"></span><span class="timingNote cut">${mode === 'off' ? 'Free movement' : mode === 'smart' ? 'Snaps near beats & edges' : keyHint('Alt · free move')}<span>　 Shift · layer</span></span><button data-do="snapHelp" title="How snapping and fades work" aria-label="Snapping and fades help">${icon('CircleHelp')}</button>`
 }
 export function timeLabel(n) {
   const beats = Math.max(0, Math.round(n * 1000) / 1000)

@@ -1,6 +1,6 @@
 # CURE8
 
-**0.15.0 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+**0.16.0 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
 
 Record audio and MIDI, arrange tracks, edit notes, read scores and mix offline. Open the included *Afterimage* session to explore the tools. CURE8 is free software under GPL-3.0-or-later. See the [third-party notices](THIRD_PARTY.md) for the engine, model, fonts and other dependencies.
 
@@ -31,7 +31,7 @@ Choose one edition for Windows x64, Linux x64 or macOS (Apple silicon or Intel).
 | Full | Includes llama.cpp and Qwen3 0.6B Q8_0 for offline assistance. |
 | Lite | Starts with no model or inference engine. Connect a provider, choose local weights or set up local inference later. |
 
-Both editions have the same music editor and assistant connections. Larger models, external services and the [audio separation workers](pipeline/WORKERS.md) are optional. The VST helpers and the Proteus VX integration are Windows only. Check the [project import guide](src/imports/README.md) and work on copies of important sessions during beta.
+Both editions have the same music editor and assistant connections. Larger models, external services and the [audio separation workers](pipeline/WORKERS.md) are optional. Windows supports VST2, VST3 and Proteus VX. macOS supports offline VST3 rendering with plug-ins matching the app architecture. Linux uses the built-in instruments. Check the [project import guide](src/imports/README.md) and work on copies of important sessions during beta.
 
 Compare the SHA-256 value of your download with the release checksums. Windows and macOS beta builds have no verified publisher signature. macOS builds are not notarized. For Linux, make the AppImage executable before opening it. On Windows, both editions share an application ID. **Settings → Check releases** opens GitHub.
 
@@ -94,7 +94,7 @@ The six primary stems, optional Demucs blend and three optional vocal layers com
 
 ## Write with sheet music
 
-Open a MIDI clip, then choose **Score** or press **Ctrl+Shift+M**. For a quick demo, start with *Felt Piano → Prelude* in the included session. Draw a note in the roll below the paper, change its length, then undo. The sheet follows each edit. Arm an instrument track and press **R** to see a take as you play. Press **Space** to finish.
+Open a MIDI clip, then choose **Score** or press **Ctrl+Shift+M**. For a quick demo, start with *Felt Piano → Prelude* in the included session. Choose **Clip → Write**, click a line or space to enter a note, drag to move it or Shift-drag to resize it. **Group rests** makes short gaps easier to read without changing the sound. See [writing on the staff](docs/score-editing.md). Use Command instead of Ctrl on Mac. Arm an instrument track and press **R** to see a take as you play. Press **Space** to finish.
 
 ![Piano score with the MIDI editor](docs/score.png)
 
@@ -102,7 +102,7 @@ Open a MIDI clip, then choose **Score** or press **Ctrl+Shift+M**. For a quick d
 - Use **Follow** to turn pages during playback. Manual paging turns Follow off. Choose one, two, four or eight bars at a time. Use **+** and **−** to adjust notation size.
 - **Piano** splits at middle C. **Guitar** includes six-string TAB, standard or Drop D tuning and capo. **Bass TAB** uses four strings. The fret numbers are suggested positions. Check the tips for difficult stretches or unavailable notes.
 - **Drums** maps common General MIDI hits to percussion notation. Other layouts may need remapping. **Soprano**, **alto**, **tenor** and **baritone** sax show written pitch and written key. Treble, bass and viola parts use concert pitch. Switching parts keeps the sounding MIDI and chosen synth unchanged.
-- Display timing uses 4/4 and the nearest eighth, sixteenth or thirty-second note. Rests, dotted values and ties are generated locally. Free timing, tuplets, independent voices and complex fingerings are approximations. The display grid leaves playback timing intact. **Quantize all** in the roll does edit the notes. The score is a live reading view without PDF or MusicXML export.
+- Display timing uses 4/4 and the nearest eighth, sixteenth or thirty-second note. Rests, dotted values and ties are generated locally. Free timing, tuplets, independent voices and complex fingerings are approximations. The display grid leaves playback timing intact. **Quantize all** in the roll does edit the notes. Track view is read-only. PDF and MusicXML export are unavailable.
 
 ## Write with harmony
 
@@ -119,7 +119,7 @@ Open **Clip → Theory aids** to inspect a pitched MIDI note, see its scale degr
 
 ## Record and route
 
-Choose **Mic · Audio + MIDI**. Start with **Audio + live MIDI** to follow a voice or a single instrument, or select **Audio + MIDI after recording** for chords or drums. **Space** finishes the take. The original WAV plays first and MIDI lands on a separate muted track at the same beat. **Review take** lets you compare and export versions, clean audio or notes on new tracks, and switch the score to staff notation or TAB. See [record a performance](docs/mic-takes.md) for the three capture modes, limits and keyboard controls.
+Choose **Mic · Audio + MIDI**. Start with **Audio + live MIDI** to follow a voice or a single instrument, or select **Audio + MIDI after recording** for chords or drums. **Space** finishes the take. The original WAV plays first and MIDI lands on a separate muted track at the same beat. In **Review take**, choose **Play together** to hear the original WAV and selected MIDI version in sync for up to 30 seconds. You can compare and export versions, clean audio or notes on new tracks, and switch the score to staff notation or TAB. See [record a performance](docs/mic-takes.md) for the three capture modes, limits and keyboard controls.
 
 Use the settings icon to select the audio output, microphone or line input, and MIDI input. **Detect devices** briefly opens the microphone to reveal device names. Choose an audio track for microphone input or a MIDI instrument for note capture. Arm the track with its **R** button, press **R** on the keyboard to start, and press **Space** to finish. If no track is armed, select a new audio or MIDI track in the dialog. **A S D F G H J K** play the white keys and **W E T Y U** play the black keys.
 
@@ -158,7 +158,7 @@ See the [import matrix and test corpus](src/imports/README.md) and [plug-in host
 - Press **Ctrl+O** to open a file or ZIP, or **Ctrl+Shift+O** for a Logic package or single-project folder. See the guides for [Ableton Live](docs/ableton-compat.md), [FL Studio](docs/flp-compat.md) and [Logic Pro](docs/logic-compat.md). The reader also accepts LMMS projects and templates and standard MIDI files.
 - Use **Save as .cure8** in the import report for an editable native copy. **Ctrl+N** and **Ctrl+S** create and save your own projects. Import depends on recognizable records and available media. The app does not write proprietary projects. Keep the original application for exact replay, vendor effects, warping, automation, routing and plug-in state.
 - Keep audio in the project folder, or collect it in the source DAW before importing. Use **Relink** on an offline clip. The app blocks audio renders with missing audible media. Projects use a single initial tempo and 4/4 display. Audio plays at its source speed.
-- Use **Plug-ins** to scan common directories or choose a trusted Windows VST. The host renders 32/64-bit VST2 and 64-bit VST3 instruments and effects in separate processes. Select a source track, choose a plug-in, set parameters or a program, and render. The original gets muted and the new audio track can feed another render. The [Proteus VX panel](docs/proteus.md) also supports a separate native editor and searchable Composer banks. Live inserts and arbitrary bus routing are unavailable. Plug-ins are native code that runs with your Windows permissions.
+- Use **Plug-ins** to scan common directories or choose a trusted plug-in. The [host](src/plugins/README.md) renders 64-bit VST3 instruments and effects on macOS and Windows in separate processes. Windows also supports 32/64-bit VST2. Select a source track, choose a plug-in, set parameters or a program, and render. The original gets muted and the new audio track can feed another render. The [Proteus VX panel](docs/proteus.md) also supports a separate native editor and searchable Composer banks. Live inserts and arbitrary bus routing are unavailable. Plug-ins are native code that runs with your user permissions.
 - Native files are limited to 512 MiB and individual imported samples to 128 MiB. External project audio loading is capped at 384 MiB per import. WAV bounces are limited to 30 minutes and 120,000 audible events in the render interval. The piano roll draws notes around the visible time range. Stacked view shows up to 5,000 background notes per window. Undo retains 40 edits, or eight above 64 tracks or 10,000 clips. Large sessions still need adequate RAM.
 
 ## Packaging prerequisites

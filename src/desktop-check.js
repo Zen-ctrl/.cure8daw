@@ -20,14 +20,72 @@ export async function checkDesktop({
   }
   if (config.system === 'Linux') assert(api.sandboxed === true, 'Linux renderer sandbox is off')
   assert(document.querySelector('#arrange .block') && s.p.tracks.length > 2, 'Missing demo arrangement')
+  const mac = config.system === 'macOS'
+  const mod = mac ? 'Cmd' : 'Ctrl'
+  const press = (key, shiftKey = false) => {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      metaKey: mac,
+      ctrlKey: !mac,
+      shiftKey,
+      bubbles: true,
+      cancelable: true,
+    })
+    document.body.dispatchEvent(event)
+    assert(event.defaultPrevented, mod + '+' + key + ' was ignored')
+  }
+  assert(document.querySelector('#findButton kbd').textContent === mod + ' K', 'Find shortcut badge')
+  assert(document.querySelector('#findButton').title.includes(mod + '+K'), 'Find shortcut title')
+  assert(document.querySelector('#bar [data-do=undo]').title.includes(mod + '+Z'), 'Undo shortcut title')
+  const redo = mac ? 'Cmd+Shift+Z' : 'Ctrl+Y'
+  assert(document.querySelector('#bar [data-do=redo]').title.includes(redo), 'Redo shortcut title')
+  press('k')
+  const query = document.querySelector('#findQuery')
+  assert(query && query === document.activeElement, 'Search shortcut failed')
+  query.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+  assert(!document.querySelector('#dialog').open, 'Find failed to dismiss')
+  select(0)
+  await act('tabTheory')
+  const editor = document.querySelector('#editor')
+  const max = editor.style.maxWidth
+  try {
+    await document.fonts.ready
+    for (const width of ['385px', '704px', max]) {
+      editor.style.maxWidth = width
+      const badges = editor.querySelectorAll('.detected button')
+      assert(badges.length > 1, 'Expected detected chord changes in the piano part')
+      let previous
+      for (const badge of badges) {
+        const box = badge.getBoundingClientRect()
+        const degree = badge.querySelector('span').getBoundingClientRect()
+        const name = badge.querySelector('b').getBoundingClientRect()
+        assert(
+          degree.left >= box.left && name.left > degree.right && name.right <= box.right,
+          'Clipped chord label at ' + width,
+        )
+        if (previous)
+          assert(box.left > previous.right || box.top > previous.bottom, 'Overlapping chords at ' + width)
+        previous = box
+      }
+      const strip = editor.querySelector('.detected')
+      assert(strip.scrollWidth <= strip.clientWidth + 1, 'Chord strip overflows at ' + width)
+    }
+  } finally {
+    editor.style.maxWidth = max
+  }
+  await act('tabClip')
   select(2)
   redraw()
   const count = () => s.p.tracks[2].clips.length
   const before = count()
   await act('duplicate')
   assert(count() === before + 1, 'Clip duplicate failed')
-  await act('undo')
+  press('z')
   assert(count() === before, 'Clip undo failed')
+  press(mac ? 'Z' : 'y', mac)
+  assert(count() === before + 1, 'Clip redo failed')
+  await act('undo')
+  assert(count() === before, 'Could not restore the original arrangement')
   const notes = events(s.p).length
   assert(notes > 0 && (await api.report({ midiCheck: s.p })) === notes, 'MIDI round trip failed')
   const saved = await api.report({ convertFixture: { id: workspace.active.id, project: s.p } })

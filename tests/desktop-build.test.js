@@ -29,10 +29,11 @@ test('desktop target matrix and files distinguish Lite, Full and Windows binarie
       const { config, targets, artifacts } = plan(host, lite, 'stage')
       await validateConfiguration(config, { isEnabled: false })
       assert.equal(config.extraMetadata.cure8Edition, edition.toLowerCase())
-      assert.equal(
-        config.extraResources.some((entry) => entry.to === 'plugins'),
-        false,
-      )
+      const plugins = config.extraResources.find((entry) => entry.to === 'plugins')
+      if (host.startsWith('darwin_')) {
+        assert.equal(plugins.from, join('stage', 'plugins'))
+        assert.deepEqual(plugins.filter, ['cure8host', 'NOTICE.txt', 'cure8host-source.zip'])
+      } else assert.equal(plugins, undefined)
       assert.equal(
         config.extraResources.some((entry) => entry.to === 'runtime'),
         !lite,

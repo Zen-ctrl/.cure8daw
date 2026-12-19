@@ -1,0 +1,54 @@
+#notation .scoretools > :is(button, select, #pageCount) {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+#notation .scoreWrite {
+  border: 1px solid var(--line);
+  padding-inline: 10px;
+}
+#notation .scoreWrite.on {
+  border-color: currentColor;
+}
+#notation #scoreLength {
+  width: 94px;
+}
+#notation #scoreAccidental {
+  width: 78px;
+}
+#scoreHint {
+  color: var(--text-soft);
+}
+.musicSystem .staffWrite {
+  cursor: crosshair;
+  touch-action: none;
+}
+.musicSystem .staffWrite.overHead {
+  cursor: grab;
+}
+.musicSystem .staffWrite:focus-visible {
+  outline: 2px solid #246b52;
+  outline-offset: -3px;
+}
+.musicSystem .vf-notehead.picked text {
+  fill: #138052;
+}
+.musicSystem .scoreGhost {
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 11px;
+  height: 8px;
+  border-radius: 55%;
+  box-shadow: 0 0 0 3px #07835326;
+  background: #078353ac;
+}
+.musicSystem .scoreGhost::before {
+  content: '';
+  position: absolute;
+  bottom: 50%;
+  right: 0;
+  width: 1.5px;
+  height: 24px;
+  background: inherit;
+}

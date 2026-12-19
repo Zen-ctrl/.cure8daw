@@ -164,6 +164,34 @@ body.harmonizing #editor {
   margin: 10px 0 6px;
   padding-top: 8px;
 }
+.theory .inference .cut {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+/* Keep each analysis and its slash chord together, even after the font loads.
+   Wrap at the panel edge so the horizontal scrollbar never covers a badge. */
+.theory .detected {
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px;
+  padding: 2px;
+  max-height: 106px;
+  scrollbar-gutter: stable;
+}
+.theory .detected button {
+  display: inline-grid;
+  grid-template-columns: max-content max-content;
+  column-gap: 8px;
+  min-width: max-content;
+  min-height: 30px;
+  padding-inline: 10px;
+}
+.theory .detected b {
+  font-weight: 570;
+}
+.theory .detected small {
+  white-space: nowrap;
+}
 .theory .detected:empty {
   display: none;
 }
@@ -213,7 +241,7 @@ body.harmonizing #editor {
     padding-inline: 5px;
   }
   .theory .harmonyStrip.degrees button {
-    min-width: 60px;
+    padding-inline: 4px;
   }
 }
 @container (max-width: 655px) {

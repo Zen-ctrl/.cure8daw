@@ -2,9 +2,13 @@ import { parts, autoPart, scoreSource, writtenKey } from './notation.js'
 import { clamp, spell } from './music.js'
 import { audio } from './sound.js'
 import { $, btn, opts, escape as esc } from './views.js'
+import { bindStaff, editorTools, updateLength } from './score-editor.js'
+import { nearestHead } from './score-entry.js'
+export { connectScoreEditor } from './score-editor.js'
 let request = 0,
   layout = null
 const voices = new WeakMap()
+const scrollPositions = new WeakMap()
 export const scoreSettings = () => ({
   scope: 'clip',
   grid: 16,
@@ -15,6 +19,10 @@ export const scoreSettings = () => ({
   zoom: 1,
   split: true,
   follow: true,
+  groupRests: true,
+  write: false,
+  length: 1,
+  accidental: 'key',
 })
 export function copyScoreParts(src, dest) {
   src.tracks.forEach((t, i) => {
@@ -33,6 +41,15 @@ export function getPart(s) {
 const tabs = (part) => part === 'guitar' || part === 'bassTab'
 export function invalidateScore() {
   request++
+  if (layout?.svg.isConnected) {
+    const { cfg, paper, view, svg } = layout
+    scrollPositions.set(cfg, {
+      view,
+      left: paper.scrollLeft,
+      top: paper.scrollTop,
+      focused: document.activeElement === svg,
+    })
+  }
   layout = null
 }
 function previewHit(s, e) {
@@ -41,16 +58,17 @@ function previewHit(s, e) {
   const box = l.svg.getBoundingClientRect()
   const x = (e.clientX - box.left) / l.scale,
     y = (e.clientY - box.top) / l.scale
-  let closest = null,
+  const head = nearestHead(l, { x, y })
+  let closest = head?.hit,
     dist = Infinity
-  for (const h of l.hits) {
+  for (const h of head ? [] : l.hits) {
     const d = Math.abs(h.x - x) + 0.17 * Math.abs(y - h.y)
     if (d < dist) {
       dist = d
       closest = h
     }
   }
-  if (!closest || Math.abs(closest.x - x) > 32) return
+  if (!closest || (!head && Math.abs(closest.x - x) > 32)) return
   const at = closest.beat + l.source.start
   if (audio.backward) {
     if (at <= 0) audio.stop(true)
@@ -70,7 +88,8 @@ function previewHit(s, e) {
     )
   }
   if (s.score.scope === 'clip') {
-    s.n = closest.notes[0].index
+    s.n = head?.index ?? closest.notes[0].index
+    for (const h of l.heads) h.node?.classList.toggle('picked', h.index === s.n)
     document.querySelectorAll('.note.sel').forEach((n) => n.classList.remove('sel'))
     $('#rollGrid')?.revealNote?.(s.n)
     const n = $(`.note[data-n="${s.n}"]:not(.ghost)`)
@@ -115,13 +134,20 @@ export async function paintScore(s) {
       Math.max(108, paper.clientHeight - 2),
     )
     const svg = staff.querySelector('svg')
-    layout = { ...chart, svg, source, first, count }
+    const view = [s.t, s.c, cfg.scope, cfg.page, cfg.size, part].join('/')
+    layout = { ...chart, svg, source, first, count, cfg, paper, view }
     const cursor = document.createElement('div')
     cursor.className = 'scoreCursor'
     cursor.hidden = true
     staff.append(cursor)
-    svg.addEventListener('click', (e) => previewHit(s, e))
+    bindStaff(s, layout, (e) => previewHit(s, e))
     paper.replaceChildren(staff)
+    const old = scrollPositions.get(cfg)
+    scrollPositions.delete(cfg)
+    if (old?.view === view) {
+      paper.scrollTo(old.left, old.top)
+      if (cfg.write && old.focused) svg.focus({ preventScroll: true })
+    }
     const warn = $('#scoreWarnings')
     if (warn) {
       warn.hidden = !chart.warnings.length
@@ -167,6 +193,7 @@ export function mountScore(s, holder) {
   holder.innerHTML = `<div class="row scoretools">
  <select id="scorePart" title="Instrument notation">${opts({ ...parts, auto: 'Auto · ' + parts[autoPart(t)].split(' · ')[0] }, voices.get(t) || 'auto')}</select>
  <select id="scoreScope" title="Show selected clip or every clip on this track">${opts({ clip: 'Clip', track: 'Track' }, cfg.scope)}</select>
+ ${editorTools(s, part)}
  ${part === 'guitar' ? `<select id="scoreTuning" title="String tuning">${opts({ standard: 'Standard', dropD: 'Drop D' }, cfg.tuning)}</select>` : ''}
  ${
    tabs(part)
@@ -176,7 +203,8 @@ export function mountScore(s, holder) {
        )}</select>`
      : ''
  }
- <select id="scoreGrid" title="Display resolution only. MIDI timing stays intact.">${opts({ 8: '1/8', 16: '1/16', 32: '1/32' }, cfg.grid)}</select>
+ <select id="scoreGrid" title="Display and writing grid. Existing MIDI timing stays intact.">${opts({ 8: '1/8', 16: '1/16', 32: '1/32' }, cfg.grid)}</select>
+ ${btn('scoreGroup', null, 'Join short gate gaps for easier reading. Switch off to show every quantized rest. MIDI stays intact.', 'Group rests', cfg.groupRests ? 'on' : '')}
  <span class="push"></span>
  ${btn('scoreSplit', 'Piano', 'Show piano roll below the score', 'Roll', cfg.split ? 'on' : '')}
  ${btn('scoreFollow', null, 'Turn pages during playback', 'Follow', cfg.follow ? 'on' : '')}
@@ -184,7 +212,7 @@ export function mountScore(s, holder) {
  <button data-do="scorePrev" id="scorePrev" title="Previous measures">‹</button><span id="pageCount"></span><button data-do="scoreNext" id="scoreNext" title="Next measures">›</button>
  </div>${available ? `<div class="musicPaper"></div>` : `<div class="empty">${midi ? 'Select a MIDI clip or choose Track to see every measure.' : 'Select a MIDI track or draw a new phrase to see notation.'}${btn('newclip', 'Plus', '', 'New MIDI clip')}</div>`}
  <div class="row scorefoot"><strong>${s.liveTake ? 'Recording' : esc(parts[part].split(' · ')[0])}</strong><span class="muted cut">${esc(identity)}</span>
- <span class="push"></span><button hidden id="scoreWarnings"></button><span class="muted cut">${s.liveTake ? 'Live MIDI' : esc(cfg.scope === 'clip' && hasClip ? t.clips[s.c].name : t?.name || '')}</span>
+ <span class="push"></span><span id="scoreHint" class="cut"></span><button hidden id="scoreWarnings"></button><span class="muted cut">${s.liveTake ? 'Live MIDI' : esc(cfg.scope === 'clip' && hasClip ? t.clips[s.c].name : t?.name || '')}</span>
  ${btn('scoreSmaller', 'Minus', 'Smaller notation') + btn('scoreLarger', 'Plus', 'Larger notation')}</div>`
   if (available) paintScore(s)
 }
@@ -223,6 +251,8 @@ export function scoreAction(s, a) {
     o.page += a === 'scorePrev' ? -1 : 1
     o.follow = false
   } else if (a === 'scoreSplit') o.split = !o.split
+  else if (a === 'scoreWrite') o.write = !o.write
+  else if (a === 'scoreGroup') o.groupRests = !o.groupRests
   else if (a === 'scoreFollow') {
     o.follow = !o.follow
     if (o.follow) o.page = Math.floor(Math.max(0, audio.now() - (scoreSource(s)?.start || 0)) / (4 * o.size))
@@ -237,7 +267,13 @@ export function scoreChange(s, el) {
     o.scope = v
     o.page = 0
   }
-  if (el.id === 'scoreGrid') o.grid = +v
+  if (el.id === 'scoreGrid') {
+    o.grid = +v
+    const tick = 4 / o.grid
+    if (!Number.isInteger(o.length / tick)) o.length = tick
+  }
+  if (el.id === 'scoreLength') updateLength(o, +v)
+  if (el.id === 'scoreAccidental') o.accidental = v
   if (el.id === 'scoreSize') {
     o.page = Math.floor((o.page * o.size) / +v)
     o.size = +v

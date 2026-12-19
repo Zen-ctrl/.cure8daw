@@ -1,5 +1,6 @@
 cure8host.exe and cure8host32.exe are the offline Windows plug-in
 helpers for cure8daw. The 32-bit build handles legacy VST2 plug-ins.
+cure8host on macOS is an offline VST3 helper for Apple silicon and Intel.
 Copyright 2026 cure8daw contributors. GPL-3.0-or-later. No warranty.
 See cure8host-source.zip for complete corresponding helper source, the
 GPLv3 text in COPYING, and dependency notices. To build, extract the ZIP
@@ -7,14 +8,18 @@ into an empty folder, install Zig 0.13.0, and run in PowerShell
 
     .\build.ps1 -Zig C:\path\to\zig.exe -OutDir .\bin
 
+On macOS with Xcode Command Line Tools, build both architectures with
+
+    bash build-mac.sh ./bin
+
 The following components are included.
 
-* LMMS aeffectx.h, unmodified, Javier Serrano Polo, GPL-2.0-or-later.
+* Windows only: LMMS aeffectx.h, unmodified, Javier Serrano Polo, GPL-2.0-or-later.
   https://github.com/LMMS/lmms/blob/846fa2d8305cf054cd6f813b7fe5e8aa17572a64/include/aeffectx.h
 * Steinberg Media Technologies GmbH pluginterfaces headers, MIT.
   https://github.com/steinbergmedia/vst3_pluginterfaces/tree/4f547e8e102b47de4a8b8aaf343c73b700786372
   License in pluginterfaces/LICENSE.txt. VST is a trademark of
   Steinberg Media Technologies GmbH.
-* MinGW-w64, Zig 0.13.0 and LLVM runtime components. See notices/.
+* Windows only: MinGW-w64, Zig 0.13.0 and LLVM runtime components. See notices/.
 
 No third-party audio plug-in binaries are provided with this helper.

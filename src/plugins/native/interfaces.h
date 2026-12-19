@@ -104,12 +104,13 @@ struct Application final: IHostApplication {
         return *obj?kResultOk:kNoInterface;
     }
 };
-struct Handler final: IComponentHandler {
+struct Handler: IComponentHandler {
     BORROWED(IComponentHandler)
     tresult PLUGIN_API beginEdit(ParamID) override { return kResultOk; }
     tresult PLUGIN_API performEdit(ParamID,ParamValue) override { return kResultOk; }
     tresult PLUGIN_API endEdit(ParamID) override { return kResultOk; }
     tresult PLUGIN_API restartComponent(int32) override { return kNotImplemented; }
+    void prepare(IEditController*,struct Changes&,bool) {}
 };
 
 struct State final: IBStream {

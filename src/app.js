@@ -44,6 +44,7 @@ import { theoryAnswer, exact, harmonies } from './plans.js'
 import { connections, modelName, toolList, defaultPath } from './connections.js'
 import { catalog, tools, stage, stateOf } from './control.js'
 import { shortcut, projectSampleSearch, browserItemRequest } from './shortcuts.js'
+import { keyHint, macTabAction, setKeyPlatform } from './key-hints.js'
 import { decodeCAF, isCAF } from './caf.js'
 import { decodeAIFF, isAIFF } from './aiff.js'
 import {
@@ -62,6 +63,7 @@ import {
 } from './views.js'
 import {
   getPart,
+  connectScoreEditor,
   copyScoreParts,
   scoreSettings,
   syncScore,
@@ -303,7 +305,7 @@ function sidebar() {
  <div class="kicker">Try an edit</div>
  ${btn('suggest:melody', 'WandSparkles', '', 'Write a counter-melody', 'suggestion') + btn('suggest:drums', 'AudioLines', '', 'Build a four-bar groove', 'suggestion') + btn('suggest:humanize', 'SlidersHorizontal', '', 'Humanize the selected clip', 'suggestion')}
  ${config.mode === 'off' ? `<div class="card"><b>Bring your own agent</b><p>Connect a model server, link an agent over MCP, or set up a local model.</p>${btn('connections', 'Plug2', '', 'AI connections', 'primary')}</div>` : ''}
- <div class="kicker">${automatic && !web?.context().sharing ? 'Direct edits on.' : 'Review edits before applying them.'} Ctrl+Z undoes a change.</div>`
+ <div class="kicker">${automatic && !web?.context().sharing ? 'Direct edits on.' : 'Review edits before applying them.'} ${keyHint('Ctrl+Z')} undoes a change.</div>`
   el.innerHTML =
     (chat.length ? '' : intro) +
     chat
@@ -453,7 +455,8 @@ async function setDevice(control, deviceId) {
   toast('Selected ' + (option?.name || 'default') + ' · ' + kind)
 }
 async function plugControl(c) {
-  if (!config.windows) throw Error('This build has no native Windows VST host.')
+  if (!config.windows && !config.mac) throw Error('Native VST hosting requires macOS or Windows.')
+  if (c.op === 'proteus' && !config.windows) throw Error('Proteus VX requires Windows.')
   if (c.op === 'proteus') return act('proteus')
   if (c.op === 'scan') return act('scan')
   if (!pluglist[c.index - 1]) throw Error('Scan plug-ins first, then choose a listed index.')
@@ -1775,12 +1778,15 @@ async function showVX(choice) {
   })
 }
 async function pluginDialog() {
-  if (!config.windows)
-    return modal('Plug-ins', `<p>The VST2, VST3 and Proteus VX hosts require Windows. On ${esc(config.system)}, use built-in instruments, imported audio or frozen tracks.</p><div class="row">${btn('dismiss', null, '', 'Done', 'primary')}</div>`)
+  if (!config.windows && !config.mac)
+    return modal('Plug-ins', `<p>VST3 hosting is available on macOS and Windows. On ${esc(config.system)}, use built-in instruments, imported audio or frozen tracks.</p><div class="row">${btn('dismiss', null, '', 'Done', 'primary')}</div>`)
+  const platform = config.mac
+    ? `<p>Choose a ${config.arch === 'arm64' ? 'native Apple silicon' : 'native Intel'} or universal .vst3 bundle. Scan defaults checks the system and user Library/Audio/Plug-Ins/VST3 folders. For a custom sound, open the plug-in editor when available.</p>`
+    : `<div class="row">${btn('proteus', 'Piano', 'Browse Composer presets and open the 32-bit instrument', 'E-MU Proteus VX', 'primary')}<span class="muted">EXB & ZIP library · Stereo render</span></div>`
   modal(
     'Plug-ins',
-    `<p>Render a trusted VST2 or VST3 instrument or effect to a new track. The source remains editable and gets muted. Process the rendered track again to chain effects.</p>
- <div class="row">${btn('proteus', 'Piano', 'Browse Composer presets and open the 32-bit instrument', 'E-MU Proteus VX', 'primary')}<span class="muted">EXB & ZIP library · Stereo render</span></div><div class="row">${btn('scan', 'RefreshCw', '', 'Scan defaults') + btn('scan:dir', 'FolderOpen', '', 'Folder') + btn('scan:file', 'Plug2', '', 'Select file')}</div><div class="list">${pluglist.map((p, i) => btn('inspect:' + i, 'Plug2', p.path, p.name + ' · ' + p.format + ' ' + (p.architecture || ''))).join('')}</div>`,
+    `<p>Render a trusted ${config.mac ? 'VST3' : 'VST2 or VST3'} instrument or effect to a new audio track. The original stays editable and is muted after rendering.</p>
+ ${platform}<div class="row">${btn('scan', 'RefreshCw', '', 'Scan defaults') + btn('scan:dir', 'FolderOpen', '', 'Folder') + btn('scan:file', 'Plug2', '', config.mac ? 'Select VST3' : 'Select file')}</div><div class="list">${pluglist.map((p, i) => btn('inspect:' + i, 'Plug2', p.path, p.name + ' · ' + p.format + ' ' + (p.architecture || ''))).join('')}</div>`,
   )
 }
 async function showPlugin(i) {
@@ -1791,14 +1797,17 @@ async function showPlugin(i) {
   loaded = { item, info }
   params = {}
   preset = undefined
+  const editor = config.mac && info.editor
+    ? btn('freeze:editor', 'Piano', 'Choose a sound in the native editor, then render', 'Open editor & render')
+    : ''
   modal(
     info.name,
     `<p>${info.instrument ? 'MIDI instrument' : 'Audio effect'} · ${esc(T()?.name)}</p>
  <label>Program</label><select id="program">${opts({ '-1': 'Default', ...info.presets }, -1)}</select>
- <label>Parameters</label><div class="list">${info.parameters.map((a) => `<div class="row"><span class="cut" style="width:45%">${esc(a.name)}</span><input type="range" min="0" max="1" step=".001" value="${a.value}" data-param="${Number(a.id)}"><span>${(+a.value).toFixed(3)}</span></div>`).join('')}</div><div class="row">${btn('plugins', 'Plug2', '', 'Back') + btn('freeze', 'AudioLines', '', 'Render to track', 'primary')}</div>`,
+ <label>Parameters</label><div class="list">${info.parameters.map((a) => `<div class="row"><span class="cut" style="width:45%">${esc(a.name)}</span><input type="range" min="0" max="1" step=".001" value="${Number(a.value)}" data-param="${Number(a.id)}"><span>${(+a.value).toFixed(3)}</span></div>`).join('')}</div><div class="row">${btn('plugins', 'Plug2', '', 'Back') + editor + btn('freeze', 'AudioLines', '', 'Render to track', 'primary')}</div>`,
   )
 }
-async function freeze(vx, process = api.plugin) {
+async function freeze(vx, process = api.plugin, editor = false) {
   const { item, info } = vx ? { item: vx.item, info: { instrument: true } } : loaded,
     i = vx ? vx.index : s.t,
     t = s.p.tracks[i],
@@ -1815,7 +1824,7 @@ async function freeze(vx, process = api.plugin) {
     2.5
   const settings = vx
     ? { editor: true, channel: vx.channel, address: vx.address }
-    : { parameters: params, preset }
+    : { parameters: params, preset, editor }
   const opts = { ...settings, bpm: p.bpm, sampleRate: 44100, duration: length }
   if (info.instrument) {
     opts.notes = pluginNotes(t)
@@ -1977,12 +1986,12 @@ async function act(action, el) {
   if (a === 'snapHelp')
     return modal(
       'Snap & overlap',
-      `<section id="snapHelp">
+      keyHint(`<section id="snapHelp">
     <b>Snap · Ctrl+G</b><p>Choose Grid to line up clips and MIDI notes with the nearest division. Smart pulls either edge to nearby beats and clip edges. Free follows the pointer. Hold Alt for a single free move. T means triplets.</p>
     <b>When clips meet on one track</b><p>Crossfade blends the outgoing and incoming clips across the overlap. Linear fade works well for similar sounds. Layer plays both as they are. Avoid returns the clip to its old position if it would overlap.</p>
     <b>Fine-tune the transition</b><p>Drag either small square under a clip title to fade it. Double-click the square to reset it. Select Fades for exact lengths and a preview. Hold Shift while dragging to layer, or press Esc to cancel.</p>
     <p>Fully stacked clips and complex overlaps stay layered. Right-click to select a covered clip. Use Ctrl+Z to undo.</p>
-    <div class="row">${btn('dismiss', null, '', 'Got it', 'primary')}</div></section>`,
+    <div class="row">${btn('dismiss', null, '', 'Got it', 'primary')}</div></section>`),
     )
   if (a === 'covered') {
     if (T()?.clips[+arg]) {
@@ -1998,19 +2007,19 @@ async function act(action, el) {
   }
   if (a === 'file')
     return pop(el, [
-      ['find', 'Search', '', 'Find anything   Ctrl+K'],
-      ['new', 'FilePlus2', '', 'New project tab   Ctrl+N'],
-      ['open', 'FolderOpen', '', 'Open or import   Ctrl+O'],
-      ['folder', 'Folder', '', 'Open Logic or project folder   Ctrl+Shift+O'],
+      ['find', 'Search', '', keyHint('Find anything   Ctrl+K')],
+      ['new', 'FilePlus2', '', keyHint('New project tab   Ctrl+N')],
+      ['open', 'FolderOpen', '', keyHint('Open or import   Ctrl+O')],
+      ['folder', 'Folder', '', keyHint('Open Logic or project folder   Ctrl+Shift+O')],
       ['audio', 'AudioLines', '', 'Import audio'],
-      ['save', 'Save', '', 'Save   Ctrl+S'],
+      ['save', 'Save', '', keyHint('Save   Ctrl+S')],
       ['as', 'Copy', '', 'Save as…'],
-      ['closeDoc', 'X', '', 'Close tab   Ctrl+W'],
+      ['closeDoc', 'X', '', keyHint('Close tab   Ctrl+W')],
       ['rename', 'PencilLine', '', 'Rename project'],
       null,
       ['recover', 'History', '', 'Open recovery'],
       ['demo', 'Music2', '', 'Open demo'],
-      ['themes', 'Palette', '', 'Theme studio   Ctrl+Shift+T'],
+      ['themes', 'Palette', '', keyHint('Theme studio   Ctrl+Shift+T')],
       ['extensions', 'LayoutGrid', '', 'Extensions'],
       ['settings', 'Settings2', '', 'Settings'],
       ['help', 'CircleHelp', '', 'Keyboard shortcuts'],
@@ -2018,7 +2027,7 @@ async function act(action, el) {
   if (a === 'help')
     return modal(
       'Quick controls',
-      `<p>Ctrl+G　Toggle grid　 Ctrl+Shift+F　Clip fades<br>Alt　Move freely　 Shift　Layer clips　 Esc　Cancel drag<br>Ctrl+Shift+T　Theme studio<br>Ctrl+K　Find anything　 Ctrl+L　Project browser<br>Ctrl+O　Open file　 Ctrl+Shift+O　Open project folder<br>Ctrl+N　New tab　 Ctrl+W　Close tab<br>Ctrl+Tab　Next project　 Ctrl+\\　Split projects<br>Ctrl+C　Copy clip　 Ctrl+Shift+C　Copy track<br>Ctrl+V　Paste at playhead<br>Drag a clip to a project tab or across the split to copy it.</p><p>Drag the playhead or ruler to seek · Alt for free positioning<br>Ctrl+wheel　Zoom at pointer over arrangement, MIDI or audio<br>Ctrl+R　Reverse selected audio clip<br>Shift+Space　Play backwards or pause<br>Space　Play or pause<br>Home　Rewind<br>R　Record an armed track<br>L　Loop arrangement<br>Ctrl+Shift+M　Live score<br>F10　Live visuals and fifths<br>Shift+F10　Cinema view<br>F11　Piano performance<br>Tab　Show or hide editor<br>Ctrl+J　Show or hide assistant<br>Ctrl+D　Duplicate clip<br>Ctrl+E　Split clip at playhead<br>Ctrl+Z / Y　Undo or redo<br>Ctrl+T　Add a track</p><p>Drag a clip or note to move it. Drag its right edge to change length. Draw notes with the pencil, right-click to remove. Double-click an empty lane to add a clip. A S D F G H J K plays the keyboard. W E T Y U plays the black keys.</p>`,
+      keyHint(`<p>Ctrl+G　Toggle grid　 Ctrl+Shift+F　Clip fades<br>Alt　Move freely　 Shift　Layer clips　 Esc　Cancel drag<br>Ctrl+Shift+T　Theme studio<br>Ctrl+K　Find anything　 Ctrl+L　Project browser<br>Ctrl+O　Open file　 Ctrl+Shift+O　Open project folder<br>Ctrl+N　New tab　 Ctrl+W　Close tab<br>Ctrl+Tab　Next project　 Ctrl+Shift+Tab　Previous project<br> Ctrl+\\　Split projects<br>Ctrl+C　Copy clip　 Ctrl+Shift+C　Copy track<br>Ctrl+V　Paste at playhead<br>Drag a clip to a project tab or across the split to copy it.</p><p>Drag the playhead or ruler to seek · Alt for free positioning<br>Ctrl+wheel　Zoom at pointer over arrangement, MIDI or audio<br>Ctrl+R　Reverse selected audio clip<br>Shift+Space　Play backwards or pause<br>Space　Play or pause<br>Home　Rewind<br>R　Record an armed track<br>L　Loop arrangement<br>Ctrl+Shift+M　Live score<br>F10　Live visuals and fifths<br>Shift+F10　Cinema view<br>F11　Piano performance<br>Tab　Show or hide editor<br>Ctrl+J　Show or hide assistant<br>Ctrl+D　Duplicate clip<br>Ctrl+E　Split clip at playhead<br>Ctrl+Z / Ctrl+Y　Undo or redo<br>Ctrl+T　Add a track</p><p>Drag a clip or note to move it. Drag its right edge to change length. Draw notes with the pencil, right-click to remove. Double-click an empty lane to add a clip. A S D F G H J K plays the keyboard. W E T Y U plays the black keys.</p>`),
     )
   if (a === 'export')
     return pop(el, [
@@ -2103,7 +2112,7 @@ async function act(action, el) {
   if (a === 'proteus') return showVX()
   if (a === 'plugins') return pluginDialog()
   if (a === 'scan') {
-    if (!config.windows) return pluginDialog()
+    if (!config.windows && !config.mac) return pluginDialog()
     loaded = undefined
     pluglist = await api.scan(arg)
     await pluginDialog()
@@ -2112,13 +2121,14 @@ async function act(action, el) {
   }
   if (a === 'inspect') return showPlugin(+arg)
   if (a === 'freeze') {
+    const title = el.textContent
     el.disabled = true
-    el.textContent = 'Rendering…'
+    el.textContent = arg === 'editor' ? 'Waiting for editor…' : 'Rendering…'
     try {
-      await locked(freeze)
+      await locked(() => freeze(undefined, api.plugin, arg === 'editor'))
     } finally {
       el.disabled = false
-      el.textContent = 'Render to track'
+      el.textContent = title
     }
     return
   }
@@ -2245,7 +2255,7 @@ async function act(action, el) {
     sidebar()
     return pop(el, [
       ['trackname', 'PencilLine', '', 'Rename or recolor'],
-      ['copyLane', 'Copy', '', 'Copy track   Ctrl+Shift+C'],
+      ['copyLane', 'Copy', '', keyHint('Copy track   Ctrl+Shift+C')],
       ['up', 'ArrowUp', '', 'Move up'],
       ['down', 'ArrowDown', '', 'Move down'],
       ['copytrack', 'Copy', '', 'Duplicate track'],
@@ -2256,7 +2266,7 @@ async function act(action, el) {
       config.windows && playableMidi(t)
         ? ['proteus', 'Piano', 'Render through the 32-bit instrument', 'E-MU Proteus VX']
         : null,
-      config.windows ? ['plugins', 'Plug2', '', 'Render plug-in'] : null,
+      config.windows || config.mac ? ['plugins', 'Plug2', '', 'Render plug-in'] : null,
       ['deltrack', 'Trash2', '', 'Delete track'],
     ])
   }
@@ -2504,7 +2514,7 @@ document.addEventListener('contextmenu', (e) => {
               ['transcribe', 'Piano', '', 'Convert audio to MIDI'],
             ]
           : [['freezeMidi', 'Disc3', '', 'Freeze MIDI track']]),
-      ...(!T().frozen ? [['fades', 'ChartSpline', '', 'Clip fades…   Ctrl+Shift+F']] : []),
+      ...(!T().frozen ? [['fades', 'ChartSpline', '', keyHint('Clip fades…   Ctrl+Shift+F')]] : []),
       ...T()
         .clips.map((v, id) => [v, id])
         .filter(([v]) => v !== C() && C().start < v.start + v.duration && v.start < C().start + C().duration)
@@ -2516,7 +2526,7 @@ document.addEventListener('contextmenu', (e) => {
           'Select ' + (id + 1) + ' · ' + v.name.slice(0, 27),
         ]),
       ['clipname', 'PencilLine', '', 'Rename'],
-      ['copy', 'Copy', '', 'Copy clip   Ctrl+C'],
+      ['copy', 'Copy', '', keyHint('Copy clip   Ctrl+C')],
       ['duplicate', 'Copy', '', 'Duplicate'],
       ['splitclip', 'Scissors', '', 'Split at playhead'],
       ['del', 'Trash2', '', 'Delete clip'],
@@ -3178,7 +3188,7 @@ document.addEventListener('keydown', (e) => {
     return
   }
   const action = cmd
-    ? {
+    ? macTabAction(e) ?? {
         s: e.shiftKey ? 'as' : 'save',
         o: e.shiftKey ? 'folder' : 'open',
         n: 'new',
@@ -3767,6 +3777,7 @@ async function smoke() {
     )
     await act('undo')
     assert(C().notes.length === n2, 'Score edit undo')
+    await (await import('./score-check.js')).testStaffEditor({ s, act, assert, paintScore })
     s.score.scope = 'track'
     await act('scoreNext')
     await paintScore(s)
@@ -4160,6 +4171,8 @@ async function boot() {
   await loadAppearance()
   audio.invalidate(s.p)
   config = await api.config()
+  setKeyPlatform(config.system)
+  for (const el of $$('#projects [title]')) el.title = keyHint(el.title)
   visualPanel.init({
     audio,
     held,
@@ -4189,9 +4202,15 @@ async function boot() {
     redraw,
     drag,
   })
-  $('#findButton').innerHTML = icon('Search') + '<span>Find anything</span><kbd>Ctrl K</kbd>'
+  $('#findButton').innerHTML = icon('Search') + `<span>Find anything</span><kbd>${keyHint('Ctrl K')}</kbd>`
   $('#findButton').onclick = searchStudio
   await extensions.init()
+  connectScoreEditor({
+    edit,
+    drag,
+    toast,
+    ready: (state) => s === state && !fileBusy && !dragging && !dlg.open && !s.record,
+  })
   installTheoryDrag({
     getState: () => s,
     workspace,

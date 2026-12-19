@@ -1,5 +1,6 @@
 import { validateExtension, permissionsFor, resolveCommands } from './sdk.js'
 import { buildExtension } from './builder.js'
+import { keyHint } from '../key-hints.js'
 
 const categories = ['All', 'MIDI', 'Writing', 'Mixing', 'Arrangement']
 const tabs = { discover: 'Discover', installed: 'Installed', create: 'Create', developer: 'Developer' }
@@ -154,7 +155,7 @@ export function createExtensions({ api, dialog, modal, icon, esc, toast, model, 
           ? catalog.online
             ? 'GitHub catalog · Packages are checked against the selected listing.'
             : 'Included with CURE8 · Refresh to check GitHub for new tools.'
-          : 'Press Ctrl+K anywhere in your project to find an enabled tool.',
+          : keyHint('Press Ctrl+K anywhere in your project to find an enabled tool.'),
       )
       list()
     }
@@ -252,7 +253,7 @@ export function createExtensions({ api, dialog, modal, icon, esc, toast, model, 
         review
           ? 'Installation adds this tool to your library. Only Apply changes the project.'
           : enabled
-            ? 'Preview shows the exact edit. Ctrl+Z undoes all steps together.'
+            ? keyHint('Preview shows the exact edit. Ctrl+Z undoes all steps together.')
             : 'Enable this tool to use it in a project.',
       )
     }
@@ -363,7 +364,7 @@ export function createExtensions({ api, dialog, modal, icon, esc, toast, model, 
           plan.apply()
           plan = null
           dialog.close()
-          toast(tool.name + ' applied · Ctrl+Z to undo')
+          toast(tool.name + keyHint(' applied · Ctrl+Z to undo'))
         }
       } catch (error) {
         if (active()) message(error.message.replace(/^Error invoking remote method [^:]+: Error: /, ''), true)

@@ -542,6 +542,73 @@ export async function checkTakes({
   } finally {
     Object.assign(correctionService, services)
   }
+  // Four bars of a synthetic hum. Exercise the same file picker callback, pitch
+  // worker, two pointer edits, paired preview and project round trip as a take.
+  setup([], '')
+  change('#micPart', 'voice')
+  change('input[name=takeMode][value=post]', true)
+  const voice = options()
+  $('#dialog').close()
+  const pitches = [53, 56, 60, 63, 61, 60, 58, 53]
+  const length = Math.round((ctx.sampleRate * 16 * 60) / s.p.bpm)
+  const hum = ctx.createBuffer(1, length, ctx.sampleRate)
+  const samples = hum.getChannelData(0)
+  let phase = 0
+  for (let i = 0; i < length; i++) {
+    const beat = (16 * i) / length
+    const at = beat % 2
+    const f = hz(pitches[Math.floor(beat / 2)])
+    const amp = Math.max(0, Math.min(1, at / 0.1, (1.94 - at) / 0.16))
+    phase += (2 * Math.PI * f * (1 + 0.006 * Math.sin(32 * i / ctx.sampleRate))) / ctx.sampleRate
+    samples[i] = 0.18 * amp * (Math.sin(phase) + 0.36 * Math.sin(phase * 2) + 0.14 * Math.sin(phase * 3))
+  }
+  const originalWav = wav(hum)
+  await locked(() => importVoice({ name: 'Four bars · synthetic hum.wav', bytes: originalWav }, voice))
+  const source = selected()
+  const pair = () => takeGroup(s.p, source)
+  const melody = () => pair().first.c.notes.map((n) => n.pitch).join(',')
+  assert(melody() === pitches.join(','), 'Four-bar melody mismatch ' + melody())
+  const originalMidi = structuredClone(pair().first.t)
+  await act('take:edit:first')
+  assert(selected().takeRole === 'first', 'Edit did not select MIDI')
+  for (const [index, delta] of [[1, 2], [3, -2]]) {
+    const note = $('#rollGrid .note[data-n="' + index + '"]:not(.ghost)')
+    assert(note, 'Missing piano roll note ' + index)
+    const r = note.getBoundingClientRect()
+    const from = { clientX: r.left + 3, clientY: r.top + 3, bubbles: true, button: 0 }
+    const to = { ...from, clientY: from.clientY - s.nh * delta }
+    note.dispatchEvent(new PointerEvent('pointerdown', from))
+    window.dispatchEvent(new PointerEvent('pointermove', to))
+    window.dispatchEvent(new PointerEvent('pointerup', to))
+    pitches[index] += delta
+  }
+  assert(melody() === pitches.join(','), 'Two pitch edits failed ' + melody())
+  await act('takeReview')
+  const { raw: wavRow, first: edited } = pair()
+  assert(wavRow.c.start === edited.c.start && !wavRow.t.mute && edited.t.mute, 'Take alignment or mutes changed')
+  await act('take:play:pair')
+  assert($('#dialog [data-do="take:play:pair"].on'), 'Paired playback did not start')
+  await capture('pairedTake')
+  await act('take:play:pair')
+  assert(!$('#dialog .takePlay.on') && !wavRow.t.mute && edited.t.mute, 'Preview changed mix or failed to stop')
+  const unchanged = await api.load(wavRow.c.audioId)
+  assert(unchanged.length === originalWav.length && originalWav.every((b, i) => unchanged[i] === b), 'Edited WAV')
+  await api.report({ startTakeExport: true })
+  await act('take:save:raw')
+  await act('take:save:first')
+  const demo = {
+    ...s.p,
+    name: 'Four bars · synthetic hum',
+    tracks: [wavRow.t, originalMidi, edited.t].map((track, i) => ({
+      ...track,
+      name: ['Original · synthetic hum', 'First MIDI', 'Two notes changed'][i],
+      clips: track.clips.map((c) => ({ ...c, start: 0, takeRole: ['raw', 'first', 'pass'][i] })),
+    })),
+  }
+  const exported = await api.report({ verifyTakeExport: { project: demo, raw: wavRow.c.audioId, paired: true } })
+  assert(exported.versions.join(',') === 'raw,first,pass' && exported.notes.join(',') === melody(), 'Paired export changed')
+  await act('dismiss')
+  console.log('Four-bar synthetic hum passed both note edits, paired playback and WAV/MIDI/project export')
   console.log(
     'Take tests passed',
     JSON.stringify({

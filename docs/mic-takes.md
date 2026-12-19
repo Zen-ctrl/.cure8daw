@@ -1,6 +1,6 @@
 # Record one performance as audio and MIDI
 
-Use **Mic · Audio + MIDI** in the project bar. In a narrow window the button reads **Mic**. Press **Ctrl+K** and search for **Record microphone** if the button is out of view.
+Use **Mic · Audio + MIDI** in the project bar. In a narrow window the button reads **Mic**. Press **Ctrl+K** (**Cmd+K** on Mac) and search for **Record microphone** if the button is out of view.
 
 ![Mic recording options](take-setup.png)
 
@@ -101,3 +101,7 @@ Choose the MIDI row, choose **Instrument & score**, then click **Open score** or
 ### Try it without a microphone
 
 Open the release file ending in **Mic-Take.cure8**, select the original audio clip and choose **Review take**. This is a synthetic pitched test signal sent through the app's mic worklet. The project contains the original audio, its first note transcription, a cleaned waveform and cleaned MIDI. The separate WAV and MID files are the original exports. The test does not evaluate a physical input device or instrument recognition in a room.
+
+## Compare a melody with its recording
+
+Hum a few bars with **Audio + live MIDI**, then press Space. Open the MIDI clip and change two notes in the roll or [write on the staff](score-editing.md). In **Review take**, choose the MIDI version and click **Play together**. The preview starts both clips together for up to 30 seconds. It leaves track mute settings and the recorded WAV untouched. Use **Stop both** to finish early. The MIDI plays an instrument. This workflow does not clone a singing voice.

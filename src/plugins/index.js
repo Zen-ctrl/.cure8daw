@@ -1,4 +1,4 @@
-// Windows plug-in broker. Only an explicit inspect/render runs code.
+// Native plug-in broker. Only an explicit inspect/render runs code.
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtemp, lstat, open, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises'
@@ -7,6 +7,8 @@ import { basename, dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { midiAddress } from './vx.js'
+import { scanMacBundles, bundleStamp } from './mac-bundle.js'
+const mac = process.platform === 'darwin'
 const local = dirname(fileURLToPath(import.meta.url))
 const bin = local.includes('app.asar') ? join(process.resourcesPath, 'plugins') : join(local, 'bin')
 const catalog = new Map()
@@ -68,6 +70,10 @@ async function recognizable(path, format) {
 }
 
 export async function scanPlugins(extraDirs = []) {
+  if (typeof extraDirs === 'string') extraDirs = [extraDirs]
+  if (!Array.isArray(extraDirs)) throw new Error('Choose a plug-in file or folder.')
+  if (mac) return updateCatalog(await scanMacBundles(extraDirs))
+  if (process.platform !== 'win32') return updateCatalog(new Map())
   const pf = process.env.ProgramW6432 || process.env.ProgramFiles || 'C:\\Program Files'
   const common = process.env.CommonProgramFiles || join(pf, 'Common Files')
   const roots = [
@@ -86,8 +92,6 @@ export async function scanPlugins(extraDirs = []) {
       join(pf86, 'Cakewalk', 'VstPlugins'),
     )
   if (process.env.LOCALAPPDATA) roots.push(join(process.env.LOCALAPPDATA, 'Programs', 'Common', 'VST3'))
-  if (typeof extraDirs === 'string') extraDirs = [extraDirs]
-  if (!Array.isArray(extraDirs)) throw new Error('Choose a plug-in file or folder.')
   const found = new Map()
   const seen = new Set()
   let budget = maxEntries
@@ -120,6 +124,10 @@ export async function scanPlugins(extraDirs = []) {
   for (const path of [...extraDirs.slice(0, 64), ...roots]) {
     if (typeof path === 'string' && /^[a-z]:[\\/]/i.test(path)) await visit(resolve(path)).catch(() => {})
   }
+  return updateCatalog(found)
+}
+
+function updateCatalog(found) {
   catalog.clear()
   for (const [id, data] of found) catalog.set(id, data)
   return Array.from(found.values(), (v) => ({ ...v.item })).sort((a, b) => a.name.localeCompare(b.name))
@@ -127,9 +135,9 @@ export async function scanPlugins(extraDirs = []) {
 
 function runHost(item, cwd, render, timeout, route) {
   return new Promise((ok, fail) => {
-    const exe = join(bin, item.architecture === 'x86' ? 'cure8host32.exe' : 'cure8host.exe')
+    const exe = join(bin, mac ? 'cure8host' : item.architecture === 'x86' ? 'cure8host32.exe' : 'cure8host.exe')
     const args = [item.format, item.path, route?.editor ? 'edit-render' : render ? 'render' : 'inspect']
-    if (route)
+    if (route && !mac)
       args.push(
         ...[
           route.channel,
@@ -138,7 +146,8 @@ function runHost(item, cwd, render, timeout, route) {
           route.address?.program ?? -1,
         ].map(String),
       )
-    const child = spawn(exe, args, {
+    if (mac) args.unshift(process.arch === 'arm64' ? '-arm64' : '-x86_64', exe)
+    const child = spawn(mac ? '/usr/bin/arch' : exe, args, {
       cwd,
       windowsHide: true,
       stdio: ['ignore', 'ignore', 'pipe'],
@@ -148,18 +157,18 @@ function runHost(item, cwd, render, timeout, route) {
     child.stderr.on('data', (b) => {
       if (detail.length < 1024) detail += b.toString('utf8').slice(0, 1024)
     })
-    child.once('error', (err) => fail(new Error('Cannot start the Windows plug-in host. ' + err.message)))
+    child.once('error', (err) => fail(new Error('Cannot start the plug-in host. ' + err.message)))
     const timer = setTimeout(() => {
       timedOut = true
-      child.kill()
+      child.kill('SIGKILL')
     }, timeout)
-    child.once('close', (code) => {
+    child.once('close', (code, signal) => {
       clearTimeout(timer)
       if (timedOut) return fail(new Error('The plug-in timed out. Its host was stopped.'))
-      if (code)
+      if (code !== 0)
         return fail(
           new Error(
-            detail.match(/CURE8: ([^\r\n]+)/)?.[1] || 'The plug-in host stopped unexpectedly (' + code + ').',
+            detail.match(/CURE8: ([^\r\n]+)/)?.[1] || 'The plug-in host stopped unexpectedly (' + (signal || code) + ').',
           ),
         )
       ok()
@@ -171,14 +180,13 @@ async function session(id, work) {
   const record = catalog.get(id)
   if (!record) throw new Error('Scan for plug-ins and select a local plug-in first.')
   const { item, size, modified } = record
-  const info = await lstat(item.path)
-  if (
-    !info.isFile() ||
-    info.isSymbolicLink() ||
-    info.size !== size ||
-    info.mtimeMs !== modified ||
-    (await realpath(item.path)).toLowerCase() !== item.path.toLowerCase()
-  ) {
+  const unchanged = async () => {
+    if (mac) return (await bundleStamp(item.path, record.executable)) === record.stamp
+    const info = await lstat(item.path)
+    return info.isFile() && info.size === size && info.mtimeMs === modified &&
+      (await realpath(item.path)).toLowerCase() === item.path.toLowerCase()
+  }
+  if (!(await unchanged().catch(() => false))) {
     throw new Error('This plug-in changed. Please scan and inspect it again.')
   }
   const cwd = await mkdtemp(join(tmpdir(), 'cure8-plugin-'))
@@ -263,12 +271,13 @@ export function renderPlugin(
 ) {
   return session(id, async (item, cwd) => {
     const routed = editor || address != null || channel != null
-    if (typeof editor !== 'boolean' || (routed && item.format !== 'VST2'))
+    if (mac && (address != null || channel != null)) throw Error('Bank routing requires VST2 on Windows.')
+    if (typeof editor !== 'boolean' || (!mac && routed && item.format !== 'VST2'))
       throw Error('Use a VST2 instrument for editor and MIDI routing.')
     if (channel != null && (!Number.isInteger(channel) || channel < 1 || channel > 16))
       throw Error('Choose a MIDI channel from 1 to 16.')
     if (address != null && (!address || typeof address !== 'object')) throw Error('Invalid bank and program.')
-    const route = routed ? { editor, channel: channel ?? 1, address: midiAddress(address) } : undefined
+    const route = mac ? { editor } : routed ? { editor, channel: channel ?? 1, address: midiAddress(address) } : undefined
     const src = wav ? unpackWav(wav) : { channels: 0, bytes: 0, frames: 0 }
     const rate = src.rate ?? sampleRate
     const total = duration == null ? src.frames : Math.round(duration * rate)

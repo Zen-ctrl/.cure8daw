@@ -6,8 +6,7 @@ namespace v3 {
 template<size_t N> string text(const TChar (&name)[N]) {
     size_t n=0;
     while(n<N && name[n]) ++n;
-    static_assert(sizeof(TChar)==sizeof(wchar_t));
-    return utf(reinterpret_cast<const wchar_t*>(name),int(n));
+    return utf(name,int(n));
 }
 
 struct Buses {
@@ -136,18 +135,11 @@ void freeze(IComponent* component, IAudioProcessor* processor, Changes& changes)
 }
 } // namespace v3
 
-static void processV3(HMODULE module,bool render) {
+template<class HostHandler>
+static void processV3Factory(Steinberg::IPluginFactory* factory,bool render,HostHandler& handler) {
     using namespace v3;
-    using Hook=bool (PLUGIN_API*)();
-    using Factory=IPluginFactory* (PLUGIN_API*)();
-    auto make=reinterpret_cast<Factory>(GetProcAddress(module,"GetPluginFactory"));
-    auto init=reinterpret_cast<Hook>(GetProcAddress(module,"InitDll"));
-    auto exitDll=reinterpret_cast<Hook>(GetProcAddress(module,"ExitDll"));
-    check(make && (!init || init()),"Invalid VST3 module.");
-    IPluginFactory* factory=make();
     check(factory,"No VST3 factory.");
     Application app;
-    Handler handler;
     auto factory3=get<IPluginFactory3>(factory,IPluginFactory3_iid);
     if(factory3) factory3->setHostContext(&app);
     IComponent* component=nullptr;
@@ -197,6 +189,7 @@ static void processV3(HMODULE module,bool render) {
     report.instrument=isInstrument || !component->getBusCount(kAudio,kInput);
     Changes changes;
     automate(ctrl,changes,render);
+    if(!render || request.editor) handler.prepare(ctrl,changes,render);
     if(render) freeze(component,processor,changes);
     if(a && b) {a->disconnect(b); b->disconnect(a);}
     if(a) a->release();
@@ -211,5 +204,4 @@ static void processV3(HMODULE module,bool render) {
     component->release();
     if(factory3) factory3->release();
     factory->release();
-    if(exitDll) exitDll();
 }

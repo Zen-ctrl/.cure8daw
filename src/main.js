@@ -42,6 +42,7 @@ const data = app.getPath('userData'),
   cache = join(data, 'ImportCache'),
   models = join(data, 'Models')
 const windows = process.platform === 'win32'
+const mac = process.platform === 'darwin'
 const immutableModel = !lite && !windows
 const disabledModel = join(data, 'bundled-model-disabled')
 const engineDir = lite && desktopRuntime.available ? enginePath(data) : runtime
@@ -144,6 +145,8 @@ const config = () => ({
   engine: engineReady(),
   system: { win32: 'Windows', darwin: 'macOS', linux: 'Linux' }[process.platform] || process.platform,
   windows,
+  mac,
+  arch: process.arch,
   immutableModel,
   engineMB: desktopRuntime.available ? Math.ceil(desktopRuntime.archiveBytes / 1e6) : 0,
   bundled: smallEnabled(),
@@ -554,7 +557,7 @@ let plugins = [],
   vxFile,
   vxBank
 handle('proteus', async (op) => {
-  if (!windows) throw Error('Native VST hosting and Proteus VX are available on Windows only.')
+  if (!windows) throw Error('Proteus VX requires Windows.')
   if (op === 'archive') return shell.openExternal('https://archive.org/details/proteus-vx_202103')
   if (op === 'copy') {
     if (!vxBank || vxBank.preview) throw Error('Choose an installed EXB bank first.')
@@ -578,9 +581,10 @@ handle('proteus', async (op) => {
   throw Error('Unknown Proteus action.')
 })
 handle('scan', async (mode) => {
-  if (!windows) throw Error('Native VST hosting and Proteus VX are available on Windows only.')
+  if (!windows && !mac) throw Error('VST3 hosting requires macOS or Windows.')
   let extras = []
   if (mode === 'vx') {
+    if (!windows) throw Error('Proteus VX requires Windows.')
     const path = await show(['openFile'], 'ProteusVX.dll', ['dll'])
     if (!path) return plugins
     if (!/^proteus[ _-]?vx\.dll$/i.test(basename(path)))
@@ -590,7 +594,7 @@ handle('scan', async (mode) => {
     const path = await show(
       [mode === 'dir' ? 'openDirectory' : 'openFile'],
       'VST plug-ins',
-      mode === 'dir' ? undefined : ['dll', 'vst3'],
+      mode === 'dir' ? undefined : mac ? ['vst3'] : ['dll', 'vst3'],
     )
     if (!path) return plugins
     extras = [path]
@@ -617,7 +621,7 @@ function trustedPlugin(id) {
     !granted.has(id) &&
     !confirm(
       'Load ' + item.name + '?',
-      'Open only plug-ins you trust. This native code runs with your Windows permissions in a separate process.\n\n' +
+      'Open only plug-ins you trust. This native code runs with your account permissions in a separate process.\n\n' +
         item.path,
       'Load plug-in',
     )
@@ -626,15 +630,15 @@ function trustedPlugin(id) {
   return item
 }
 handle('inspect', async (id) => {
-  if (!windows) throw Error('Native VST hosting and Proteus VX are available on Windows only.')
+  if (!windows && !mac) throw Error('VST3 hosting requires macOS or Windows.')
   if (!trustedPlugin(id)) return
   const result = await inspectPlugin(id)
   granted.add(id)
   return result
 })
 handle('plugin', (id, opts) => {
-  if (!windows) throw Error('Native VST hosting and Proteus VX are available on Windows only.')
-  if (opts?.editor) {
+  if (!windows && !mac) throw Error('VST3 hosting requires macOS or Windows.')
+  if (opts?.editor && windows) {
     if (!isVX(plugins.find((p) => p.id === id))) throw Error('Choose a scanned Proteus VX instrument.')
     if (!trustedPlugin(id)) return null
   } else if (!granted.has(id)) throw Error('Load the plug-in first.')
@@ -820,9 +824,10 @@ handle('report', async (result) => {
     const native = pack(project, originals)
     const reopened = unpack(native)
     const played = result.verifyTakeExport.played === true
-    if (reopened.media.size !== (played ? 1 : 2) || !reopened.media.get(raw)?.equals(original))
+    const paired = result.verifyTakeExport.paired === true
+    if (reopened.media.size !== (played || paired ? 1 : 2) || !reopened.media.get(raw)?.equals(original))
       throw Error('Take did not round trip')
-    const base = played ? 'smoke-voice' : 'smoke-take'
+    const base = paired ? 'smoke-paired' : played ? 'smoke-voice' : 'smoke-take'
     const filename = join(process.cwd(), base + '.mid')
     await writeFile(filename, exported.mid)
     await writeFile(join(process.cwd(), base + '.wav'), original)

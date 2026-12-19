@@ -96,12 +96,13 @@ export function theory(s) {
    </div>
    <div class="row inference"><strong>From MIDI</strong><div class="group">${btn('readChords:clip', null, 'Use audible notes in this clip', 'Clip', s.songHarmony ? '' : 'on') + btn('readChords:song', null, 'Use audible MIDI tracks', 'Song', s.songHarmony ? 'on' : '')}</div>
    <span class="muted cut">${esc(label || (detected.length ? 'Estimated chords' : 'Try a clip with sustained chords or choose Song.'))}</span></div>
-   <div class="harmonyStrip detected">${detected
+   <div class="harmonyStrip detected" role="group" aria-label="Chords detected from MIDI">${detected
      .slice(0, 128)
-     .map(
-       (ch) =>
-         `<button data-do="hearMidi:${ch.pitches.join(',')}" data-theory="detected:${ch.pitches.join(',')}" title="Audition bar ${Math.floor(ch.start / 4) + 1}, beat ${+((ch.start % 4) + 1).toFixed(2)}. Drag to a track."><span>${ch.roman}</span>${esc(ch.label)}</button>`,
-     )
-     .join('')}${detected.length > 128 ? 'First 128 changes' : ''}</div>
+     .map((ch) => {
+       const pitches = ch.pitches.join(',')
+       const position = `bar ${Math.floor(ch.start / 4) + 1}, beat ${+((ch.start % 4) + 1).toFixed(2)}`
+       return `<button data-do="hearMidi:${pitches}" data-theory="detected:${pitches}" aria-label="${esc(ch.roman)} ${esc(ch.label)}, ${position}" title="Audition ${position}. Drag to a track."><span>${esc(ch.roman)}</span><b>${esc(ch.label)}</b></button>`
+     })
+     .join('')}${detected.length > 128 ? '<small>First 128 changes</small>' : ''}</div>
   </section></div>`
 }

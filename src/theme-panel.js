@@ -14,6 +14,7 @@ import {
   setCanvasColors,
 } from './theme.js'
 import { icon, escape as esc, refreshThemeCanvases } from './views.js'
+import { keyHint } from './key-hints.js'
 
 const api = window.studio
 const doc = document.documentElement
@@ -211,7 +212,7 @@ async function readDrop(file) {
 export function openThemes(toast, file) {
   const dlg = document.getElementById('dialog')
   if (dlg.open) return
-  dlg.innerHTML = html
+  dlg.innerHTML = keyHint(html)
   const host = dlg.firstElementChild,
     $ = (s) => host.querySelector(s),
     $$ = (s) => Array.from(host.querySelectorAll(s)),

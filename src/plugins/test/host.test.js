@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url'
 import {scanPlugins,inspectPlugin,renderPlugin} from '../index.js'
 
 const dir=process.env.CURE8_FIXTURES
+const mac=process.platform==='darwin'
 const rate=48000
 function sample(b,i,c=0) {return b.readInt16LE(44+i*4+2*c)}
 function audio(float=false) {
@@ -24,11 +25,12 @@ function audio(float=false) {
 
 test('plug-in registry and isolated offline processing',{skip:!dir && 'Build the local test fixtures first'},async t=>{
   const scan=async path=>(await scanPlugins([path])).filter(p=>p.path.startsWith(dir+sep))
-  const single=await scan(join(dir,'fixture2-0.dll'))
+  const single=await scan(join(dir,mac?'Cure Test ③-0.vst3':'fixture2-0.dll'))
   assert.equal(single.length,1)
   const plugins=await scan(dir)
-  assert.equal(plugins.length,6)
-  const expected = ['fixture2-0.dll','fixture2-1.dll','fixture2-x86-0.dll','fixture2-x86-1.dll',
+  assert.equal(plugins.length,mac?2:6)
+  const expected = mac ? ['Cure Test ③-0.vst3','Cure Test ③-1.vst3'] :
+    ['fixture2-0.dll','fixture2-1.dll','fixture2-x86-0.dll','fixture2-x86-1.dll',
     'fixture3-0.vst3',join('Keys ③.vst3','Contents','x86_64-win','fixture3-1.vst3')]
   assert.deepEqual(plugins.map(p=>p.path).sort(),expected.map(p=>join(dir,p)).sort())
   assert.ok(plugins.some(p=>p.id===single[0].id))
@@ -38,11 +40,12 @@ test('plug-in registry and isolated offline processing',{skip:!dir && 'Build the
     const v3=p.format==='VST3'
     const ctrl=v3?42:0
     await t.test(p.name+' '+p.format,async()=>{
-      assert.equal(p.architecture,p.name.includes('x86')?'x86':'x64')
+      assert.equal(p.architecture,mac?process.arch:p.name.includes('x86')?'x86':'x64')
+      if(mac) assert.equal(p.format,'VST3')
       const meta=await inspectPlugin(p.id)
       assert.equal(meta.name,v3?'Cure Test Three':'Cure Test Two')
       assert.equal(meta.instrument,synth)
-      assert.equal(meta.editor,!v3 && synth)
+      assert.equal(meta.editor,(mac || !v3) && synth)
       assert.deepEqual(meta.presets,['Half','Full'])
       assert.deepEqual(meta.parameters,[{id:ctrl,name:v3?'Lével':'Level',value:0.5,unit:''}])
       const params={[ctrl]:0.25}
@@ -105,6 +108,19 @@ test('plug-in registry and isolated offline processing',{skip:!dir && 'Build the
         await assert.rejects(renderPlugin(p.id,{...options,editor:true,parameters:{0:0}}),/canceled/i)
         await assert.rejects(renderPlugin(p.id,{...options,editor:true,parameters:{0:.125}}),/silent/i)
       })
+    } else if(mac && synth) {
+      await t.test('VST3 editor changes reach the same processor and cancel discards the request',async()=>{
+        const options={duration:.05,sampleRate:rate,bpm:120,editor:true,
+          notes:[{start:0,duration:.05,pitch:64,velocity:1}]}
+        const b=await renderPlugin(p.id,{...options,parameters:{42:.25}})
+        assert.equal(sample(b,0),24576)
+        assert.equal(sample(b,1199),24576)
+        assert.equal(sample(b,1200),0)
+        await assert.rejects(renderPlugin(p.id,{...options,parameters:{42:0}}),/canceled/i)
+        await assert.rejects(renderPlugin(p.id,{...options,notes:[]}),/silent/i)
+      })
+    } else if(mac) {
+      await assert.rejects(renderPlugin(p.id,{wav:audio(),editor:true}),/does not provide/i)
     } else if(!v3) {
       await assert.rejects(renderPlugin(p.id,{wav:audio(),editor:true}),/does not provide an editor/i)
     } else {
@@ -112,12 +128,14 @@ test('plug-in registry and isolated offline processing',{skip:!dir && 'Build the
     }
   }
   await t.test('stale scans cannot authorize replaced plug-ins',async()=>{
-    const p = single[0], s = await stat(p.path)
+    const p = single[0]
+    const path = mac ? join(p.path,'Contents','MacOS','CureTest0') : p.path
+    const s = await stat(path)
     try {
-      await utimes(p.path,s.atime,new Date(s.mtimeMs+5000))
+      await utimes(path,s.atime,new Date(s.mtimeMs+5000))
       await assert.rejects(inspectPlugin(p.id),/changed/)
     } finally {
-      await utimes(p.path,s.atime,s.mtime)
+      await utimes(path,s.atime,s.mtime)
     }
   })
 })

@@ -1,9 +1,10 @@
 # Offline plug-ins on Windows
 
-The Electron broker scans PE export tables without loading the modules. It searches common system VST folders, the per-user VST3 folder and user-selected folders or files. A VST3 bundle is resolved through Contents/x86_64-win. Selecting a plug-in to inspect or freeze starts a dedicated helper.
+On Windows the Electron broker scans PE export tables without loading the modules. It searches common system VST folders, the per-user VST3 folder and user-selected folders or files. A VST3 bundle is resolved through Contents/x86_64-win. Selecting a plug-in to inspect or freeze starts a dedicated helper.
 
 | Module | Helper | Audio and note input |
 |---|---|---|
+| macOS arm64 or x64 VST3 | cure8host | Matching architecture, first audio component, main and event buses, optional Cocoa editor |
 | Windows 64-bit VST3 | cure8host.exe | First audio component, first main bus and event bus |
 | Windows 64-bit VST2 | cure8host.exe | First stereo pair or mono, MIDI channel 1 by default, 1–16 via the broker |
 | Windows 32-bit VST2 | cure8host32.exe | First stereo pair or mono, MIDI channel 1 by default, 1–16 via the broker |
@@ -11,6 +12,10 @@ The Electron broker scans PE export tables without loading the modules. It searc
 Open only plug-ins you trust. The helper runs under the current Windows account. A separate process contains many plug-in crashes and allows the broker to stop an unresponsive render. It gives no protection against a malicious plug-in.
 
 ## Proteus VX
+
+On Mac, scan the system or user Library/Audio/Plug-Ins/VST3 directory, or choose a trusted VST3 bundle. Discovery reads metadata and binary headers. Inspecting or rendering runs third-party code with your account permissions in a separate process. An Apple silicon app accepts arm64 or universal plug-ins. An Intel app accepts x86_64 or universal plug-ins. No AU, VST2 or cross-architecture bridge is included on Mac.
+
+Select a MIDI track for an instrument or an audio track for an effect. For a plug-in with a compatible editor, choose a sound in the editor and render in the same session. Keep the original track to revise the performance. The render produces audio, without a live insert or persistent plug-in state. Test your library with a short clip first. Commercial products may require separate licensing and have not been individually verified.
 
 The [Proteus panel](../../docs/proteus.md) can read a local EXB directory or the verified preset index from the linked ZIP without running its DLL. Only a user-confirmed VST2 helper can open the instrument editor. The native editor and the render share one instance. This does not retain the plug-in state between separate renders.
 

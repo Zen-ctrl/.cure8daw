@@ -4,6 +4,7 @@ import { clamp } from './music.js'
 import { capture, destination } from './transfers.js'
 import { showLanding, snapBeat, transferBeat, transferDuration } from './snapping.js'
 import { timeLabel } from './arrangement.js'
+import { keyHint } from './key-hints.js'
 const api = window.studio
 const tab = (id, state) => ({ id, state, undo: [], redo: [], chat: [], prompt: '', scroll: [0, 0], beat: 0 })
 const pos = (el) => (el ? [el.scrollLeft, el.scrollTop] : [0, 0])
@@ -36,7 +37,7 @@ export function createWorkspace(state, hooks) {
           t,
         ) => `<div class="projectTab ${t === active ? 'selected' : peer === t ? 'paired' : ''}" data-project="${t.id}" draggable="true">
     <button role="tab" aria-selected="${t === active}" data-do="focus:${t.id}" title="${esc(t.state.p.name)}${t.state.dirty ? ' · Unsaved' : ''}"><span style="color:${tint(t)}">${icon('AudioLines')}</span><span class="cut">${esc(t.state.p.name)}</span>${t.state.dirty ? '<em></em>' : ''}</button>
-    <button data-do="closeDoc:${t.id}" title="Close tab · Ctrl+W">${icon('X')}</button></div>`,
+    <button data-do="closeDoc:${t.id}" title="Close tab · ${keyHint('Ctrl+W')}">${icon('X')}</button></div>`,
       )
       .join('')
     strip.scrollLeft = old

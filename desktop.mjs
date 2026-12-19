@@ -47,6 +47,11 @@ export function plan(host, lite, stage) {
   config.artifactName = prefix + '.${ext}'
   const icon = join(stage, 'icon.png')
   if (mac) {
+    config.extraResources.push({
+      from: join(stage, 'plugins'),
+      to: 'plugins',
+      filter: ['cure8host', 'NOTICE.txt', 'cure8host-source.zip'],
+    })
     config.mac = {
       icon,
       category: 'public.app-category.music',
@@ -190,6 +195,8 @@ export async function packageDesktop(lite) {
   try {
     const { config, targets, artifacts } = plan(host, lite, stage)
     await makeIcon(stage)
+    if (process.platform === 'darwin')
+      run('/bin/bash', ['src/plugins/native/build-mac.sh', join(stage, 'plugins')])
     if (!lite) await prepareFull(stage, host)
     const built = await build({ targets, config, publish: 'never' })
     const sums = []

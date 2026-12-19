@@ -30,7 +30,7 @@ node desktop/verify.mjs
 
 Files and SHA256SUMS appear in
 `dist/desktop/<Linux-x64|macOS-arm64|macOS-x64>/<Full|Lite>/`. For example,
-`cure8daw-0.15.0-macOS-arm64-Full.dmg`. The output names follow the version
+`cure8daw-0.16.0-macOS-arm64-Full.dmg`. The output names follow the version
 in `package.json`. Workflow artifacts are retained for seven days. Extract
 the artifact before checking the sums. On Linux give the AppImage execute
 permission if the artifact archive lost its executable bit.
@@ -78,7 +78,10 @@ replace only the affected cache entry before trying again.
   optional verified engine download on Linux x64 and Apple silicon. The
   pinned upstream release lacks a prebuilt Intel Mac archive, so Intel Lite
   uses connections only.
-- Native VST2/VST3 hosting, Proteus VX, Windows speech dictation and the
+- macOS builds require Xcode command-line tools. The build compiles and signs
+  a universal helper and tests VST3 instruments, effects and a test editor.
+  Use a VST3 matching the app architecture. See [plug-ins](../src/plugins/README.md).
+- VST2 hosting, Proteus VX, Windows speech dictation and the
   pinned Laya installer currently require Windows. Normal microphone
   recording and the optional Python Freefall review path remain separate.
   Use the existing `prepare.ps1` and `pack.mjs` workflow for Windows.

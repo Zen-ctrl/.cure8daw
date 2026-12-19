@@ -11,10 +11,15 @@ function durations(grid) {
   return choices
 }
 
-function fits({ ticks, dots }, pos, length, beat, rest) {
+function fits({ ticks, dots }, pos, length, beat, rest, group) {
   if (ticks > length) return false
   // Keep silence grouped on the metrical grid. An empty bar is a whole rest.
-  if (rest) return !dots && pos % ticks === 0
+  if (rest) {
+    if (group && dots && ticks < beat) return pos % beat === 0 || (pos + ticks) % beat === 0
+    return !dots && pos % ticks === 0
+  }
+  // Keep an isolated syncopated eighth intact unless it straddles mid-bar.
+  if (group && ticks === beat / 2 && length === ticks && (pos % (beat * 2)) + ticks <= beat * 2) return true
   if (ticks <= beat) return (pos % beat) + ticks <= beat
   if (pos % beat) return false
   // Show the middle of a bar when a syncopated phrase crosses it. Preserve
@@ -22,17 +27,18 @@ function fits({ ticks, dots }, pos, length, beat, rest) {
   return ticks >= 2 * beat || (pos % (2 * beat)) + ticks <= 2 * beat
 }
 
-function emit(events, from, to, heads, next, choices, beat) {
+function emit(events, from, to, heads, next, choices, beat, group) {
   const rest = heads.length === 0
   const continuing = new Set(next.filter((n) => n.from < to).map((n) => n.pitch))
   while (from < to) {
-    const { ticks, value, dots } = choices.find((choice) => fits(choice, from, to - from, beat, rest))
+    const { ticks, value, dots } = choices.find((choice) => fits(choice, from, to - from, beat, rest, group))
     events.push({
       start: from / beat,
       duration: ticks / beat,
       value,
       dots,
       rest,
+      ...(heads.some((n) => n.short && n.from === from) ? { short: true } : {}),
       notes: heads.map(({ pitch, index, velocity, from: onset }) => ({
         pitch,
         index,
@@ -42,6 +48,26 @@ function emit(events, from, to, heads, next, choices, beat) {
       })),
     })
     from += ticks
+  }
+}
+
+// A sequencer often gates an eighth note to half its length. For reading, close
+// at most a sixteenth before the next attack and mark short gates as
+// staccato. Never move attacks, bridge a bar line or change the source.
+function groupGates(starts, beat) {
+  if (beat < 4) return
+  const half = beat / 2
+  const onsets = [...starts.keys()].sort((a, b) => a - b)
+  for (let i = 0; i + 1 < onsets.length; i++) {
+    const next = onsets[i + 1]
+    for (const n of starts.get(onsets[i])) {
+      const gap = next - n.to
+      const span = next - n.from
+      if (gap <= 0 || gap > beat / 4 || ![half, half * 1.5, beat].includes(span)) continue
+      if ((n.from % (beat * 4)) + span > beat * 4) continue
+      n.short = gap * 2 >= span
+      n.to = next
+    }
   }
 }
 
@@ -79,7 +105,10 @@ function collect(notes, first, last, beat, endBeat) {
  * Values are undotted VexFlow duration strings. Add rest and dot notation when
  * engraving. Pair tied heads by pitch, since a chord can gain or lose members.
  */
-export function rhythmMeasures(notes, { grid = 16, startBar = 0, barCount = 4, endBeat = Infinity } = {}) {
+export function rhythmMeasures(
+  notes,
+  { grid = 16, startBar = 0, barCount = 4, endBeat = Infinity, group = false } = {},
+) {
   if (![8, 16, 32].includes(grid)) throw new RangeError('Choose a rhythm grid of 8, 16 or 32.')
   if (
     !Number.isSafeInteger(startBar) ||
@@ -95,6 +124,7 @@ export function rhythmMeasures(notes, { grid = 16, startBar = 0, barCount = 4, e
   const last = (startBar + barCount) * grid
   const beat = grid / 4
   const starts = collect(notes, first, last, beat, endBeat)
+  if (group) groupGates(starts, beat)
   const choices = durations(grid)
   const measures = []
   const active = new Map()
@@ -125,7 +155,7 @@ export function rhythmMeasures(notes, { grid = 16, startBar = 0, barCount = 4, e
     }
     if (!changed) continue
     const next = Array.from(active.values(), (stack) => stack.at(-1)).sort((a, b) => a.pitch - b.pitch)
-    if (tick > first) emit(measures.at(-1).events, from, tick, heads, next, choices, beat)
+    if (tick > first) emit(measures.at(-1).events, from, tick, heads, next, choices, beat, group)
     if (tick < last && tick % grid === 0) measures.push({ bar: tick / grid, start: tick / beat, events: [] })
     heads = next
     from = tick

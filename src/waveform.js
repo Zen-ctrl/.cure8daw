@@ -1,3 +1,4 @@
+import { keyHint } from './key-hints.js'
 import { clamp } from './music.js'
 import { media } from './sound.js'
 import { clipWindow } from './reverse-clip.js'
@@ -160,20 +161,20 @@ export function mountWave(el, s, t, c, { btn, esc, icon }) {
           edit('transcribe', 'Piano', 'Extract notes into a new track', 'Audio to MIDI', 'convertControl')
         : '') +
       edit('relink', 'FolderOpen', 'Relink audio file', 'Relink') +
-      edit('splitclip', 'Scissors', 'Split at the playhead · Ctrl+E', 'Split') +
-      edit('duplicate', 'Copy', 'Duplicate this clip · Ctrl+D', 'Duplicate')
+      edit('splitclip', 'Scissors', keyHint('Split at the playhead · Ctrl+E'), 'Split') +
+      edit('duplicate', 'Copy', keyHint('Duplicate this clip · Ctrl+D'), 'Duplicate')
   el.innerHTML = `<section id="waveEditor">
     <div class="toolrow row" id="waveBar">
       <div class="row waveMeta" title="${esc(name)} · ${clock(seconds, 3)} · ${format}">${icon('AudioLines')}<b class="cut">${esc(name)}</b><span>${clock(seconds, 3)}</span><span class="waveFormat">${format}</span></div>
       <span class="push"></span>${actions}<span class="vline"></span>
       <div class="group waveScale">
-        ${btn('waveOut', 'Minus', 'Zoom out · Ctrl + scroll down')}
+        ${btn('waveOut', 'Minus', keyHint('Zoom out · Ctrl + scroll down'))}
         <button data-do="waveFit" title="Fit the entire clip" aria-label="Fit the entire clip">Fit</button>
-        ${btn('waveIn', 'Plus', 'Zoom in · Ctrl + scroll up')}
+        ${btn('waveIn', 'Plus', keyHint('Zoom in · Ctrl + scroll up'))}
       </div>
     </div>
     <div id="waveScroll">
-      <div id="waveGrid" title="Click or drag to seek · Ctrl + scroll to zoom">
+      <div id="waveGrid" title="${keyHint('Click or drag to seek · Ctrl + scroll to zoom')}">
         <div id="waveWindow">
           <div class="waveRuler"></div>
           <div class="wavePlot">

@@ -170,7 +170,7 @@ const catalog = entries.map(([kind, title, action, keywords, focus]) => ({
   kind,
   title,
   action,
-  keywords,
+  keywords: /\bctrl\b/i.test(keywords) ? keywords + ' cmd' + (action === 'redo' ? ' shift z' : '') : keywords,
   focus,
   detail: kind === 'Command' ? 'Studio command' : kind === 'Setting' ? 'Studio settings' : 'Workspace',
 }))

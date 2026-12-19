@@ -342,18 +342,21 @@ export function createTakeStudio({
             : get('micMethod').value,
     }
   }
+  function playState(button, active) {
+    button.classList.toggle('on', active)
+    button.setAttribute('aria-pressed', String(active))
+    const pair = button.dataset.do === 'take:play:pair'
+    button.innerHTML = icon(active ? 'Square' : 'Play') + (pair ? (active ? 'Stop both' : 'Play together') : '')
+  }
   function stopPreview() {
     token++
-    if (preview) {
-      preview.onended = null
-      preview.stop()
-      preview.disconnect()
-      preview = null
+    for (const source of preview || []) {
+      source.onended = null
+      source.stop()
+      source.disconnect()
     }
-    for (const el of dialog.querySelectorAll('.takePlay.on')) {
-      el.classList.remove('on')
-      el.innerHTML = icon('Play')
-    }
+    preview = null
+    for (const el of dialog.querySelectorAll('.takePlay.on')) playState(el, false)
   }
   function cancel() {
     stopAudition()
@@ -452,6 +455,7 @@ export function createTakeStudio({
       `<section id="takeReview" class="takePanel">
     <div class="takeSummary"><div>${icon('AudioLines')}<b>${esc(raw.name)}</b></div><span>${buf ? seconds(buf) + ' · ' + buf.sampleRate / 1000 + ' kHz' : 'Offline'} · ${state().p.bpm} BPM</span></div>
     <canvas id="takeShape" aria-label="Original recording and selected MIDI notes"></canvas>
+    ${current && buf ? `<div class="takeCompare">${btn('take:play:pair', 'Play', 'Preview both from their clip starts for up to 30 seconds', 'Play together', 'takePlay')}<span>Original WAV + ${display[key]}</span></div>` : ''}
     <div class="takeSection"><div class="takeTitle">AUDIO <span>Original kept</span><span class="push"></span>${!set.clean ? btn('take:clean', 'WandSparkles', 'Reduce rumble and quiet gaps on a separate track', 'Clean audio', 'takeAccent') : ''}</div>
     ${version(set.raw)}${set.clean ? version(set.clean) : ''}</div>
     <div class="takeSection"><div class="takeTitle">MIDI <span>${versions.length ? 'Editable tracks' : 'No draft yet'}</span><span class="push"></span>${current ? `<label class="takeSnap"><input id="takeGrid" type="checkbox" ${session.grid ? 'checked' : ''}> Snap to grid</label>${btn('take:tidy', 'WandSparkles', 'Tidy short breaks and stray notes on a new track', 'Clean MIDI', 'takeAccent')}` : ''}</div>
@@ -513,10 +517,7 @@ export function createTakeStudio({
     paintCorrection()
     if (playing) {
       const button = dialog.querySelector(`[data-do="${playing}"]`)
-      if (button) {
-        button.classList.add('on')
-        button.innerHTML = icon('Square')
-      }
+      if (button) playState(button, true)
     }
   }
 
@@ -893,7 +894,8 @@ export function createTakeStudio({
     get('arrange').revealTrack?.(row.i, row.j)
     cancel()
   }
-  async function play(row, role) {
+  async function play(row, role, original) {
+    if (!row || (original && !isMidi(row))) throw Error('Choose a MIDI take first.')
     const button = dialog.querySelector(`[data-do="take:play:${role}"]`)
     const stop = button?.classList.contains('on')
     stopPreview()
@@ -902,8 +904,7 @@ export function createTakeStudio({
       ctx = audio.ensure()
     await ctx.resume()
     if (token !== check || !dialog.open) return
-    button?.classList.add('on')
-    if (button) button.innerHTML = icon('Square')
+    if (button) playState(button, true)
     try {
       const midi = isMidi(row),
         p = state().p
@@ -918,15 +919,26 @@ export function createTakeStudio({
         : media.get(row.c.audioId)
       if (token !== check || !dialog.open) return
       if (!buffer) throw Error('Recording is offline.')
-      const source = (preview = ctx.createBufferSource()),
-        gain = ctx.createGain()
-      source.buffer = buffer
-      gain.gain.value = midi ? 0.25 : 0.8
-      source.connect(gain).connect(ctx.destination)
-      source.onended = () => {
-        if (preview === source) stopPreview()
+      const raw = original && media.get(original.c.audioId)
+      if (original) fullSource(original, raw, p.bpm)
+      const sources = (preview = [])
+      const add = (sound, level) => {
+        const source = ctx.createBufferSource()
+        const gain = ctx.createGain()
+        source.buffer = sound
+        gain.gain.value = level
+        source.connect(gain).connect(ctx.destination)
+        sources.push(source)
       }
-      source.start()
+      add(buffer, midi ? 0.25 : 0.8)
+      if (original) add(raw, 0.6)
+      // Schedule the two sources on one audio clock without touching timeline mute or solo.
+      const when = ctx.currentTime + 0.01
+      const longest = sources.reduce((a, b) => a.buffer.duration >= b.buffer.duration ? a : b)
+      longest.onended = () => {
+        if (preview === sources) stopPreview()
+      }
+      for (const source of sources) source.start(when, 0, Math.min(original ? 30 : Infinity, source.buffer.duration))
     } catch (e) {
       if (check === token) stopPreview()
       throw e
@@ -935,6 +947,7 @@ export function createTakeStudio({
   async function action(op, key) {
     const set = group()
     const row = set[key]
+    if (op === 'play' && key === 'pair') return play(set[session.role], key, set.raw)
     if (op === 'play') return play(row, key)
     if (op === 'correct') {
       void correct(session.model)
