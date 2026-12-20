@@ -1,8 +1,10 @@
 # CURE8
 
-**0.18.0 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+**0.19.0 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
 
 Record audio and MIDI, arrange tracks, edit notes, read scores and mix offline. Open the included *Afterimage* session to explore the tools. CURE8 is free software under GPL-3.0-or-later. See the [third-party notices](THIRD_PARTY.md) for the engine, model, fonts and other dependencies.
+
+[Writing tools and guided lessons](docs/writing.md) · [Circuit instrument panels](docs/circuit.md)
 
 ![CURE8 arrangement and piano roll](docs/arrangement.png)
 
@@ -155,7 +157,7 @@ Click **Connect AI** or the current model name under the prompt. You can also us
 
 ### Control the session
 
-**Ask** returns text. **Edit** uses the same 53-command catalog for Qwen, compatible endpoints and connected agents. Click **53 commands** to search the available actions and fields. Examples include “Pan track 2 50% left”, “Set the key to D harmonic minor”, “Open guitar tabs for this track” and “Add four bars of drums”. For exact control, paste a command or batch as JSON into Edit. For example, this creates a piano part and opens its score.
+**Ask** returns text. **Edit** uses the same 56-command catalog for Qwen, compatible endpoints and connected agents. Click **56 commands** to search the available actions and fields. Examples include “Pan track 2 50% left”, “Set the key to D harmonic minor”, “Open guitar tabs for this track” and “Add four bars of drums”. For exact control, paste a command or batch as JSON into Edit. For example, this creates a piano part and opens its score.
 
 ```json
 {"commands":[{"action":"setProject","root":"D","scale":"Harmonic minor"},{"action":"progression","degrees":[1,4,5,1],"beats":4,"seventh":true},{"action":"score","part":"piano"}]}

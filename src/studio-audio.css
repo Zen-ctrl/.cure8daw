@@ -1,0 +1,84 @@
+#dialog:has(#deviceTools),
+#dialog:has(#renderOptions) {
+  width: min(600px, 93vw);
+}
+#dialog :is(#deviceTools, #renderOptions) .mixGrid {
+  display: grid;
+  gap: 10px 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 10px 0 14px;
+}
+#dialog :is(#deviceTools, #renderOptions) .mixGrid label {
+  margin: 0;
+  min-width: 0;
+}
+#dialog :is(#deviceTools, #renderOptions) select {
+  display: block;
+  margin-top: 5px;
+  text-overflow: ellipsis;
+}
+#dialog :is(#deviceTools, #renderOptions) .row,
+#dialog:has(#deviceTools) > .row {
+  flex-wrap: wrap;
+}
+#dialog #deviceTools .audioActions [hidden] {
+  display: none;
+}
+#dialog #deviceTools .audioActions button {
+  white-space: normal;
+}
+#dialog #deviceTools .audioActions button:disabled,
+#dialog :is(#deviceTools, #renderOptions) select:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#dialog #deviceTools {
+  margin: 12px 0;
+  padding-block: 4px 10px;
+  border-block: 1px solid var(--line);
+}
+#deviceSummary,
+#mixHint,
+#deviceFeedback,
+#midiOutputList {
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+#deviceFeedback:not(:empty),
+#midiOutputList:not([hidden]) {
+  margin-top: 6px;
+}
+#midiOutputList summary {
+  cursor: pointer;
+  color: var(--dim);
+}
+#deviceTools #deviceMicLevel:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+#deviceMicLevel meter {
+  flex: 1;
+  height: 1.25em;
+}
+#mixSummary {
+  padding: 12px;
+  background: var(--solid-panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  margin: 8px 0 15px;
+}
+#renderOptions #mixSave:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 500px) {
+  #dialog :is(#deviceTools, #renderOptions) .mixGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

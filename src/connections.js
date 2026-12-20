@@ -50,7 +50,7 @@ export function connections(config, automatic, count) {
  </section>
  <div class="row"><b>Music controls</b><span class="push"></span><select id="approval" aria-label="Agent control policy">${opts({ review: 'Review every request', auto: 'Apply trusted edits directly' }, automatic ? 'auto' : 'review')}</select></div>
  <p>${automatic ? 'Connected agents can change your music and start playback immediately. Undo reverses a batch of edits.' : 'Check the proposed steps in the sidebar before applying them.'} Files, recording, devices and plug-ins always need your approval.</p>
- <div class="row">${btn('catalog', 'ListMusic', 'Show command names and fields', count + ' commands') + btn('settings', 'Settings2', 'Audio and MIDI', 'Studio settings')}<span class="push"></span>${btn('dismiss', null, '', 'Done', 'primary')}</div>
+ <div class="row">${btn('catalog', 'ListMusic', 'Show command names and fields', count + ' commands') + btn('settings', 'Settings2', 'Audio and MIDI', 'Studio settings') + btn('studioReset','RotateCcw','','Restore defaults')}<span class="push"></span>${btn('dismiss', null, '', 'Done', 'primary')}</div>
  </div>`
 }
 export function toolList(tools) {

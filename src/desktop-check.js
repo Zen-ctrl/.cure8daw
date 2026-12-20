@@ -44,6 +44,18 @@ export async function checkDesktop({
   assert(query && query === document.activeElement, 'Search shortcut failed')
   query.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
   assert(!document.querySelector('#dialog').open, 'Find failed to dismiss')
+  if (config.windows || config.mac) {
+    await act('circuit')
+    const rack = document.querySelector('#circuitShelf')
+    const models = () => rack.querySelectorAll('[data-circuit-model]')
+    assert(models().length === 20 && !rack.querySelector('[data-circuit-open]'), 'Circuit startup')
+    const input = rack.querySelector('input')
+    input.value = 'sh 101'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    assert(models().length === 1 && models()[0].dataset.circuitModel === 'sh101', 'Circuit search')
+    assert(rack.querySelector('.ctDetails svg')?.clientWidth > 100, 'Circuit cover')
+    await act('dismiss')
+  }
   select(0)
   await act('tabTheory')
   const editor = document.querySelector('#editor')

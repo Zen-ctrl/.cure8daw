@@ -19,9 +19,10 @@ import { findBank, readBank } from './plugins/banks.js'
 import { previewComposer } from './plugins/composer-zip.js'
 import { scanPlugins, registerPlugin, inspectPlugin, renderPlugin } from './plugins/index.js'
 import { createDesktopLibrary } from './library-desktop.js'
-const lite = app.isPackaged
-  ? JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')).cure8Edition === 'lite'
-  : process.argv.includes('--lite')
+import { circuitModel, checkCircuitAudio } from './plugins/circuit.js'
+const packaged = app.isPackaged ? JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')) : null
+const lite = packaged ? packaged.cure8Edition === 'lite' : process.argv.includes('--lite')
+const circuitPreview = packaged?.cure8CircuitPreview === true
 import { install, remove, optional, installed } from './models.js'
 import {
   desktopRuntime,
@@ -36,6 +37,10 @@ const src = dirname(fileURLToPath(import.meta.url)),
   runtime = join(app.isPackaged ? process.resourcesPath : root, 'runtime')
 const page = join(src, 'index.html'),
   testing = process.argv.includes('--self-test')
+if (circuitPreview && !testing && !app.commandLine.hasSwitch('user-data-dir')) {
+  app.setPath('userData', join(app.getPath('appData'), 'CURE8 Circuit Preview'))
+  app.setPath('sessionData', app.getPath('userData'))
+}
 if (!testing && app.isPackaged && !app.requestSingleInstanceLock()) app.exit(0)
 const sampleTest = testing && !app.isPackaged && process.argv.includes('--live-sample')
 if (testing) app.setPath('userData', join(app.getPath('temp'), 'cure8-selftest-' + randomUUID()))
@@ -78,7 +83,7 @@ let locked = false,
   w,
   downloader,
   settings = { mode: lite ? 'off' : 'bundled' },
-  granted = new Set()
+  granted = new Map()
 const send = (topic, value) => {
   if (w && !w.isDestroyed()) w.webContents.send(topic, value)
 }
@@ -142,6 +147,7 @@ const config = () => ({
   path: ['server', 'harness'].includes(settings.mode) ? settings.path : undefined,
   tokenSet: !!sessionToken,
   lite,
+  circuitPreview,
   bridge: bridgeStatus(),
   engine: engineReady(),
   system: { win32: 'Windows', darwin: 'macOS', linux: 'Linux' }[process.platform] || process.platform,
@@ -626,10 +632,19 @@ handle('proteus', async (op) => {
   }
   throw Error('Unknown Proteus action.')
 })
+let circuitFolders = []
 handle('scan', async (mode) => {
   if (!windows && !mac) throw Error('VST3 hosting requires macOS or Windows.')
   let extras = []
-  if (mode === 'vx') {
+  if (mode === 'circuit') {
+    const result = await dialog.showOpenDialog(w, {
+      title: 'Choose local instrument folders',
+      properties: ['openDirectory', 'multiSelections'],
+    })
+    if (result.canceled || !result.filePaths.length) return plugins
+    circuitFolders = [...new Set([...result.filePaths, ...circuitFolders])].slice(0, 16)
+    extras = [...circuitFolders]
+  } else if (mode === 'vx') {
     if (!windows) throw Error('Proteus VX requires Windows.')
     const path = await show(['openFile'], 'ProteusVX.dll', ['dll'])
     if (!path) return plugins
@@ -681,16 +696,22 @@ handle('inspect', async (id) => {
   if (!item) return
   const result = await inspectPlugin(id)
   if (!plugins.includes(item)) throw Error('The plug-in selection changed. Load it again.')
-  granted.add(id)
+  // A reviewed plug-in can be generic (null) or have a Circuit profile.
+  granted.set(id, circuitModel(item, result))
   return result
 })
-handle('plugin', (id, opts) => {
+handle('plugin', async (id, opts) => {
   if (!windows && !mac) throw Error('VST3 hosting requires macOS or Windows.')
+  const circuit = granted.get(id)
   if (opts?.editor && windows) {
-    if (!isVX(plugins.find((p) => p.id === id))) throw Error('Choose a scanned Proteus VX instrument.')
+    const item = plugins.find((p) => p.id === id)
+    if (!isVX(item) && !(item?.format === 'VST2' && circuit))
+      throw Error('Choose a reviewed Circuit VST2 or Proteus VX instrument.')
     if (!trustedPlugin(id)) return null
   } else if (!granted.has(id)) throw Error('Load the plug-in first.')
-  return renderPlugin(id, opts)
+  const bytes = await renderPlugin(id, opts)
+  if (circuit) checkCircuitAudio(bytes)
+  return bytes
 })
 handle('updates', () => shell.openExternal('https://github.com/Zen-ctrl/.cure8daw/releases/latest'))
 const launchQueue = []

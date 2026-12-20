@@ -9,6 +9,7 @@ import { cleanTitle } from './web/policy.js'
 import { keys, scales } from './music.js'
 import { projectSampleSearch, browserItemRequest } from './shortcuts.js'
 import { visualSchema } from './visual-settings.js'
+import { pitchChoices, lessonTopics } from './writing-model.js'
 import { aidIntent, describeIdea } from './aid-data.js'
 import assets from './ai-assets.json' with { type: 'json' }
 import { serverName } from './runtime.js'
@@ -267,6 +268,9 @@ function commandSchema(names, multi, prompt, extension) {
   command('removeTrack mute solo', { track: int })
   command('duplicate quantize reverse humanize removeClip', targets)
   command('sort settings separate')
+  command('suggestNotes', {notes}, ['notes'])
+  command('lesson', {topic:choice(...lessonTopics)}, ['topic'])
+  command('renderOptions')
   command('transcribe', { mode: choice('melody', 'harmony', 'drums') }, ['mode'])
   command('freezeMidi', op('freeze', 'unfreeze'), ['op'])
   command('browser', op('show', 'hide', 'back', 'forward', 'reload', 'stop'), ['op'])
@@ -711,6 +715,47 @@ export function makeRequest(settings, { prompt, context, edit, tools }) {
   if (settings.mode === 'harness')
     return { body: { version: 1, mode: edit ? 'edit' : 'ask', prompt, context, tools } }
   const local = settings.mode !== 'server'
+  if (local && edit && Object.keys(tools).length === 1 && tools.suggestNotes && context.writingRequest) {
+    const phrase = context.completion
+    const allowed = pitchChoices(phrase)
+    if (!allowed.length) throw Error('Choose a clip within playable MIDI range.')
+    // A tiny model tends to echo the same number throughout a homogeneous
+    // array. Give each step its musical role and a bounded set of choices.
+    const center = phrase.notes.at(-1)?.pitch ?? 64
+    const home = allowed.reduce((best, n) => Math.abs(n-center) < Math.abs(best-center) ? n : best)
+    const near = allowed.indexOf(home)
+    const group = (...offsets) => {
+      const notes = offsets.map(i => allowed[near+i]).filter(Number.isInteger)
+      return notes.length ? notes : allowed
+    }
+    const roles = phrase.mode === 'drums'
+      ? [[36,41], [42,46], [38,36], [42,46,38]]
+      : phrase.mode === 'harmony'
+        ? [group(0,-2,2), group(-3,3,4,-4), group(-1,1,4,-3), group(0,2,-2)]
+        : [group(-1,0,1),group(2,-2,3,-3),group(0,-1,1),group(0,2,-2,-3,3)]
+    const fields = ['first','second','third','fourth']
+    const schema = obj({
+      action: choice('suggestNotes'),
+      ...Object.fromEntries(fields.map((k,i) => [k,{type:'integer', enum:roles[i]}])),
+    },['action',...fields])
+    return {body:{model:'local', stream:false, temperature:0.65, max_tokens:128,
+      messages:[
+        {role:'system',content:'Continue the music. Choose the first, second, third and fourth MIDI pitches. For harmony choose four chord roots. Follow the rhythm and style. Return only JSON.'},
+        {role:'user',content:JSON.stringify(phrase)+' /no_think'},
+      ],
+      response_format:{type:'json_schema',json_schema:{name:'suggestion',strict:true,schema}}
+    }}
+  }
+  if (edit && Object.keys(tools).length === 1 && tools.lesson) {
+    const schema = obj({ action:choice('lesson'), topic:choice(...lessonTopics) },['action','topic'])
+    return {body:{model:local?'local':settings.model, stream:false, temperature:0.1,max_tokens:120,
+      messages:[
+        {role:'system',content:'Choose the best music lesson for the request. Reply with only one JSON object with action lesson and topic melody, harmony, drums, mix or score.'},
+        {role:'user',content:prompt.slice(0,600)+(local?' /no_think':'')},
+      ],
+      response_format:local?{type:'json_schema',json_schema:{name:'lesson',strict:true,schema}}:{type:'json_object'}
+    }}
+  }
   const web =
     local && edit && Object.hasOwn(tools, 'browser')
       ? localBrowserRequest(prompt, context.project, context.browser)
@@ -980,6 +1025,8 @@ export async function askAI(dir, config, { prompt, context = {}, edit = false, t
   try {
     const result = await post(url, body, r.token, signal)
     const reply = answer(result, { harness: settings.mode === 'harness', edit, tools, phrase, advisor })
+    if (local && context.writingRequest && reply.action === 'suggestNotes')
+      return {action:'suggestNotes', pitches:[reply.first, reply.second, reply.third, reply.fourth]}
     return web ? web.check(reply) : reply
   } catch (e) {
     if (ctrl.signal.aborted) throw Error('Canceled.')

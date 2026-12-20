@@ -32,6 +32,9 @@ const legacy = {
   sort: 'Group tracks by instrument and name.',
 }
 const controls = {
+  suggestNotes: 'Preview only. Provide notes (1..24 objects with integer pitch 0..127, start, duration and optional velocity 0..1) in state.completion.start to end, in clip beats. User accepts at the piano roll.',
+  lesson: 'Open a lesson for review on a separate practice tab. topic melody, harmony, drums, mix or score.',
+  renderOptions: 'Open the WAV export options for the user to choose a format and destination.',
   workspace:
     'op focus, split, copyClipTo, copyTrackTo with project (1-based tab), or single with no project. Review required.',
   transcribe:
@@ -113,7 +116,7 @@ const reviewOnly = [
   'freezeMidi',
   'transcribe',
 ]
-const independent = ['history', ...reviewOnly]
+const independent = ['history','suggestNotes','lesson','renderOptions', ...reviewOnly]
 function browserControl(c) {
   const { op } = c
   const result = { action: 'browser', op }
@@ -219,6 +222,22 @@ function validateControl(c, p) {
     case 'history':
       only(c, ['op'], { count: range(1, 40, true) })
       check(['undo', 'redo'].includes(op), 'Choose undo or redo.')
+      break
+    case 'lesson':
+      only(c,['topic'])
+      check(['melody','harmony','drums','mix','score'].includes(c.topic),'Choose a lesson topic.')
+      break
+    case 'suggestNotes':
+      only(c,['notes'])
+      check(Array.isArray(c.notes) && indexIn(c.notes.length,24),'Suggest between 1 and 24 notes.')
+      for(const n of c.notes) {
+        check(isObject(n) && Object.keys(n).every(k=>['pitch','start','duration','velocity'].includes(k)) &&
+          numeric(n.pitch,0,127,true) && numeric(n.start,0,1e6) && numeric(n.duration,0.005,4.00001) &&
+          (n.velocity===undefined || numeric(n.velocity,0.001,1)), 'Invalid suggested note.')
+      }
+      break
+    case 'renderOptions':
+      only(c)
       break
     case 'freezeMidi':
       only(c, ['op'])
@@ -417,7 +436,7 @@ export function stage(s, raw, at, copyParts = () => {}) {
     labels,
     control,
     tail,
-    requiresReview: reviewOnly.includes(control?.action),
+    requiresReview: reviewOnly.includes(control?.action) || ['lesson','renderOptions'].includes(control?.action),
   }
 }
 

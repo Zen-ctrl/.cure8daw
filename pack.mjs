@@ -14,6 +14,12 @@ if (lite) {
   config.nsis.artifactName = 'cure8daw-${version}-Lite-Setup.exe'
   config.directories = { output: 'dist/lite' }
 }
+if (process.argv.includes('--circuit')) {
+  if (!lite || !process.argv.includes('--dir')) throw Error('Circuit preview requires --lite --dir.')
+  config.appId = 'studio.cure8.circuit.preview'
+  config.directories = { output: 'build-cache/circuit-preview' }
+  config.extraMetadata.cure8CircuitPreview = true
+}
 for (const required of [
   'build-cache/cure8.exe',
   'src/plugins/bin/cure8host.exe',

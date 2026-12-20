@@ -8,6 +8,10 @@ on:
         type: choice
         default: all
         options: [all, Linux-x64, macOS-arm64, macOS-x64]
+      draft_tag:
+        description: Optional existing draft tag to stage verified installers on after all tests pass
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -128,3 +132,59 @@ jobs:
           done
           dbus-run-session -- xvfb-run -a --server-args="-screen 0 1600x1000x24" node desktop/verify.mjs --lite --linux-desktop
           dbus-run-session -- xvfb-run -a --server-args="-screen 0 1600x1000x24" node desktop/verify.mjs --linux-desktop
+
+  stage-draft:
+    if: inputs.target == 'all' && inputs.draft_tag != '' && github.ref == 'refs/heads/main'
+    needs: [package, linux-desktop]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          pattern: cure8daw-*
+          path: packages
+      - name: Verify six installers and attach to the matching draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DRAFT_TAG: ${{ inputs.draft_tag }}
+        shell: python
+        run: |
+          import hashlib, json, os, pathlib, re, subprocess
+          tag = os.environ['DRAFT_TAG']
+          if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', tag):
+              raise ValueError("Expected a version tag")
+          def draft():
+              result = json.loads(subprocess.check_output(['gh','release','view',tag,
+                  '--json','isDraft,targetCommitish,tagName,assets']))
+              if not (result['isDraft'] and result['targetCommitish'] == os.environ['GITHUB_SHA']
+                      and result['tagName'] == tag):
+                  raise ValueError("Expected an existing draft targeted at this build")
+              return {a['name']:a['digest'] for a in result['assets']}
+          files = {}
+          for target in ('Linux-x64','macOS-x64','macOS-arm64'):
+              for edition in ('Full','Lite'):
+                  label = target + '-' + edition
+                  root = pathlib.Path('packages','cure8daw-' + label)
+                  base = 'cure8daw-' + tag[1:] + '-' + label
+                  main = base + ('.AppImage' if target.startswith('Linux') else '.dmg')
+                  expected = {main} if target.startswith('Linux') else {main, base + '.zip'}
+                  sums = (root/'SHA256SUMS').read_text().splitlines()
+                  hashes = {row.split('  ')[1]:row.split('  ')[0] for row in sums}
+                  if set(hashes) != expected or len(sums) != len(expected):
+                      raise ValueError(label)
+                  for name in expected:
+                      with (root/name).open('rb') as f:
+                          if hashlib.file_digest(f, 'sha256').hexdigest() != hashes[name]:
+                              raise ValueError(name)
+                  files[root/main] = 'sha256:' + hashes[main]
+          existing = draft()
+          for path, digest in files.items():
+              if path.name not in existing:
+                  subprocess.run(['gh','release','upload',tag,str(path)],check=True)
+              if draft().get(path.name) != digest:
+                  raise ValueError(path.name)
+              print('Verified', path.name, digest, flush=True)

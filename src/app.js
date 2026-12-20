@@ -22,6 +22,8 @@ import {
 import { proteusPanel } from './proteus.js'
 import { isVX, playableMidi, pluginNotes } from './plugins/vx.js'
 import { createLibrary } from './library-panel.js'
+import { circuitModel, auditionPhrase } from './plugins/circuit.js'
+import { openCircuit, openCircuitShelf } from './plugins/circuit-panel.js'
 import { updateBroadcast } from './broadcast.js'
 import { snapBeat } from './snapping.js'
 import { lockedPitch, fitNotes } from './scale-lock.js'
@@ -40,7 +42,9 @@ import {
 } from './arrangement.js'
 import { syncFades, unlinkFades, setFade } from './fades.js'
 import { openFades } from './fade-editor.js'
-import { audio, audible, events, media, wav, render, encodeMix } from './sound.js'
+import { audio, audible, db, events, media, wav, render, encodeMix } from './sound.js'
+import { openRenderOptions, renderPlan, encodeExport, resetRender } from './render-options.js'
+import { deviceTools, attachDeviceTools, deviceGroups, midiChannelMatch } from './device-tools.js'
 import { theoryAnswer, exact, harmonies } from './plans.js'
 import { connections, modelName, toolList, defaultPath } from './connections.js'
 import { catalog, tools, stage, stateOf } from './control.js'
@@ -99,6 +103,13 @@ import { monitorTake } from './take-monitor.js'
 import { voiceEcho } from './take-performance.js'
 import { captureMicrophone } from './microphone.js'
 import { installWeb } from './web/panel.js'
+import { setupCompletion } from './completion-panel.js'
+import { applyHistoryLimits, showHistorySettings, writingTools, confirmReset, resetWriting } from './writing-tools.js'
+import { installLocale, languageControl } from './locale.js'
+import { readHistoryLimits, syncHistory } from './history-budget.js'
+import { setupLessons } from './lessons.js'
+import { askForNotes } from './writing-model.js'
+let historyLimits = readHistoryLimits(), completion, lessons
 let web
 function initialState(p = demo()) {
   return {
@@ -188,10 +199,8 @@ function snapshot(label) {
 }
 function remember(label, prev = snapshot(label)) {
   undo.push(prev)
-  redo = []
-  const capacity =
-    s.p.tracks.length > 64 || s.p.tracks.reduce((n, t) => n + t.clips.length, 0) > 10000 ? 8 : 40
-  if (undo.length > capacity) undo.splice(0, undo.length - capacity)
+  redo.length = 0
+  syncHistory(undo, redo, historyLimits)
 }
 function changed(label, refresh = true, restart = true) {
   revision++
@@ -246,6 +255,7 @@ function restore(prev, next, action, count = 1) {
     s.t = snap.t
     s.c = snap.c
   }
+  syncHistory(undo, redo, historyLimits)
   fitSequence(s)
   if (s.p.visuals !== previousLook) s.visuals = readLook(s.p.visuals)
   s.n = -1
@@ -286,7 +296,11 @@ function sidebar() {
   const el = $('#thread'),
     top = el.scrollTop
   if (historyMode) {
-    el.innerHTML = `<div class="row"><h2>Changes</h2><span class="push"></span>${btn('history', 'X', 'Back to assistant')}</div><p>${undo.length} reversible edits</p>${undo
+    el.innerHTML = `<div class="row"><h2>Changes</h2><span class="push"></span>${btn('historySettings','Settings2','History settings') + btn('history', 'X', 'Back to assistant')}</div>
+    <div class="row">${btn('undo','Undo2','','Undo') + btn('redo','Redo2','','Redo')}</div>
+    <p>${undo.length} reversible edits · ${redo.length} to redo</p>
+    ${redo.slice().reverse().map((v,i)=>`<div class="row card"><span class="cut">${esc(v.label)}</span><div class="push"></div>${btn('forward:'+i,'Redo2','Redo through this edit')}</div>`).join('')}
+    ${redo.length ? '<hr>' : ''}${undo
       .slice()
       .reverse()
       .map(
@@ -303,6 +317,7 @@ function sidebar() {
  <div class="card"><div class="row">${icon('Piano')} <b>Chord ideas</b><div class="push"></div>${btn('theory', 'ChevronRight', 'Open theory tools')}</div>
  <div class="row" style="margin:11px 0 4px">${suggested.map((i) => btn('preview:' + i, null, 'Play ' + chords[i], chords[i], 'suggestchord')).join('')}</div>
  <div class="row" style="margin-bottom:0">${btn('suggestchords', 'Plus', '', 'Insert progression', 'suggestadd')}</div></div>
+ <div class="row">${btn('writing', 'Sparkles', '', 'Writing tools') + btn('lessons', 'BookOpen', '', 'Guided lessons')}</div>
  <div class="kicker">Try an edit</div>
  ${btn('suggest:melody', 'WandSparkles', '', 'Write a counter-melody', 'suggestion') + btn('suggest:drums', 'AudioLines', '', 'Build a four-bar groove', 'suggestion') + btn('suggest:humanize', 'SlidersHorizontal', '', 'Humanize the selected clip', 'suggestion')}
  ${api.browser ? api.browser.card : config.mode === 'off' ? `<div class="card"><b>Bring your own agent</b><p>Connect a model server, link an agent over MCP, or set up a local model.</p>${btn('connections', 'Plug2', '', 'AI connections', 'primary')}</div>` : ''}
@@ -312,7 +327,7 @@ function sidebar() {
     chat
       .map(
         (m) =>
-          `<div class="${m.user ? 'bubble' : 'reply'}">${m.user ? '' : `<div class="row muted" style="font-size:11px;margin-bottom:6px">${icon('Sparkles')} ${esc(m.source || 'Co-producer')}</div>`}${esc(m.text)}</div>`,
+          `<div translate="no" class="${m.user ? 'bubble' : 'reply'}">${m.user ? '' : `<div class="row muted" style="font-size:11px;margin-bottom:6px">${icon('Sparkles')} ${esc(m.source || 'Co-producer')}</div>`}${esc(m.text)}</div>`,
       )
       .join('') +
     (busy ? '<p>Working…</p>' : '') +
@@ -407,7 +422,8 @@ const controlContext = (args = {}, compact = false) => {
       dirty: state.dirty,
     })),
   }
-  info.history = { undo: undo.length, redo: redo.length }
+  info.history = { undo: undo.length, redo: redo.length, ...historyLimits }
+  if (!compact) info.completion = completion?.context() || null
   info.browser = web.context()
   info.pending =
     proposal?.staged?.control?.action === 'browser'
@@ -432,28 +448,37 @@ const controlContext = (args = {}, compact = false) => {
   return info
 }
 async function deviceList() {
-  const devices = await navigator.mediaDevices.enumerateDevices()
-  const group = (kind) =>
-    devices
-      .filter((d) => d.kind === kind && d.deviceId)
-      .map((d) => ({ id: d.deviceId, name: d.label || 'Unnamed' }))
-  return {
-    input: group('audioinput'),
-    output: group('audiooutput'),
-    midi: [...(midi?.inputs.values() || [])].map(({ id, name }) => ({ id, name })),
+  return deviceGroups(await availableDevices(), midi)
+}
+async function selectDevice(kind, id) {
+  if (kind === 'input') inputId = id
+  if (kind === 'output' && id !== outputId) {
+    const ctx = audio.ensure()
+    if (!ctx.setSinkId) throw Error('Use system settings to change output.')
+    await ctx.setSinkId(id)
+    outputId = id
   }
+  if (kind === 'midiInput' || kind === 'midiChannel') {
+    if (kind === 'midiInput') midiId = id || 'all'
+    else midiChannel = +id
+    for (const [k, entry] of held) if (entry.portId) keyUp(k)
+  }
+}
+async function resetDevices() {
+  await selectDevice('output', '')
+  await selectDevice('input', '')
+  await selectDevice('midiInput', 'all')
+  await selectDevice('midiChannel', 0)
+}
+async function resetAudio() {
+  resetRender()
+  await resetDevices()
 }
 async function setDevice(control, deviceId) {
   const { kind, index } = control
   const option = (await deviceList())[kind][index - 1]
   if (index && (!option || option.id !== deviceId)) throw Error('Device list changed. Request fresh state.')
-  const id = option?.id || ''
-  if (kind === 'input') inputId = id
-  if (kind === 'output') {
-    await audio.ensure().setSinkId(id)
-    outputId = id
-  }
-  if (kind === 'midi') midiId = id || 'all'
+  await selectDevice(kind === 'midi' ? 'midiInput' : kind, option?.id || '')
   toast('Selected ' + (option?.name || 'default') + ' · ' + kind)
 }
 async function plugControl(c) {
@@ -467,7 +492,7 @@ async function plugControl(c) {
     return act('proteus')
   }
   loaded = undefined
-  await showPlugin(c.index - 1)
+  await showPlugin(c.index - 1, c.op !== 'render')
   if (!loaded) throw Error('Plug-in loading canceled.')
   if (c.op !== 'render') return
   if (c.preset != null && c.preset >= loaded.info.presets.length) throw Error('No such program.')
@@ -479,6 +504,9 @@ async function plugControl(c) {
 }
 async function runControl(c, x) {
   const { action, op } = c
+  if (action === 'suggestNotes') return completion.offer(c.notes, x.completion)
+  if (action === 'lesson') return lessons.open(c.topic)
+  if (action === 'renderOptions') return act('renderOptions')
   if (action === 'browser') return web.run(c, x.browserTarget)
   if (action === 'record') {
     if (op === 'setup') return act('mic')
@@ -651,6 +679,11 @@ async function propose(raw, source = 'Co-producer', remote = false, target = cap
   if (!currentTarget(target)) throw Error('The arrangement or selection changed. Try again.')
   const sessionId = config.bridge.sessionId
   const staged = stage(s, raw, target.beat, copyScoreParts)
+  if (staged.control?.action === 'suggestNotes') {
+    staged.completion = completion.context()
+    if (!staged.completion) throw Error('Select an editable MIDI clip with room for a suggestion.')
+    staged.labels[0] = 'Preview ' + staged.control.notes.length + ' suggested notes'
+  }
   if (staged.control?.action === 'transcribe') {
     if (!C()?.audioId || C().offline) throw Error('Select an audio clip first.')
     staged.labels[0] = 'Convert ' + C().name + ' to MIDI · ' + staged.control.mode + ' · New muted track'
@@ -793,6 +826,7 @@ async function ask() {
               : null
             : theoryAnswer(prompt, s.p)
     const context = controlContext({}, true)
+    if (external) context.completion = completion.context()
     target.sharedBrowser = context.browser.sharing
     if (external) {
       const devices = await deviceList()
@@ -1264,6 +1298,7 @@ function startWorkspace() {
     activate(t) {
       revision++
       s = t.state
+      requestAnimationFrame(() => lessons?.refresh())
       web?.activate(t)
       undo = t.undo
       redo = t.redo
@@ -1299,7 +1334,47 @@ async function workspaceAction(a, arg) {
   }
 }
 
-async function fileAction(a) {
+async function createPractice() {
+  const original = workspace.active
+  const copy = structuredClone(s.p)
+  copy.name = copy.name.slice(0, 136) + ' · Practice'
+  copyScoreParts(s.p, copy)
+  const idList = copy.tracks.flatMap(t => [...t.clips, ...(t.frozen?.clips || [])].map(c => c.audioId).filter(Boolean))
+  const r = await api.project('new', original.id)
+  if (!r) throw Error('Could not open the practice copy.')
+  try {
+    if (idList.length) await api.share(r.id, [...new Set(idList)])
+    const state = initialState(copy)
+    state.t = s.t
+    state.c = s.c
+    workspace.add(r.id, state)
+    if (workspace.peer) workspace.pair()
+    return { original, tab: workspace.active }
+  } catch (err) {
+    if (workspace.active === original) await api.closeDoc(r.id)
+    throw err
+  }
+}
+async function resetStudio(arg) {
+  if (arg !== 'confirm') return confirmReset(modal)
+  if (busy || acting || fileBusy || s.record) throw Error('Finish the current task first.')
+  automatic = false
+  proposal = null
+  dlg.inert = true
+  try {
+    if (!api.browser) {
+      if (config.bridge.enabled) config.bridge = await api.bridge('stop')
+      config = await api.model(!config.lite && config.bundled ? 'bundled' : 'off')
+    }
+    historyLimits = await resetWriting(workspace, completion, resetAudio)
+    dlg.close()
+    toast('Studio settings restored')
+  } finally {
+    dlg.inert = false
+    redraw(true)
+  }
+}
+async function fileAction(a, format) {
   if (s.record) return toast('Stop recording first.')
   if (['open', 'folder', 'new', 'demo', 'recover'].includes(a)) {
     if (a === 'recover') {
@@ -1361,8 +1436,13 @@ async function fileAction(a) {
     audio.stop()
     bar(s)
     toast('Rendering ' + p.name + '…')
-    const bytes = await encodeMix(await render(p))
-    if (await api.render(p.name, bytes)) toast('Exported stereo WAV')
+    const plan = format ? renderPlan(p, format) : null
+    const bytes = plan
+      ? await encodeExport(await render(p, format.rate, plan.seconds), format)
+      : await encodeMix(await render(p))
+    const saved = await api.render(p.name, bytes)
+    if (saved) toast(api.browser ? 'WAV download requested' : 'Exported WAV')
+    return !!saved
   }
 }
 
@@ -1370,6 +1450,7 @@ let midi,
   inputId = '',
   outputId = '',
   midiId = 'all',
+  midiChannel = 0,
   held = new Map(),
   rec,
   pluglist = [],
@@ -1381,6 +1462,9 @@ async function connectMidi() {
   try {
     midi ??= await navigator.requestMIDIAccess({ sysex: false })
     const refresh = () => {
+      for (const [k, entry] of held) {
+        if (entry.portId && midi.inputs.get(entry.portId)?.state !== 'connected') keyUp(k)
+      }
       for (const port of midi.inputs.values())
         port.onmidimessage = (e) => {
           // A dedicated note source is captured alongside the WAV. Avoid
@@ -1389,8 +1473,9 @@ async function connectMidi() {
           if (midiId !== 'all' && midiId !== port.id) return
           if (voiceEcho(port, e.data)) return
           const [st, k, v] = e.data
-          if ((st & 240) === 144 && v) keyDown(k, v / 127)
-          else if ((st & 240) === 128 || (st & 240) === 144) keyUp(k)
+          if (!midiChannelMatch(st, midiChannel)) return
+          if ((st & 240) === 144 && v) keyDown(k, v / 127, port.id)
+          else if (((st & 240) === 128 || (st & 240) === 144) && held.get(k)?.portId === port.id) keyUp(k)
         }
       $('#deviceStatus').textContent = midi.inputs.size + ' MIDI in · ' + midi.outputs.size + ' out'
     }
@@ -1409,12 +1494,12 @@ function queueLiveUpdate() {
     if (s.liveTake) updateTake(performance.now(), audio.now(), true)
   }, 30)
 }
-function keyDown(k, v = 0.77) {
+function keyDown(k, v = 0.77, portId) {
   const t = s.p.tracks[s.arm] || T()
   if (!t || held.has(k)) return
   const start = audio.now()
   const pitch = lockedPitch(s, k, t)
-  held.set(k, { start, v, pitch })
+  held.set(k, { start, v, pitch, portId })
   queueLiveUpdate()
   audio.listen(t, [pitch], v, 0.48)
 }
@@ -1475,11 +1560,13 @@ window.addEventListener('pagehide', () => {
   rec?.monitor?.detachPort()
 })
 async function availableDevices() {
-  return (await navigator.mediaDevices?.enumerateDevices().catch(() => [])) ?? []
+  return (await navigator.mediaDevices?.enumerateDevices?.().catch(() => [])) ?? []
 }
 async function microphoneDialog(layer) {
   const devices = await availableDevices()
   const inputs = devices.filter((d) => d.kind === 'audioinput' && d.deviceId)
+  if (inputId && !inputs.some(d => d.deviceId === inputId))
+    inputs.push({deviceId: inputId, label: 'Disconnected · choose another device'})
   takes.setup(inputs, inputId, [...(midi?.inputs.values() || [])], [...(midi?.outputs.values() || [])], layer)
 }
 async function importVoice(file, settings) {
@@ -1764,27 +1851,25 @@ async function finishRecording() {
 async function settings() {
   if (!api.browser) await connectMidi()
   const devices = await availableDevices()
-  const choices = (k) =>
-    Object.fromEntries([
-      ['', 'System default'],
-      ...devices
-        .filter((d) => d.kind === k && d.deviceId)
-        .map((d, i) => [d.deviceId, d.label || 'Device ' + (i + 1)]),
-    ])
+  const ctx = audio.ensure()
   config = await api.config()
   modal(
     'Studio settings',
-    `<label>Output　·　${audio.ensure().sampleRate} Hz</label><select id="output" ${audio.ensure().setSinkId ? '' : 'disabled'}>${opts(choices('audiooutput'), outputId)}</select>
- <label>Recording input</label><div class="row"><select id="input">${opts(choices('audioinput'), inputId)}</select>${btn('detect', 'Mic', 'Allow microphone access to list devices', 'Detect devices')}</div>
- <label>MIDI keyboard</label>${api.browser && !midi
-   ? navigator.requestMIDIAccess ? btn('browserMidi', 'Piano', '', 'Connect MIDI keyboard') : '<p>Web MIDI is unavailable in this browser.</p>'
-   : `<select id="midiInput">${opts(Object.fromEntries([['all', 'All inputs'], ...[...(midi?.inputs.values() || [])].map((i) => [i.id, i.name])]), midiId)}</select>`}
+    `${deviceTools({btn,ctx})}
+ <div class="row">${btn('renderOptions','AudioLines','','Render options')}<span class="muted">WAV · Sample rate, bit depth and dither</span></div>
  ${api.browser ? `<hr><div class="row">${btn('help','CircleHelp','','Browser guide')}${btn('clearRecovery','Trash2','','Clear recovery copies')}</div>` : `<hr style="margin-top:18px"><label>AI connections　·　${esc(modelLabel())}</label>
  <div class="row">${btn('connections', 'Plug2', 'Connect agents and models', 'Manage connections', 'primary')}<span class="push"></span><span class="muted">${config.lite ? 'Lite' : 'Full'} · ${config.bridge.enabled ? 'Bridge on' : 'Bridge off'}</span></div>`}
+ <hr>${languageControl()}
+ <div class="row">${btn('writing','Sparkles','','Writing tools') + btn('historySettings','History','','History settings') + btn('studioReset','RotateCcw','','Restore defaults')}</div>
  <hr><div class="row">${tipsToggle()}<span class="muted">Show inline tips in Theory aids across projects</span></div>
  <div class="row">${btn('themes', 'Palette', 'Customize colors and backgrounds', 'Theme studio')}<span class="muted">Colors, wallpapers and theme files</span></div>
  <hr><div class="row"><span class="muted">cure8daw ${esc(config.version)} · ${esc(config.system)}</span>${btn('updates', 'RefreshCw', '', 'Check releases')}<span class="push"></span>${btn('dismiss', null, '', 'Done', 'primary')}</div>`,
   )
+  attachDeviceTools({
+    dialog: dlg, ctx, opts, devices, access: midi, enumerate: availableDevices,
+    current: () => ({ input: inputId, output: outputId, midi: midiId, channel: midiChannel }),
+    select: selectDevice, reset: resetDevices,
+  })
 }
 async function scanVX(mode) {
   loaded = undefined
@@ -1807,6 +1892,17 @@ async function showVX(choice) {
     render: (vx) => locked(() => freeze(vx)),
   })
 }
+function circuitShelf(selected) {
+  if (!config.windows && !config.mac) return pluginDialog()
+  openCircuitShelf({
+    modal, items: pluglist, selected, load: showPlugin,
+    scan: async (folders, id) => {
+      loaded = undefined
+      pluglist = await api.scan(folders ? 'circuit' : undefined)
+      circuitShelf(id)
+    },
+  })
+}
 async function pluginDialog() {
   if (!config.windows && !config.mac)
     return modal('Plug-ins', `<p>VST3 hosting is available on macOS and Windows. On ${esc(config.system)}, use built-in instruments, imported audio or frozen tracks.</p><div class="row">${btn('dismiss', null, '', 'Done', 'primary')}</div>`)
@@ -1815,11 +1911,12 @@ async function pluginDialog() {
     : `<div class="row">${btn('proteus', 'Piano', 'Browse Composer presets and open the 32-bit instrument', 'E-MU Proteus VX', 'primary')}<span class="muted">EXB & ZIP library · Stereo render</span></div>`
   modal(
     'Plug-ins',
-    `<p>Render a trusted ${config.mac ? 'VST3' : 'VST2 or VST3'} instrument or effect to a new audio track. The original stays editable and is muted after rendering.</p>
+    `<div class="row">${btn('circuit','LayoutGrid','Browse instrument panels','CURE8 Circuit')}<span class="muted">20 panels for installed Roland instruments</span></div>
+    <p>Render a trusted ${config.mac ? 'VST3' : 'VST2 or VST3'} instrument or effect to a new audio track. The original stays editable and is muted after rendering.</p>
  ${platform}<div class="row">${btn('scan', 'RefreshCw', '', 'Scan defaults') + btn('scan:dir', 'FolderOpen', '', 'Folder') + btn('scan:file', 'Plug2', '', config.mac ? 'Select VST3' : 'Select file')}</div><div class="list">${pluglist.map((p, i) => btn('inspect:' + i, 'Plug2', p.path, p.name + ' · ' + p.format + ' ' + (p.architecture || ''))).join('')}</div>`,
   )
 }
-async function showPlugin(i) {
+async function showPlugin(i, display = true) {
   const item = pluglist[i]
   if (isVX(item)) return showVX(item)
   const info = await api.inspect(item.id)
@@ -1827,6 +1924,27 @@ async function showPlugin(i) {
   loaded = { item, info }
   params = {}
   preset = undefined
+  if (!display) return
+  const model = circuitModel(item, info)
+  if (model) return openCircuit({
+    modal, item, info, model, targetIndex: s.t,
+    targets: s.p.tracks.flatMap((t, index) => playableMidi(t) ? [{ index, name: t.name }] : []),
+    editor: info.editor && (config.mac || (config.windows && item.format === 'VST2')),
+    async audition(index) {
+      if (fileBusy) throw Error('Finish rendering first.')
+      const notes = index == null ? [] : pluginNotes(s.p.tracks[index])
+      const phrase = auditionPhrase(notes, s.p.bpm, model.family === 'Rhythm')
+      const ctx = audio.ensure()
+      const options = { ...phrase, parameters: { ...params }, preset }
+      await ctx.resume()
+      const bytes = await api.plugin(item.id, options)
+      return { ctx, buffer: await decode(bytes), level: 0.28 * Math.min(1, db(s.p.master)) }
+    },
+    publish(changes, program) {
+      params = changes
+      preset = program
+    },
+  })
   const editor = config.mac && info.editor
     ? btn('freeze:editor', 'Piano', 'Choose a sound in the native editor, then render', 'Open editor & render')
     : ''
@@ -1837,9 +1955,9 @@ async function showPlugin(i) {
  <label>Parameters</label><div class="list">${info.parameters.map((a) => `<div class="row"><span class="cut" style="width:45%">${esc(a.name)}</span><input type="range" min="0" max="1" step=".001" value="${Number(a.value)}" data-param="${Number(a.id)}"><span>${(+a.value).toFixed(3)}</span></div>`).join('')}</div><div class="row">${btn('plugins', 'Plug2', '', 'Back') + editor + btn('freeze', 'AudioLines', '', 'Render to track', 'primary')}</div>`,
   )
 }
-async function freeze(vx, process = api.plugin, editor = false) {
+async function freeze(vx, process = api.plugin, editor = false, sourceIndex = s.t) {
   const { item, info } = vx ? { item: vx.item, info: { instrument: true } } : loaded,
-    i = vx ? vx.index : s.t,
+    i = vx ? vx.index : sourceIndex,
     t = s.p.tracks[i],
     p = branchProject(s.p),
     version = revision
@@ -1944,13 +2062,14 @@ async function act(action, el) {
     a.startsWith('tab')
   )
     stopSequence()
+  if (a === 'browserMidi') {
+    await connectMidi()
+    if (!midi) return toast('MIDI access unavailable. Check permissions.')
+    if (dlg.open && $('#deviceTools')) return settings()
+    return
+  }
   if (api.browser) {
     if (a === 'help') return api.browser.guide(modal)
-    if (a === 'browserMidi') {
-      await connectMidi()
-      if (!midi) toast('MIDI access unavailable. Check browser permissions.')
-      return settings()
-    }
     if (a === 'clearRecovery') {
       if (!confirm('Clear all recovery copies in this profile? Downloaded files are unaffected.')) return
       for (const tab of workspace.tabs) clearTimeout(tab.saveTimer)
@@ -2055,6 +2174,8 @@ async function act(action, el) {
     return pop(el, [
       ['find', 'Search', '', keyHint(api.browser ? 'Find anything   Ctrl+F' : 'Find anything   Ctrl+K')],
       ['new', 'FilePlus2', '', api.browser ? 'New project tab' : keyHint('New project tab   Ctrl+N')],
+      ['completion:genres','Music2','','Genre starters'],
+      ['writing','Sparkles','','Writing tools'],
       ['open', 'FolderOpen', '', keyHint('Open or import   Ctrl+O')],
       ['library', 'Folder', '', 'File library'],
       ...(api.browser ? [] : [['folder', 'Folder', '', keyHint('Open Logic or project folder   Ctrl+Shift+O')]]),
@@ -2076,8 +2197,19 @@ async function act(action, el) {
       'Quick controls',
       keyHint(`<p>Ctrl+G　Toggle grid　 Ctrl+Shift+F　Clip fades<br>Alt　Move freely　 Shift　Layer clips　 Esc　Cancel drag<br>Ctrl+Shift+T　Theme studio<br>Ctrl+K　Find anything　 Ctrl+L　Project browser<br>Ctrl+O　Open file　 Ctrl+Shift+O　Open project folder<br>Ctrl+N　New tab　 Ctrl+W　Close tab<br>Ctrl+Tab　Next project　 Ctrl+Shift+Tab　Previous project<br> Ctrl+\\　Split projects<br>Ctrl+C　Copy clip　 Ctrl+Shift+C　Copy track<br>Ctrl+V　Paste at playhead<br>Drag a clip to a project tab or across the split to copy it.</p><p>Drag the playhead or ruler to seek · Alt for free positioning<br>Ctrl+wheel　Zoom at pointer over arrangement, MIDI or audio<br>Ctrl+R　Reverse selected audio clip<br>Shift+Space　Play backwards or pause<br>Space　Play or pause<br>Home　Rewind<br>R　Record an armed track<br>L　Loop arrangement<br>Ctrl+Shift+M　Live score<br>F10　Live visuals and fifths<br>Shift+F10　Cinema view<br>F11　Piano performance<br>Tab　Show or hide editor<br>Ctrl+J　Show or hide assistant<br>Ctrl+D　Duplicate clip<br>Ctrl+E　Split clip at playhead<br>Ctrl+Z / Ctrl+Y　Undo or redo<br>Ctrl+T　Add a track</p><p>Drag a clip or note to move it. Drag its right edge to change length. Draw notes with the pencil, right-click to remove. Double-click an empty lane to add a clip. A S D F G H J K plays the keyboard. W E T Y U plays the black keys.</p>`),
     )
+  if (a === 'renderOptions') {
+    const source = s.p, track = T()
+    return openRenderOptions({
+      modal, btn, opts, project: source, track,
+      save: (op, format) => locked(() => {
+        if (s.p !== source || (op === 'stem' && T() !== track)) throw Error('Selection changed. Open Render options again.')
+        return fileAction(op, format)
+      }),
+    })
+  }
   if (a === 'export')
     return pop(el, [
+      ['renderOptions', 'Settings2', 'Sample rate, bit depth and dither', 'Render options'],
       ['wav', 'AudioLines', '', 'Stereo mix · WAV'],
       ['stem', 'Download', '', 'Selected track · WAV'],
       ['mid', 'Piano', '', 'MIDI · All note tracks'],
@@ -2087,6 +2219,10 @@ async function act(action, el) {
   if (a === 'back') {
     stopSequence()
     return restore(undo, redo, 'Undo', +arg + 1)
+  }
+  if (a === 'forward') {
+    stopSequence()
+    return restore(redo, undo, 'Redo', +arg + 1)
   }
   if (a === 'dismiss') return dlg.close()
   if (a === 'side') {
@@ -2134,6 +2270,21 @@ async function act(action, el) {
     }
   }
   if (a === 'settings') return settings()
+  if (a === 'writing') return writingTools(modal)
+  if (a === 'lessons') return lessons.open(arg)
+  if (a === 'completion') {
+    if (dlg.open) dlg.close()
+    return completion.action(arg)
+  }
+  if (a === 'historySettings') return showHistorySettings({ modal, undo, redo, limits: historyLimits,
+    save: next => {
+      historyLimits = applyHistoryLimits(workspace, next)
+      sidebar()
+      dlg.close()
+      toast('History limits saved')
+    },
+  })
+  if (a === 'studioReset') return resetStudio(arg)
   if (a === 'connections') return studioConnections()
   if (a === 'catalog') return modal('Studio commands', toolList(tools))
   if (a === 'connect') return chooseConnection('endpoint')
@@ -2151,13 +2302,9 @@ async function act(action, el) {
   }
   if (a === 'cancel') return api.cancel()
   if (a === 'updates') return api.updates()
-  if (a === 'detect') {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-    stream.getTracks().forEach((x) => x.stop())
-    return settings()
-  }
   if (a === 'proteus') return showVX()
   if (a === 'plugins') return pluginDialog()
+  if (a === 'circuit') return circuitShelf(arg)
   if (a === 'scan') {
     if (!config.windows && !config.mac) return pluginDialog()
     loaded = undefined
@@ -2168,14 +2315,26 @@ async function act(action, el) {
   }
   if (a === 'inspect') return showPlugin(+arg)
   if (a === 'freeze') {
-    const title = el.textContent
+    const source = el.closest('#circuit')?.querySelector('#ctTrack')
+    if (source && source.value === '') throw Error('Choose a MIDI source first.')
+    const index = source ? Number(source.value) : s.t
+    const prevent = (e) => e.preventDefault()
+    const title = el.innerHTML
+    if (source) {
+      dlg.addEventListener('cancel', prevent)
+      dlg.inert = true
+    }
     el.disabled = true
     el.textContent = arg === 'editor' ? 'Waiting for editor…' : 'Rendering…'
     try {
-      await locked(() => freeze(undefined, api.plugin, arg === 'editor'))
+      await locked(() => freeze(undefined, api.plugin, arg === 'editor', index))
     } finally {
       el.disabled = false
-      el.textContent = title
+      el.innerHTML = title
+      if (source) {
+        dlg.inert = false
+        dlg.removeEventListener('cancel', prevent)
+      }
     }
     return
   }
@@ -2314,6 +2473,7 @@ async function act(action, el) {
         ? ['proteus', 'Piano', 'Render through the 32-bit instrument', 'E-MU Proteus VX']
         : null,
       config.windows || config.mac ? ['plugins', 'Plug2', '', 'Render plug-in'] : null,
+      (config.windows || config.mac) && playableMidi(t) ? ['circuit','LayoutGrid','','CURE8 Circuit'] : null,
       ['deltrack', 'Trash2', '', 'Delete track'],
     ])
   }
@@ -3189,21 +3349,6 @@ document.addEventListener('change', async (e) => {
     case 'program':
       preset = +val
       params = {}
-      break
-    case 'midiInput':
-      midiId = val
-      break
-    case 'input':
-      inputId = val
-      break
-    case 'output':
-      try {
-        await audio.ensure().setSinkId(val)
-        outputId = val
-      } catch (err) {
-        v.value = outputId
-        dlg.querySelector('h2').textContent = 'Output unavailable'
-      }
       break
   }
 })
@@ -4227,6 +4372,7 @@ async function drainLaunches() {
   }
 }
 async function boot() {
+  installLocale()
   await loadAppearance()
   audio.invalidate(s.p)
   config = await api.config()
@@ -4250,6 +4396,39 @@ async function boot() {
     },
   })
   workspace = startWorkspace()
+  workspace.active.undo = undo
+  workspace.active.redo = redo
+  completion = setupCompletion({
+    state: () => s, workspace, edit, redraw, modal, toast, fail, ready: workspaceReady,
+    open: () => locked(() => fileAction('open')),
+    create: (p) => locked(async () => {
+      const r = await api.project('new', workspace.active.id)
+      if (r) {
+        await load({ project: p, id: r.id })
+        changed('Genre starter')
+      }
+    }),
+    ask: async (context) => {
+      if (busy || acting || proposal || fileBusy) throw Error('Finish the current request first.')
+      busy = true
+      sidebar()
+      try { return await askForNotes(api, config, context) }
+      finally { busy = false; sidebar() }
+    },
+  })
+  lessons = setupLessons({
+    api, workspace, modal, toast, fail, reviewAgent, edit, select, activate, redraw, act, btn,
+    state: () => s, ready: () => workspaceReady() && !busy && !proposal,
+    practice: () => locked(createPractice), save: () => locked(() => fileAction('save')),
+    close: (id) => locked(() => workspace.close(id)),
+    model: async (context, prompt) => {
+      if (api.browser || config.mode === 'off') throw Error('Connect a model in Studio settings first.')
+      if (busy || acting || fileBusy) throw Error('Finish the current request first.')
+      busy = true
+      try { return await api.ai({ prompt, edit: true, context, tools: { lesson: tools.lesson } }) }
+      finally { busy = false; sidebar() }
+    },
+  })
   web = api.browser?.web ?? installWeb({
     tab: () => workspace.active,
     tabs: () => workspace.tabs,
@@ -4331,6 +4510,7 @@ async function boot() {
   else {
     try {
       if (ready) await locked(() => load(ready))
+      else if (config.circuitPreview) circuitShelf()
     } finally {
       booted = true
       void drainLaunches()

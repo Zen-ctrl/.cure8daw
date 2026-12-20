@@ -198,7 +198,7 @@ test('state pages omit media paths, internal IDs, session credentials and privat
   assert.equal(out.score.page, 1)
   assert.doesNotMatch(JSON.stringify(out), /private information|secret/)
   assert.throws(() => stateOf(s, 1, { beat: 0 }, { limit: 999 }))
-  assert.equal(Object.keys(catalog.tools).length, 53)
+  assert.equal(Object.keys(catalog.tools).length, 56)
 })
 test('selection and track reordering preserve addressed clip, score settings and armed instrument', () => {
   const s = session()

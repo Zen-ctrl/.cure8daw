@@ -29,7 +29,18 @@ const glyph = {
   Message: 'Sparkles',
   Notation: 'BookOpen',
 }
+import { translate } from './locale.js'
 const entries = [
+  ['View', 'Writing tools', 'writing', 'autocomplete ideas learn history preferences language'],
+  ['View', 'Music suggestions', 'completion:settings', 'auto complete prediction follow style import training'],
+  ['View', 'Genre starters', 'completion:genres', 'new template style bpm starter project preset'],
+  ['Command', 'Suggest notes', 'completion:suggest', 'melody harmony drums autocomplete pattern'],
+  ['Command', 'Ask model', 'completion:ai', 'ai suggest notes llm Qwen'],
+  ['View', 'Guided lessons', 'lessons', 'tutorial guide practice freefall'],
+  ['Setting', 'History settings', 'historySettings', 'changes undo redo memory allocation limit'],
+  ['Setting', 'Language', 'writing', 'translate locale language idioma'],
+  ['Setting', 'Reset studio settings', 'studioReset', 'restore defaults'],
+  ['Setting', 'Render options', 'renderOptions', 'WAV export sample rate bit depth dither normalize mono stereo tail'],
   ['View', 'Extensions', 'extensions', 'extension browser community library tools GitHub install macros'],
   ['View', 'File library', 'library', 'search organize folders scan files vst plugins projects Logic Ableton FL Studio samples'],
   ['Command', 'Create an extension', 'extensions:create', 'new tool build AI local Qwen macro'],
@@ -130,6 +141,7 @@ const entries = [
     'proteusvx composer exb sound central preset library bank vst2 32 bit',
   ],
   ['Setting', 'Plug-ins', 'plugins', 'VST2 VST3 scan folder plugins'],
+  ['View', 'CURE8 Circuit', 'circuit', 'Roland JUNO JUPITER JV SYSTEM VST TR-808 TR-909 TB-303 instrument rack'],
   ['Setting', 'Keyboard shortcuts', 'help', 'help controls hotkeys keys'],
   ['Setting', 'Project tempo', 'tempo', 'BPM speed'],
   ['Command', 'New project tab', 'new', 'blank Ctrl N'],
@@ -228,9 +240,10 @@ export function openFind({ workspace, plugins, chat, choose, fail, playing, exte
   const extras = [
     ...(window.studio?.browser
       ? catalog.filter(
-          (item) => !['web', 'folder', 'plugins', 'proteus', 'voice', 'connections', 'separate', 'as'].includes(item.action),
+          (item) => !['web', 'folder', 'plugins', 'proteus', 'circuit', 'voice', 'connections', 'separate', 'as'].includes(item.action),
         )
-      : catalog),
+      : window.studio?.sandboxed ? catalog.filter((item) => item.action !== 'circuit') : catalog)
+      .map((item) => ({ ...item, title: translate(item.title), keywords: (item.keywords || '') + ' ' + item.title })),
     ...extensions,
     ...files,
     ...plugins.map((p, i) => ({

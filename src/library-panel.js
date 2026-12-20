@@ -331,7 +331,8 @@ export function createLibrary({ api, dialog, modal, getConfig, openFile, review,
   function drop(data, ready) {
     const { files, entries } = source(data)
     const inLibrary = visible()
-    if (!inLibrary && !ready && !(dialog.open && dialog.querySelector('[data-do="scan"]'))) return false
+    const pluginPicker = dialog.open && dialog.querySelector('[data-do="scan"], #circuitShelf:not([inert])')
+    if (!inLibrary && !ready && !pluginPicker) return false
     if (
       !inLibrary &&
       !entries.some(

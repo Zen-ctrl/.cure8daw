@@ -295,7 +295,17 @@ export function mountWave(el, s, t, c, { btn, esc, icon }) {
   }
   scroll.onscroll = requestPaint
   scroll.refreshWave = requestPaint
-  const observer = new ResizeObserver(resize)
+  // A width change can also show or hide the horizontal scrollbar. Apply it
+  // outside ResizeObserver delivery so the height notification can settle.
+  let pendingResize = false
+  const observer = new ResizeObserver(() => {
+    if (pendingResize) return
+    pendingResize = true
+    requestAnimationFrame(() => {
+      pendingResize = false
+      resize()
+    })
+  })
   observer.observe(scroll)
   resize()
 }

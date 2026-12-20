@@ -79,7 +79,7 @@ async function builtins() {
     .join('')
 }
 
-// Keep the actual renderer. Omit desktop-only automated test dispatch and fixtures.
+// Keep the actual renderer. Omit desktop tests and native-only instrument artwork.
 function productionApp(source) {
   const cut = (start, end, insertion = '') => {
     const a = source.indexOf(start)
@@ -88,6 +88,9 @@ function productionApp(source) {
     source = source.slice(0, a) + insertion + source.slice(b)
   }
   cut('async function smoke() {', 'let booted = false,')
+  cut("import { circuitModel,", "import { updateBroadcast }")
+  cut('function circuitShelf(selected) {', 'async function pluginDialog() {', 'function circuitShelf() { return pluginDialog() }\n')
+  cut('  const model = circuitModel(item, info)', '  const editor = config.mac && info.editor')
   cut("if (ready === 'sampleTest')", '    try {\n      if (ready) await locked(() => load(ready))', '{\n')
   return source
 }
@@ -142,6 +145,7 @@ export async function editor() {
   await include('browser-studio/boot.js')
   assert(files.has('src/app.js'), 'The extension must load CURE8')
   const page = (await text('src/index.html'))
+    .replace('    <link rel="stylesheet" href="plugins/circuit.css" />\n', '')
     .replace(/content="default-src [^"]+"/, 'content="' + policy + '"')
     .replace('<title>cure8daw</title>', '<title>CURE8 Studio</title>\n    <link rel="icon" href="../assets/icon-32.png" />')
     .replace('</head>', '  <link rel="stylesheet" href="../browser-studio/browser.css" />\n  </head>')

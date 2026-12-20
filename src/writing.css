@@ -1,0 +1,107 @@
+.writingCards,
+.historyUsage {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
+  align-items: center;
+}
+.writingCards label input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.writingCards button {
+  justify-content: flex-start;
+  min-height: 48px;
+  padding: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.writingCards button:hover,
+.writingCards [aria-pressed='true'] {
+  border-color: var(--green);
+  color: var(--green);
+}
+.historyUsage {
+  background: var(--bg);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.historyUsage progress {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 6px;
+  accent-color: var(--green);
+}
+.historyUsage span {
+  text-align: right;
+  color: var(--muted);
+}
+#dialog:has(#historySettings, .writingTools, #lessonMenu, #writingReply) {
+  width: min(520px, 95vw);
+}
+#dialog:has(#writingReply) textarea {
+  display: block;
+  width: 100%;
+  font: 12px monospace;
+  resize: vertical;
+  margin: 6px 0;
+}
+#lessonPrompt {
+  flex: 1;
+  min-width: 0;
+}
+#practiceGuide {
+  position: fixed;
+  top: 102px;
+  right: 20px;
+  z-index: 47;
+  padding: 15px;
+  max-width: min(365px, 90vw);
+  background: var(--tile);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--green);
+  border-radius: 10px;
+  box-shadow: 0 12px 38px #0007;
+}
+#practiceGuide p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 10px 0 14px;
+}
+#practiceGuide .row {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+#lessonPointer {
+  pointer-events: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  color: var(--green);
+  transition: transform 0.42s cubic-bezier(0.2, 0.77, 0.2, 1);
+  filter: drop-shadow(2px 4px 6px #0008);
+  z-index: 48;
+}
+#lessonPointer svg {
+  width: 26px;
+  height: 30px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #lessonPointer {
+    transition: none;
+  }
+}
+#dialog:has(#studioLanguage) .row {
+  flex-wrap: wrap;
+}
+#thread .row:has([data-do='lessons']) {
+  flex-wrap: wrap;
+}
+#historySettings input[type='number'] {
+  width: 100%;
+}

@@ -177,6 +177,12 @@ function paint(theme) {
 }
 let active = newTheme(),
   featured
+export async function resetAppearance() {
+  const theme = newTheme()
+  await api.themes('apply', theme)
+  active = theme
+  paint(active)
+}
 export async function loadAppearance() {
   try {
     const saved = await api.themes('active')

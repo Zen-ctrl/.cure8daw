@@ -74,6 +74,9 @@ test('all advertised tools accept a valid request without mutating a pending pro
   const song = fixture(),
     s = { p: song, t: 0, c: 0, n: -1, arm: 0 }
   const commands = {
+    lesson: { topic: 'score' },
+    renderOptions: {},
+    suggestNotes: { notes: [{ pitch: 64, start: 2, duration: 0.5 }] },
     melody: {},
     chords: {},
     bass: {},

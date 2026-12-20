@@ -1,0 +1,442 @@
+dialog:has(.ctRoot) {
+  width: min(940px, 96vw);
+  max-height: 96vh;
+  background: #161719;
+  color: #f6f4ef;
+  border: 1px solid #393b3e;
+  border-radius: 13px;
+  padding: 15px 18px 16px;
+  box-shadow: 0 24px 90px #000b;
+  color-scheme: dark;
+}
+#dialog:has(.ctRoot) > .row {
+  margin: 0 0 10px;
+}
+#dialog:has(.ctRoot) > .row h2 {
+  font-size: 17px;
+  font-weight: 590;
+  letter-spacing: -0.6px;
+}
+.ctRoot {
+  --ct-muted: #abadae;
+  --ct-edge: #34363a;
+  --ct-back: #101113;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.ctRoot .ctPlate {
+  overflow: hidden;
+  aspect-ratio: 12 / 5;
+  flex: none;
+  background: #101216;
+  border-radius: 5px;
+  display: block;
+}
+.ctRoot .ctPlate svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke: none;
+  max-width: none;
+}
+#dialog .ctRoot :is(button, input, select) {
+  font-size: 12px;
+  min-width: 0;
+  color: #f3f3ee;
+  border-radius: 6px;
+  min-height: 30px;
+}
+#dialog .ctRoot button {
+  background: #292b2e;
+  border: 1px solid #37393d;
+  gap: 6px;
+}
+.ctRoot button svg {
+  height: 14px;
+  width: 14px;
+}
+#dialog .ctRoot button:hover {
+  background: #35383c;
+}
+#dialog .ctRoot button:disabled {
+  opacity: 0.42;
+}
+#dialog .ctRoot button:is(.primary, [aria-pressed='true']) {
+  background: var(--circuit-accent);
+  color: #101113;
+  margin-left: 0;
+  font-weight: 590;
+  border-color: transparent;
+}
+#dialog .ctRoot .primary:hover {
+  filter: brightness(1.08);
+}
+#dialog .ctRoot input:not([type='range']),
+#dialog .ctRoot select {
+  background: var(--ct-back);
+  border: 1px solid var(--ct-edge);
+  width: 100%;
+  padding: 7px 10px;
+}
+#dialog .ctRoot :focus-visible {
+  outline: 2px solid var(--circuit-accent);
+  outline-offset: -2px;
+}
+.ctRoot .ctHeadline {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 3px;
+}
+.ctHeadline span,
+.ctRoot small,
+.ctRoot p {
+  color: var(--ct-muted);
+  font-size: 12px;
+}
+.ctHeadline span {
+  font-size: 11px;
+  font-weight: 540;
+}
+.ctHeadline strong {
+  font-size: clamp(30px, 4.1vw, 44px);
+  line-height: 1.15;
+  letter-spacing: -0.055em;
+  font-weight: 560;
+}
+.ctHeadline b {
+  font-weight: 530;
+  color: var(--circuit-accent);
+  font-size: 13px;
+}
+.ctBar,
+.ctFoot,
+.ctTransport {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ctBar {
+  margin: 12px 0;
+}
+.ctBar input {
+  flex: 1 1 145px;
+}
+#dialog .ctBar select {
+  flex: 0 1 144px;
+}
+.ctRoot .ctShelf {
+  display: grid;
+  grid-template-columns: 34% minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.ctRail {
+  overflow: auto;
+  max-height: min(62vh, 510px);
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+}
+#dialog .ctRail button[data-circuit-model] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  gap: 11px;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 7px 8px;
+  color: #f3f3ee;
+}
+#dialog .ctRail button[data-circuit-model]:hover {
+  background: #242629;
+}
+#dialog .ctRail button[data-circuit-model][aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--circuit-accent) 48%, transparent);
+  background: color-mix(in srgb, var(--circuit-accent) 9%, transparent);
+}
+.ctRail .ctPlate {
+  width: 25%;
+  min-width: 42px;
+}
+.ctRail button span {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ctRail b {
+  font-size: 13px;
+  font-weight: 550;
+}
+.ctRail small,
+.ctFile {
+  display: block;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ctRail .ctFlag {
+  flex: none;
+  margin-left: auto;
+}
+.ctDetails {
+  background: #0f1012;
+  border-radius: 9px;
+  border: 1px solid var(--ct-edge);
+  padding: 12px;
+}
+.ctChoice {
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+  gap: 12px;
+  padding: 17px 4px;
+  align-items: center;
+}
+.ctRoot .ctSource label,
+.ctCurrent label {
+  font-size: 11px;
+  color: var(--ct-muted);
+  margin: 0 0 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ctSource {
+  min-width: 0;
+}
+.ctRoot .ctFile {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-height: 45px;
+  overflow: auto;
+  margin: 5px 0;
+}
+.ctSource p {
+  margin: 0 0 10px;
+}
+.ctSource button {
+  width: 100%;
+  margin-top: 4px;
+}
+.ctDetails .ctAbout {
+  display: block;
+  padding: 10px 4px 0;
+  border-top: 1px solid var(--ct-edge);
+  font-size: 11px;
+}
+.ctStatus:not(:empty) {
+  padding-top: 8px;
+  color: var(--circuit-accent);
+  overflow-wrap: anywhere;
+}
+.ctFace {
+  display: grid;
+  grid-template-columns: 34% minmax(0, 1fr) 31%;
+  gap: 22px;
+  align-items: center;
+  padding: 11px 19px 11px 11px;
+  border-radius: 9px;
+  background: #0e1011;
+  border: 1px solid var(--ct-edge);
+}
+.ctCurrent {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ctCurrent b {
+  font-weight: 520;
+}
+.ctCurrent label {
+  margin: 4px 0 2px;
+}
+#dialog .ctCurrent select {
+  padding: 4px 7px;
+}
+#ctControls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  min-height: 130px;
+}
+.ctCard {
+  padding: 9px 12px;
+  display: grid;
+  align-items: center;
+  gap: 6px 9px;
+  grid-template-columns: minmax(0, 1fr) 54px;
+  min-width: 0;
+  border-radius: 7px;
+  background: #202225;
+  border: 1px solid #303235;
+}
+.ctCard.ctEdited {
+  border-color: color-mix(in srgb, var(--circuit-accent) 49%, #202225);
+}
+.ctCaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  grid-column: 1/-1;
+  font-size: 12px;
+  gap: 4px;
+  min-width: 0;
+}
+#dialog .ctCaption button {
+  border: 0;
+  background: transparent;
+  min-height: 20px;
+  height: 20px;
+  width: 20px;
+  color: var(--circuit-accent);
+  padding: 1px;
+  flex: none;
+}
+.ctCard output {
+  font-size: 11px;
+  color: var(--ct-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ctEdited output {
+  color: var(--circuit-accent);
+}
+#dialog .ctCard input[type='range'] {
+  width: 100%;
+  min-height: 13px;
+  height: 13px;
+  accent-color: var(--circuit-accent);
+  padding: 0;
+  cursor: pointer;
+  margin: 0;
+}
+.ctDial {
+  width: 64px;
+  height: 64px;
+  grid-column: 1/-1;
+  place-self: center;
+  position: relative;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 222deg,
+    var(--circuit-accent) 0deg var(--ct-turn),
+    #555960 var(--ct-turn) 276deg,
+    transparent 276deg
+  );
+  cursor: ns-resize;
+  touch-action: none;
+}
+.ctDial:before,
+.ctDial i {
+  content: '';
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+}
+.ctDial:before {
+  inset: 3px;
+  background: #111215;
+  box-shadow: 0 3px 5px #0008;
+}
+.ctDial i {
+  inset: 7px;
+  transform: rotate(calc(var(--ct-turn) - 138deg));
+  background: radial-gradient(circle at 50% 11%, var(--circuit-accent) 0 2px, transparent 2.5px), #34373a;
+  border: 1px solid #565a5f;
+}
+.ctUnset .ctDial,
+.ctUnset input {
+  opacity: 0.35;
+}
+#ctControls.ctList {
+  grid-template-columns: 1fr 1fr;
+}
+.ctList .ctCard {
+  grid-template-columns: 41% 1fr 60px;
+}
+.ctList .ctCaption {
+  grid-column: auto;
+}
+.ctList .ctDial {
+  display: none;
+}
+.ctEmpty {
+  grid-column: 1/-1;
+  display: grid;
+  place-items: center;
+  color: var(--ct-muted);
+  padding: 20px;
+}
+.ctFoot {
+  padding: 11px 0;
+}
+.ctTransport {
+  padding-top: 11px;
+  border-top: 1px solid var(--ct-edge);
+}
+.ctRoot .ctNote {
+  flex: 1 1 260px;
+}
+@media (max-height: 740px) {
+  .ctDial {
+    width: 43px;
+    height: 43px;
+  }
+  .ctDial i {
+    inset: 6px;
+  }
+  .ctCard {
+    padding: 5px 9px;
+    gap: 4px;
+  }
+  .ctFace {
+    grid-template-columns: 27% minmax(0, 1fr) 36%;
+    padding: 7px 12px 7px 7px;
+  }
+  .ctHeadline strong {
+    font-size: 33px;
+  }
+  .ctBar {
+    margin: 8px 0;
+  }
+  .ctRail {
+    max-height: 65vh;
+  }
+  .ctDetails .ctPlate {
+    max-width: 81%;
+    margin: 0 auto;
+  }
+  .ctChoice {
+    padding: 11px 3px;
+  }
+  .ctFoot,
+  .ctTransport {
+    padding-top: 7px;
+  }
+}
+@media (max-width: 820px) {
+  .ctRoot .ctShelf {
+    grid-template-columns: 38% minmax(0, 1fr);
+  }
+  .ctChoice {
+    grid-template-columns: 1fr;
+  }
+  #ctControls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #ctControls.ctList {
+    grid-template-columns: 1fr;
+  }
+  .ctFace {
+    grid-template-columns: 40% 1fr;
+  }
+  .ctCurrent {
+    grid-column: 1/-1;
+  }
+}

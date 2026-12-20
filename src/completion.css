@@ -1,0 +1,149 @@
+/* Suggestions live on a separate, hit-transparent layer. No note handles or
+   velocity stems are added until the producer chooses Accept. */
+.suggestLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.suggestLayer i {
+  position: absolute;
+  background: color-mix(in srgb, var(--note-color) 28%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--note-color) 86%, var(--ink));
+  border-radius: 2px;
+}
+#suggestBar {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin: 0 4px;
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+  color: var(--accent-ink);
+  font-size: 11px;
+}
+#suggestBar [role='status'] {
+  padding: 0 7px;
+}
+#roll #suggestBar button {
+  color: var(--accent-ink);
+  padding: 4px 6px;
+  min-width: 24px;
+}
+#roll #suggestBar button[data-do='completion:settings'] {
+  border-left: 1px solid var(--accent-line);
+}
+#roll #suggestBar button[data-do='completion:accept'] {
+  color: var(--on-green);
+  background: var(--green);
+}
+#roll #suggestBar button[data-do='completion:accept']:hover {
+  filter: brightness(1.08);
+}
+#roll
+  #suggestBar
+  button:is([data-do='completion:another'], [data-do='completion:dismiss'], [data-do='completion:settings']) {
+  font-size: 15px;
+  line-height: 16px;
+}
+@container (width < 740px) {
+  #suggestBar [role='status'] {
+    display: none;
+  }
+}
+.sgPanel .sgLine,
+.sgPanel label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 10px 0;
+}
+#dialog .sgPanel .sgLine label {
+  margin: 0;
+}
+.sgPanel {
+  line-height: 1.45;
+}
+.sgPanel h3 {
+  font-size: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin: 16px 0 5px;
+}
+#dialog .sgPanel input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--green);
+}
+#dialog .sgPanel label {
+  cursor: pointer;
+}
+#dialog .sgPanel select {
+  width: auto;
+  margin-left: auto;
+}
+#dialog .sgPanel #sgBpm {
+  width: 75px;
+}
+#sgTabs {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  max-height: 24vh;
+  overflow: auto;
+}
+#sgTabs label {
+  flex-wrap: nowrap;
+  margin: 0;
+  padding: 9px;
+  background: var(--tile);
+  font-size: 12px;
+  white-space: nowrap;
+}
+#sgTabs label:has(:checked) {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+#sgTabs label + label {
+  border-top: 1px solid var(--line);
+}
+#sgList {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 20px;
+}
+#sgList button {
+  padding: 9px 10px;
+  align-items: flex-start;
+  flex-direction: column;
+  border: 1px solid transparent;
+  min-width: 0;
+  background: var(--tile);
+}
+#sgList button b {
+  font-size: 13px;
+  font-weight: 550;
+}
+#sgList button span {
+  color: var(--dim);
+  font-size: 11px;
+}
+#sgList button:hover {
+  background: var(--hover);
+}
+#sgList button[aria-pressed='true'] {
+  border-color: var(--green);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+#sgTip {
+  min-height: 3em;
+}
+#sgError:empty {
+  display: none;
+}
+#sgError {
+  color: var(--warning);
+}

@@ -8,6 +8,7 @@ import { visible, ghosts } from './viewport.js'
 import { theory } from './theory.js'
 import { paintAidDock } from './theory-aids.js'
 import { rollGuide } from './guide-roll.js'
+import { mountSuggestions } from './completion-panel.js'
 import { mountScore, invalidateScore } from './score.js'
 import icons from '../assets/icons.js'
 import { instruments, spell, keys, colors, scales, pitchName, bars, clamp, fxRanges } from './music.js'
@@ -521,6 +522,7 @@ export function detail(s, keep = false) {
   if (!keep && s.n >= 0) grid.revealNote(s.n)
   render()
   if (showDock) paintAidDock(s)
+  mountSuggestions(s, grid)
 }
 
 export function unitValue(k, v) {
