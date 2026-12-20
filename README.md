@@ -1,10 +1,18 @@
 # CURE8
 
-**0.17.0 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+**0.18.0 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
 
 Record audio and MIDI, arrange tracks, edit notes, read scores and mix offline. Open the included *Afterimage* session to explore the tools. CURE8 is free software under GPL-3.0-or-later. See the [third-party notices](THIRD_PARTY.md) for the engine, model, fonts and other dependencies.
 
 ![CURE8 arrangement and piano roll](docs/arrangement.png)
+
+## File library
+
+Drag a folder or plug-in into the arrangement, or choose **File → File library**. Add folders from any local drive. Use **Scan VST folders** on desktop to check standard plug-in locations. Search the current session by filename, folder, format or DAW. Indexed files also appear in global Find under **Files**. Clear forgets the index. Re-add a folder to discover new files.
+
+Choose **Organize copies** to preview all matching files across pages. Desktop copies up to 4 GiB into a new folder with separate groups for each DAW, audio and MIDI. Browser Studio downloads a ZIP of up to 512 files totaling 256 MiB. Existing files stay in place. Keep original folders for linked media. Folder packages and plug-ins are excluded from copying.
+
+A suffix identifies a candidate. Project discovery covers older and newer files regardless of the version in the file. Import still depends on the data each format exposes. Logic packages stay together and require desktop import. A VST listing does not run its code. Choose **Review** for a trusted VST2 DLL or VST3 on Windows, or a compatible VST3 bundle on macOS. Linux and Browser Studio index native plug-ins for reference only. Browser Studio can access only what you drop or select.
 
 ## Browser Studio
 

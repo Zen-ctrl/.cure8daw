@@ -1,7 +1,7 @@
 // Native plug-in broker. Only an explicit inspect/render runs code.
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtemp, lstat, open, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdtemp, lstat, open, opendir, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -74,6 +74,10 @@ export async function scanPlugins(extraDirs = []) {
   if (!Array.isArray(extraDirs)) throw new Error('Choose a plug-in file or folder.')
   if (mac) return updateCatalog(await scanMacBundles(extraDirs))
   if (process.platform !== 'win32') return updateCatalog(new Map())
+  return updateCatalog(await discoverWindows([...extraDirs.slice(0, 64), ...windowsPluginRoots()]))
+}
+
+export function windowsPluginRoots() {
   const pf = process.env.ProgramW6432 || process.env.ProgramFiles || 'C:\\Program Files'
   const common = process.env.CommonProgramFiles || join(pf, 'Common Files')
   const roots = [
@@ -92,6 +96,10 @@ export async function scanPlugins(extraDirs = []) {
       join(pf86, 'Cakewalk', 'VstPlugins'),
     )
   if (process.env.LOCALAPPDATA) roots.push(join(process.env.LOCALAPPDATA, 'Programs', 'Common', 'VST3'))
+  return roots
+}
+
+async function discoverWindows(roots, single = false) {
   const found = new Map()
   const seen = new Set()
   let budget = maxEntries
@@ -102,12 +110,20 @@ export async function scanPlugins(extraDirs = []) {
     if (info.isSymbolicLink()) return
     const ext = extname(path).toLowerCase()
     if (info.isDirectory()) {
+      if (single && (depth || ext !== '.vst3')) return
       const folder = ext === '.vst3' ? join(path, 'Contents', 'x86_64-win') : path
-      for (const child of await readdir(folder, { withFileTypes: true })) {
+      if (folder !== path) {
+        if (!(await lstat(dirname(folder))).isDirectory() || !(await lstat(folder)).isDirectory()) return
+        if ((await realpath(folder)).toLowerCase() !== folder.toLowerCase()) return
+      }
+      for await (const child of await opendir(folder)) {
         if (budget <= 0) break
-        if (child.isDirectory() || (child.isFile() && /\.(dll|vst3)$/i.test(child.name))) {
+        const candidate = single
+          ? child.isFile() && /\.vst3$/i.test(child.name)
+          : child.isDirectory() || (child.isFile() && /\.(dll|vst3)$/i.test(child.name))
+        if (candidate) {
           await visit(join(folder, child.name), depth + 1).catch(() => {})
-        }
+        } else budget--
       }
     } else if (info.isFile() && ['.dll', '.vst3'].includes(ext)) {
       const actual = await realpath(path)
@@ -121,10 +137,26 @@ export async function scanPlugins(extraDirs = []) {
       found.set(id, { item, size: info.size, modified: info.mtimeMs })
     }
   }
-  for (const path of [...extraDirs.slice(0, 64), ...roots]) {
+  for (const path of roots) {
     if (typeof path === 'string' && /^[a-z]:[\\/]/i.test(path)) await visit(resolve(path)).catch(() => {})
   }
-  return updateCatalog(found)
+  return found
+}
+
+// Metadata only. Review a single selected file or bundle without walking the
+// default roots, inspecting native code in a host, or replacing other entries.
+export async function registerPlugin(path) {
+  if (process.platform !== 'win32' && !mac) throw Error('VST hosting requires macOS or Windows.')
+  if (mac && !/\.vst3$/i.test(path)) throw Error('On macOS, select a native VST3 bundle.')
+  const found = mac
+    ? await scanMacBundles([path], { roots: [] })
+    : await discoverWindows([path], true)
+  if (found.size !== 1)
+    throw Error('Choose a single installed ' + (mac ? 'native VST3 bundle.' : 'VST2 DLL or x64 VST3 plug-in.'))
+  const [record] = found.values()
+  if (catalog.size >= maxEntries && !catalog.has(record.item.id)) throw Error('Plug-in catalog full.')
+  catalog.set(record.item.id, record)
+  return { ...record.item }
 }
 
 function updateCatalog(found) {

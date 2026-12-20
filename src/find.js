@@ -10,7 +10,7 @@ const filters = {
   Clips: 'Clip',
   Notes: 'Note',
   Tools: ['View', 'Effect', 'Instrument', 'Notation', 'Setting', 'Plug-in', 'Command'],
-  Files: 'Download',
+  Files: ['Download','File'],
   Chat: 'Message',
 }
 const glyph = {
@@ -19,6 +19,7 @@ const glyph = {
   Clip: 'AudioWaveform',
   Note: 'Music2',
   Download: 'ArrowDownToLine',
+  File: 'Folder',
   Instrument: 'Piano',
   Setting: 'Settings2',
   View: 'LayoutGrid',
@@ -30,6 +31,7 @@ const glyph = {
 }
 const entries = [
   ['View', 'Extensions', 'extensions', 'extension browser community library tools GitHub install macros'],
+  ['View', 'File library', 'library', 'search organize folders scan files vst plugins projects Logic Ableton FL Studio samples'],
   ['Command', 'Create an extension', 'extensions:create', 'new tool build AI local Qwen macro'],
   ['Command', 'Import an extension', 'extensions:installed', 'install .cure8ext file package'],
   ['View', 'Piano roll', 'tabClip', 'note editor MIDI velocity length quantize clip sample waveform trim'],
@@ -215,7 +217,7 @@ for (const key of Object.keys(fxRanges))
     keywords: 'effect fx ' + groups[key],
   })
 
-export function openFind({ workspace, plugins, chat, choose, fail, playing, extensions = [] }) {
+export function openFind({ workspace, plugins, chat, choose, fail, playing, extensions = [], files = [] }) {
   const dlg = $('#dialog')
   if (dlg.open) {
     $('#findQuery')?.select()
@@ -230,6 +232,7 @@ export function openFind({ workspace, plugins, chat, choose, fail, playing, exte
         )
       : catalog),
     ...extensions,
+    ...files,
     ...plugins.map((p, i) => ({
       kind: 'Plug-in',
       title: p.name,

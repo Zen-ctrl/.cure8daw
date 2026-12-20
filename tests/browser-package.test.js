@@ -82,6 +82,8 @@ test('browser release contains the actual DAW and offline dependencies without d
   const files = await editor()
   for (const name of [
     'src/index.html', 'src/app.js', 'browser-studio/boot.js', 'browser-studio/io.js',
+    'src/library-panel.js', 'src/library-panel.css', 'src/library-types.js',
+    'browser-studio/file-library.js', 'browser-studio/library-zip.js',
     'browser-studio/files-worker.js', 'browser-studio/files-midi.js', 'browser-studio/files-ableton.js',
     'browser-studio/files-flp.js', 'browser-studio/files-lmms.js', 'browser-studio/builtins.js',
     'src/mic-worklet.js', 'src/take-worker.js', 'src/transcribe-worker.js',
@@ -93,7 +95,7 @@ test('browser release contains the actual DAW and offline dependencies without d
   assert.match(files.get('src/index.html').toString(), /src="\.\.\/browser-studio\/boot\.js"/)
   assert.doesNotMatch(files.get('src/app.js').toString(), /function smoke\(|desktop-check\.js/)
   for (const [name, bytes] of files) {
-    assert.doesNotMatch(name, /(?:^|\/)(?:\.|main\.js|.*\.cjs|.*-check\.js|.*-build\.js|cli\/|node_modules\/|website\/|.*\.(?:exe|dll|gguf)$)/)
+    assert.doesNotMatch(name, /(?:^|\/)(?:\.|main\.js|library-desktop\.js|.*\.cjs|.*-check\.js|.*-build\.js|cli\/|node_modules\/|website\/|.*\.(?:exe|dll|gguf)$)/)
     if (name.endsWith('.js')) assert.doesNotMatch(bytes.toString(), /from ['"](?:node:|electron)|\beval\(|\bnew Function\(/)
   }
 })

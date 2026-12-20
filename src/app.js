@@ -21,6 +21,7 @@ import {
 } from './music.js'
 import { proteusPanel } from './proteus.js'
 import { isVX, playableMidi, pluginNotes } from './plugins/vx.js'
+import { createLibrary } from './library-panel.js'
 import { updateBroadcast } from './broadcast.js'
 import { snapBeat } from './snapping.js'
 import { lockedPitch, fitNotes } from './scale-lock.js'
@@ -864,13 +865,30 @@ const extensions = createExtensions({
     }
   },
 })
+const library = createLibrary({
+  api, dialog: dlg, modal, toast, getConfig: () => config,
+  openFile: (id) => locked(async () => {
+    const result = await api.library('open', id, workspace.active.id)
+    if (result) {
+      dlg.close()
+      await load(result)
+    }
+  }),
+  review: (id) => locked(async () => {
+    const found = await api.library('review', id)
+    if (!found?.length) throw Error('No compatible plug-in found in that file.')
+    pluglist = found
+    await showPlugin(0)
+  }),
+})
 function searchStudio() {
   if (dlg.open) {
     $('#findQuery')?.select()
+    $('#libQuery')?.select()
     return
   }
   if (!workspaceReady()) return toast('Finish recording or the current edit before searching.')
-  openFind({ workspace, plugins: pluglist, chat, playing: audio.playing, choose: goToResult, fail, extensions: extensions.search() })
+  openFind({ workspace, plugins: pluglist, chat, playing: audio.playing, choose: goToResult, fail, extensions: extensions.search(), files: library.search() })
 }
 function spotlight(el) {
   if (!el) return
@@ -888,6 +906,7 @@ async function goToResult(r) {
   if (document.body.classList.contains('webWide') && r.kind !== 'Download' && r.action !== 'web')
     $('[data-web="wide"]').click()
   if (r.kind === 'Project') return spotlight($('#projectStrip .selected'))
+  if (r.kind === 'File') return library.open(r)
   if (r.kind === 'Download') {
     await web.show()
     return spotlight($$('#webFiles [data-download]').find((x) => x.dataset.download === r.fileId))
@@ -1999,6 +2018,7 @@ async function act(action, el) {
   )
     return locked(() => fileAction(a))
   if (a === 'find') return searchStudio()
+  if (a === 'library') return library.open()
   if (a === 'extensions') return extensions.open(arg, extra)
   if (a === 'snapToggle') {
     if (s.snapMode === 'off') s.snapMode = s.lastSnap || 'grid'
@@ -2036,6 +2056,7 @@ async function act(action, el) {
       ['find', 'Search', '', keyHint(api.browser ? 'Find anything   Ctrl+F' : 'Find anything   Ctrl+K')],
       ['new', 'FilePlus2', '', api.browser ? 'New project tab' : keyHint('New project tab   Ctrl+N')],
       ['open', 'FolderOpen', '', keyHint('Open or import   Ctrl+O')],
+      ['library', 'Folder', '', 'File library'],
       ...(api.browser ? [] : [['folder', 'Folder', '', keyHint('Open Logic or project folder   Ctrl+Shift+O')]]),
       ['audio', 'AudioLines', '', 'Import audio'],
       ['save', 'Save', '', keyHint('Save   Ctrl+S')],
@@ -3269,6 +3290,7 @@ addEventListener('blur', () => {
 addEventListener('dragover', (e) => e.preventDefault())
 addEventListener('drop', async (e) => {
   e.preventDefault()
+  if (!s.record && !fileBusy && e.dataTransfer.files.length && library.drop(e.dataTransfer, workspaceReady())) return
   if (workspaceReady() && e.dataTransfer.files.length) {
     const files = Array.from(e.dataTransfer.files)
     if (files.length === 1 && /\.(cure8theme|gif|jpe?g|png|webp)$/i.test(files[0].name))

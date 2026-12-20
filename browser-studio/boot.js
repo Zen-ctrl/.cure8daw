@@ -1,5 +1,6 @@
 import { browserIO } from './io.js'
 import { themes, extensions } from './library.js'
+import { browserLibrary } from './file-library.js'
 
 const system = /mac/i.test(navigator.platform)
   ? 'macOS'
@@ -20,6 +21,8 @@ const guide = (modal) =>
     <h3>Start a session</h3>
     <p>Use + for a blank project or drop a .cure8, MIDI or audio file on the arrangement. Click the microphone to record a part or turn a take into MIDI.</p>
     <div class="row"><button data-do="new">New project</button><button data-do="open">Open file</button><button data-do="mic">Record or import</button></div>
+    <h3>Find local files</h3>
+    <p>Drop a folder into Studio or use Library to choose files. Search them in this tab and download organized copies as a ZIP. Native plug-ins and Logic packages appear for reference only. Your originals stay in place.</p>
     <h3>Play and edit</h3>
     <p>Press Space to play and Shift + Space for reverse. Drag the ruler to seek. Hold ${key} and scroll to zoom. Double-click an empty lane to add a clip.</p>
     <p>Try “Set tempo to 110 BPM” in Edit or “What chords are in F minor?” in Ask. Commands and theory tools run locally.</p>
@@ -39,8 +42,10 @@ function bootError(error) {
   document.body.append(notice)
 }
 
+const io = browserIO()
 window.studio = Object.freeze({
-  ...browserIO(),
+  ...io,
+  library: browserLibrary(io.drop),
   themes,
   extensions,
   browser: {

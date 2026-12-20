@@ -71,7 +71,7 @@ export function download(name, format, body, mime = 'application/octet-stream') 
   }
 }
 
-function run(job) {
+export function run(job) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./files-worker.js', import.meta.url), { type: 'module' })
     const timeout = setTimeout(() => finish('File processing timed out. Try a smaller project.'), 90000)

@@ -60,6 +60,21 @@ async function probe() {
     const { wav } = await import('../src/sound.js')
     const api = window.studio
     const { id } = await api.project('new')
+    const dataTransfer = new DataTransfer()
+    dataTransfer.items.add(new File(['Native fixture'], 'Studio.vst3'))
+    dataTransfer.items.add(new File([wav(input)], 'Melody.wav'))
+    window.dispatchEvent(new DragEvent('drop', { dataTransfer, cancelable: true }))
+    await until(() => document.querySelectorAll('#libRows .libRow').length === 2, 'Library drop did not open')
+    check(document.querySelector('#libRows [data-type=plugin] [data-item]')?.disabled, 'Native plug-in must stay disabled')
+    const rows = (await api.library('list')).items
+    const entry = rows.find(item => item.kind === 'audio')
+    check((await api.library('open', entry.id, id)).audio.bytes.length === 44 + 44100 * 4, 'Library audio missing')
+    document.querySelector('#libOrganize').click()
+    document.querySelector('[data-lib=copy]').click()
+    await until(() => document.querySelector('#libStatus').textContent.includes('Packed 1'), 'No ZIP generated')
+    document.querySelector('[data-lib=clear]').click()
+    await until(() => !document.querySelector('#libRows .libRow'), 'Library did not clear')
+    document.querySelector('#dialog').close()
     const p = project('Recovery')
     const audioId = await api.stash(wav(input), id)
     p.tracks = [track('Tone', 'audio', 0, [{ ...clip('A3', 0, 2), audioId }])]
@@ -163,10 +178,16 @@ test('Firefox loads the local DAW, score, worker and project download', {
       const tabs = contexts.filter(c => c.url.startsWith('moz-extension://') && c.url.includes('/src/index.html'))
       assert(tabs.length <= 1, 'Repeated launch opened multiple editors')
       result = decodeURIComponent(tabs[0]?.url.split('#')[1] || '')
-      if (result.startsWith('fail=') || (result && (await readdir(profile)).some(f => f.endsWith('.cure8')))) break
+      const downloads = await readdir(profile)
+      if (result.startsWith('fail=') || (result && downloads.some(f => f.endsWith('.cure8')) && downloads.some(f => f.endsWith('.zip')))) break
       await wait(250)
     }
     assert.equal(result, 'pass')
+    const archive = (await readdir(profile)).find(f => f.endsWith('.zip'))
+    assert(archive, 'Missing Library ZIP')
+    const grouped = await readFile(join(profile, archive))
+    assert(grouped.includes(Buffer.from('Audio/Melody.wav')))
+    assert(!grouped.includes(Buffer.from('Native fixture')))
     const project = (await readdir(profile)).find(f => f.endsWith('.cure8'))
     assert(project, 'Missing project download')
     const bytes = await readFile(join(profile, project))

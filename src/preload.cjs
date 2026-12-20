@@ -51,6 +51,18 @@ api.web = async (...args) => {
   return result
 }
 api.drop = (file, id) => ipcRenderer.invoke('drop', webUtils.getPathForFile(file), id)
+// Only File objects supplied by Chromium can grant a path on drop. All later
+// actions use session IDs issued by the main process, never renderer paths.
+api.library = (op, arg, tab) => {
+  if (typeof op !== 'string') throw Error('Invalid library operation.')
+  if (op === 'drop') {
+    if (!Array.isArray(arg) || !arg.length || arg.length > 5000) throw Error('Drop up to 5,000 files or folders.')
+    const paths = []
+    for (const file of arg) paths.push(webUtils.getPathForFile(file))
+    arg = paths
+  }
+  return ipcRenderer.invoke('library', op, arg, tab)
+}
 api.on = (topic, fn) => {
   if (['web', 'command', 'progress', 'launch', 'agentRequest'].includes(topic))
     ipcRenderer.on(topic, (_, value) => fn(value))

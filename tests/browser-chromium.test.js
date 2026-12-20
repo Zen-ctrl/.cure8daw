@@ -3,7 +3,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { readFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rmdir, unlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 function melody() {
@@ -125,6 +127,42 @@ test(
     await action('recover')
     await click('[data-do^="recoverDoc:"]')
     await visible('.projectTab:nth-child(4)')
+    // Select an actual directory. Both a bundle and a standalone DLL should
+    // appear for reference, with no executable files inside the download.
+    const folder = await mkdtemp(join(tmpdir(), 'cure8-test-'))
+    const sample = {
+      'Shoreline.als': 'Ableton fixture',
+      'Bridge.wav': melody(),
+      'Night drive.cure8': project,
+      'Reprise.mid': midi,
+      'Glass keys.dll': 'DLL fixture',
+      'Studio.vst3/Inside.wav': 'Plug-in package fixture',
+      'Old mix.logicx/Alternate.wav': 'Logic package fixture',
+    }
+    await mkdir(join(folder, 'Studio.vst3'))
+    await mkdir(join(folder, 'Old mix.logicx'))
+    for (const [name, data] of Object.entries(sample)) await writeFile(join(folder, name), data)
+    t.after(async () => {
+      for (const name of Object.keys(sample)) await unlink(join(folder, name))
+      for (const name of ['Studio.vst3', 'Old mix.logicx', '']) await rmdir(join(folder, name))
+    })
+    await click('#libraryButton')
+    await pick('[data-lib=pick]', folder)
+    await page.waitForFunction(() => document.querySelectorAll('#libRows .libRow').length === 7)
+    assert.equal(await page.locator('#libRows [data-item]:disabled').count(), 3)
+    if (process.env.CURE8_LIBRARY_PREVIEW === '1') {
+      await page.screenshot({ path: fileURLToPath(new URL('../build-cache/browser-library.png', import.meta.url)) })
+    }
+    await click('#libOrganize')
+    const grouped = await save('[data-lib=copy]', 'PK')
+    assert(grouped.includes(Buffer.from('CURE8/Night drive.cure8')))
+    assert(grouped.includes(Buffer.from('Audio/Bridge.wav')))
+    assert(!grouped.includes(Buffer.from('DLL fixture')))
+    assert(!grouped.includes(Buffer.from('package fixture')))
+    await page.fill('#libQuery', 'night drive')
+    assert.equal(await page.locator('#libRows .libRow').count(), 1)
+    await click('#libRows [data-item]')
+    await visible('.projectTab:nth-child(5)')
     assert.deepEqual(errors, [])
   },
 )

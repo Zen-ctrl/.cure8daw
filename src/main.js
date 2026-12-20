@@ -17,7 +17,8 @@ import { createBridge } from './bridge.js'
 import { isVX } from './plugins/vx.js'
 import { findBank, readBank } from './plugins/banks.js'
 import { previewComposer } from './plugins/composer-zip.js'
-import { scanPlugins, inspectPlugin, renderPlugin } from './plugins/index.js'
+import { scanPlugins, registerPlugin, inspectPlugin, renderPlugin } from './plugins/index.js'
+import { createDesktopLibrary } from './library-desktop.js'
 const lite = app.isPackaged
   ? JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')).cure8Edition === 'lite'
   : process.argv.includes('--lite')
@@ -569,6 +570,38 @@ handle('cancel', () => {
 let plugins = [],
   vxFile,
   vxBank
+let copyingLibrary = false
+const library = createDesktopLibrary({
+  pick: async (folders) => {
+    const options = { properties: [folders ? 'openDirectory' : 'openFile', 'multiSelections'] }
+    if (!folders) options.filters = [{
+      name: 'Music and plug-ins',
+      extensions: [...formats.filter((s) => s !== 'zip'), ...audioExt, 'vst', 'vst2', 'vst3', 'dll', 'so'],
+    }]
+    if (folders && mac) options.properties.push('treatPackageAsDirectory')
+    return (await dialog.showOpenDialog(w, options)).filePaths
+  },
+  destination: () => show(['openDirectory', 'createDirectory'], 'Location for organized copies'),
+  confirm,
+  openProject,
+  reveal: (path) => shell.showItemInFolder(path),
+  review: async (path) => {
+    const item = await registerPlugin(path)
+    granted.delete(item.id)
+    plugins = [item, ...plugins.filter((p) => p.id !== item.id)]
+    return plugins
+  },
+})
+handle('library', async (op, arg, tab) => {
+  if (op !== 'organize') return library(op, arg, tab)
+  if (copyingLibrary) throw Error('Wait until the current copy finishes.')
+  copyingLibrary = true
+  try {
+    return await library(op, arg, tab)
+  } finally {
+    copyingLibrary = false
+  }
+})
 handle('proteus', async (op) => {
   if (!windows) throw Error('Proteus VX requires Windows.')
   if (op === 'archive') return shell.openExternal('https://archive.org/details/proteus-vx_202103')
@@ -644,8 +677,10 @@ function trustedPlugin(id) {
 }
 handle('inspect', async (id) => {
   if (!windows && !mac) throw Error('VST3 hosting requires macOS or Windows.')
-  if (!trustedPlugin(id)) return
+  const item = trustedPlugin(id)
+  if (!item) return
   const result = await inspectPlugin(id)
+  if (!plugins.includes(item)) throw Error('The plug-in selection changed. Load it again.')
   granted.add(id)
   return result
 })
@@ -1020,9 +1055,9 @@ app.whenReady().then(async () => {
     })
   }
   w.on('close', (e) => {
-    if (!testing && (locked || !allowClose())) {
+    if (!testing && (locked || copyingLibrary || !allowClose())) {
       e.preventDefault()
-      if (locked) send('command', 'busy')
+      if (locked || copyingLibrary) send('command', 'busy')
     }
   })
   await w.loadFile(page)

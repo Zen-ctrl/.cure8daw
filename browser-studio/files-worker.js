@@ -6,6 +6,9 @@ self.onmessage = async ({ data }) => {
       const { exportMidi } = await import('./files-midi.js')
       const bytes = exportMidi(data.project)
       self.postMessage({ result: bytes }, [bytes.buffer])
+    } else if (data.op === 'organize') {
+      const { organizedZip } = await import('./library-zip.js')
+      self.postMessage({ result: await organizedZip(data.files) })
     } else if (data.op === 'pack') {
       self.postMessage({ result: await packProject(data.project, data.bank) })
     } else if (data.op === 'open') {

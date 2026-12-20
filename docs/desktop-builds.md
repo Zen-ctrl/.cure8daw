@@ -30,7 +30,7 @@ node desktop/verify.mjs
 
 Files and SHA256SUMS appear in
 `dist/desktop/<Linux-x64|macOS-arm64|macOS-x64>/<Full|Lite>/`. For example,
-`cure8daw-0.17.0-macOS-arm64-Full.dmg`. The output names follow the version
+`cure8daw-0.18.0-macOS-arm64-Full.dmg`. The output names follow the version
 in `package.json`. Workflow artifacts are retained for seven days. Extract
 the artifact before checking the sums. On Linux give the AppImage execute
 permission if the artifact archive lost its executable bit.
