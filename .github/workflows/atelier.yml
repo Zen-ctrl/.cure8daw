@@ -1,0 +1,66 @@
+name: Atelier instruments
+on:
+  push:
+    branches:
+      - feature/atelier-instruments
+      - atelier-v*
+    paths:
+      - 'atelier/dsp/**'
+      - 'atelier/native/**'
+      - '.github/workflows/atelier.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x64
+            runner: ubuntu-22.04
+          - target: macos-x64
+            runner: macos-26-intel
+          - target: macos-arm64
+            runner: macos-26
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Fetch pinned framework
+        shell: bash
+        run: |
+          set -eu
+          git init -q "$RUNNER_TEMP/dpf"
+          git -C "$RUNNER_TEMP/dpf" fetch -q --depth 1 https://github.com/DISTRHO/DPF.git 4238e1c7f0351bbe488d79f0899c540543ac7583
+          git -C "$RUNNER_TEMP/dpf" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/dpf" rev-parse HEAD)" = 4238e1c7f0351bbe488d79f0899c540543ac7583
+      - name: Compile and test the instrument
+        shell: bash
+        run: |
+          set -eu
+          c++ -std=c++17 -O2 atelier/dsp/test.cpp -o "$RUNNER_TEMP/atelier-voices"
+          "$RUNNER_TEMP/atelier-voices"
+          node atelier/native/build.mjs --dpf "$RUNNER_TEMP/dpf" --target ${{ matrix.target }}
+          node atelier/native/test.mjs --dpf "$RUNNER_TEMP/dpf" --target ${{ matrix.target }}
+      - name: Preserve permissions in the release archive
+        shell: bash
+        run: |
+          set -eu
+          cd build-cache/atelier-native/${{ matrix.target }}
+          zip -qrX "$RUNNER_TEMP/atelier-${{ matrix.target }}.zip" .
+          unzip -tq "$RUNNER_TEMP/atelier-${{ matrix.target }}.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: atelier-${{ matrix.target }}
+          path: ${{ runner.temp }}/atelier-${{ matrix.target }}.zip
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0

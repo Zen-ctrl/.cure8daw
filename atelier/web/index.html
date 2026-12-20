@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Atelier · CURE8</title>
+    <link href="../mark.svg" rel="icon" type="image/svg+xml" />
+    <link href="style.css" rel="stylesheet" />
+  </head>
+  <body>
+    <header>
+      <img width="48" height="24" src="../mark.svg" alt="CURE8" />
+      <b>Atelier</b><span class="version">0.1.0 Beta</span>
+      <span id="status" role="status">Preparing instruments…</span>
+      <span
+        id="level"
+        role="meter"
+        aria-label="Audio level"
+        aria-valuenow="0"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        ><i></i
+      ></span>
+      <button id="midi">Connect MIDI</button>
+      <button id="help" aria-label="Show keyboard shortcuts and export help">?</button>
+    </header>
+    <main>
+      <aside>
+        <div class="head">
+          <h2>Instruments</h2>
+          <span id="count">20</span>
+        </div>
+        <input
+          type="search"
+          id="search"
+          placeholder="Find a sound"
+          aria-label="Find a sound"
+          maxlength="80"
+        />
+        <nav id="list" aria-label="Instruments"></nav>
+      </aside>
+      <article>
+        <section class="face">
+          <div class="sleeve"><img alt="" id="cover" /></div>
+          <div class="panel">
+            <div class="row">
+              <span id="category"></span>
+              <div class="space"></div>
+              <button id="prev" title="Previous instrument" aria-label="Previous instrument">←</button
+              ><button id="next" title="Next instrument" aria-label="Next instrument">→</button>
+            </div>
+            <h1></h1>
+            <p id="description"></p>
+            <div class="sliders">
+              <label
+                >Output <input id="volume" type="range" min="0" max="100" value="80" /><output for="volume"
+                  >80</output
+                ></label
+              >
+              <label
+                >Tone <input id="tone" type="range" min="0" max="100" value="100" /><output for="tone"
+                  >100</output
+                ></label
+              >
+              <label
+                >Spread <input id="spread" type="range" min="0" max="100" value="32" /><output for="spread"
+                  >32</output
+                ></label
+              >
+            </div>
+          </div>
+        </section>
+        <section class="performance">
+          <div class="row">
+            <button class="accent" id="play" title="Start or stop the pattern · Space">▶ Play</button>
+            <label class="tempo"
+              ><input
+                type="number"
+                min="40"
+                max="240"
+                value="112"
+                id="bpm"
+                aria-label="Tempo in beats per minute"
+              />
+              BPM</label
+            >
+            <select id="key" aria-label="Pattern key"></select>
+            <div class="space"></div>
+            <button id="restore" title="Restore the original pattern">Restore</button
+            ><button id="clear">Clear</button>
+            <button id="export">Export ↗</button>
+          </div>
+          <div class="scroll">
+            <div id="grid" role="group" aria-label="One bar pattern, sixteen steps"></div>
+          </div>
+          <div class="row keysHead">
+            <h2 id="keysLabel">Keyboard</h2>
+            <div class="space"></div>
+            <div id="octaves">
+              <button aria-label="Down one octave" id="down">−</button><span id="octave">C3</span
+              ><button aria-label="Up one octave" id="up">+</button>
+            </div>
+            <button id="panic" title="Release all keys and stop · Esc">All off</button>
+          </div>
+          <div id="keyboard"></div>
+        </section>
+      </article>
+    </main>
+    <dialog id="saveDialog">
+      <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+      <h2>Export this pattern</h2>
+      <p>Keep the sound and the notes together, or take one into another session.</p>
+      <button data-save="cure8">
+        <b>CURE8 project</b>Original sound on one track and editable, muted MIDI on another.
+      </button>
+      <button data-save="wav"><b>WAV</b>Stereo, 44.1 kHz, 16-bit, with the release tail.</button>
+      <button data-save="mid">
+        <b>MIDI</b>One bar of notes with tempo. Choose an instrument in your DAW.
+      </button>
+    </dialog>
+    <dialog id="guide">
+      <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+      <h2>Playing Atelier</h2>
+      <p>
+        Choose a sound. Click a key or use the letters shown on the keyboard. Switch octaves with Z and X.
+        Connect a MIDI device only when you need it.
+      </p>
+      <p>
+        Space starts or stops the pattern. Select squares to edit. Use the arrow keys to move on the grid,
+        then Enter to toggle. Your patterns and settings stay in this browser profile.
+      </p>
+      <p>
+        Esc stops playback and releases held notes. Export a project before updating or removing the
+        extension. The WAV captures the selected pattern and controls. Live key presses are for auditioning.
+      </p>
+    </dialog>
+    <script type="module" src="studio.js"></script>
+  </body>
+</html>

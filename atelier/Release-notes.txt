@@ -1,0 +1,46 @@
+CURE8 Atelier 0.1.0 Beta
+December 20, 2026
+
+A new collection of 20 original CURE8 sounds in one instrument. All sounds are synthesized locally. No sample libraries, account or model downloads are needed.
+
+INSTRUMENTS
+
+01  Ember          Warm polyphonic synth
+02  Halation       Bright synth brass
+03  Arc            Pulsing lead
+04  Meridian       Rounded sub bass
+05  Filament       Resonant plucked bass
+06  Switchyard     Reed lead
+07  Silt           Wooden mallets
+08  Lumen          Electric tines
+09  Graphite       Felt keys
+10  Prism          Glass bells
+11  Marigold       Nylon plucks
+12  Trellis        Picked steel
+13  Tidepool       Liquid pad
+14  Northstar      Shimmering strings
+15  Choirglass     Vowel pad
+16  Canopy         Drawbar organ
+17  Nightjar       Airy flute
+18  Sundial        Bowed ensemble
+19  Lowline        Deep electronic drum kit
+20  Hotwire        Metallic drum kit
+
+DESKTOP
+
+Each native ZIP contains a VST3 and a VST2-compatible version. Choose the package that matches the host architecture. Windows x64, Linux x64, Intel Mac and Apple silicon are supported. Use the host's generic controls for Sound, Output, Tone and Spread. The instrument supports 48 simultaneous voices. Installation instructions and licensing notices are in the ZIP.
+
+BROWSER
+
+The standalone instrument has individual artwork, 32 voices, a keyboard, pads for the two kits, optional MIDI note input and a 16-step pattern editor. Choose the key, tempo and octave. The browser saves patterns per sound. Export the grid to WAV, MIDI or .cure8. A project opens with the audio print and a separate muted MIDI track. The sound can be changed in the instrument before exporting again.
+
+The Chromium ZIP is for manual installation in Chrome, Brave or Edge 140 or later. Firefox 140 or later uses a temporary add-on. Export work before removing or updating the extension. No extension store account is required.
+
+BETA LIMITS
+
+Windows binaries are unsigned and macOS bundles are ad hoc signed without notarization. Host compatibility and parameter presentation vary. Use the browser instrument for the custom artwork and sequencer. Live keyboard playing is for auditioning. Exports use the selected pattern. Web MIDI depends on the browser and device permissions.
+
+Download the optional sound previews for one short stereo WAV per instrument. These are examples of the default patterns.
+
+https://cure8.media/extensions#instruments
+https://github.com/Zen-ctrl/.cure8daw/tree/atelier-v0.1.0/atelier

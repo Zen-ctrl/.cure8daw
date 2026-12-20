@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#define DISTRHO_PLUGIN_BRAND "CURE8"
+#define DISTRHO_PLUGIN_MAKER "CURE8"
+#define DISTRHO_PLUGIN_NAME "CURE8 Atelier"
+#define DISTRHO_PLUGIN_LABEL "CURE8Atelier"
+#define DISTRHO_PLUGIN_HOMEPAGE "https://cure8.media"
+#define DISTRHO_PLUGIN_URI "https://cure8.media/instruments/atelier"
+#define DISTRHO_PLUGIN_LICENSE "GPL-3.0-or-later"
+#define DISTRHO_PLUGIN_BRAND_ID Cr8d
+#define DISTRHO_PLUGIN_UNIQUE_ID C8At
+#define DISTRHO_PLUGIN_NUM_INPUTS 0
+#define DISTRHO_PLUGIN_NUM_OUTPUTS 2
+#define DISTRHO_PLUGIN_IS_SYNTH 1
+#define DISTRHO_PLUGIN_IS_RT_SAFE 1
+#define DISTRHO_PLUGIN_WANT_MIDI_INPUT 1
+#define DISTRHO_PLUGIN_HAS_UI 0
+#define DISTRHO_PLUGIN_VST3_CATEGORIES "Instrument|Synth"
