@@ -19,10 +19,13 @@ cleanup() {
 trap cleanup EXIT
 # Exercise the real executable (including a helper inside a packaged .app)
 # without adding an environment-controlled executable path to the app broker.
-mkdir -p "$work/bin" "$work/test" "$work/fixtures"
-ln -s "$host" "$work/bin/cure8host"
-cp "$src"/../*.js "$work/"
-cp "$src/host.test.js" "$work/test/"
+# Preserve the source layout. The drive scanner imports the shared file
+# utilities from one level above the broker, even on a Mac.
+mkdir -p "$work/plugins/bin" "$work/plugins/test" "$work/fixtures"
+ln -s "$host" "$work/plugins/bin/cure8host"
+cp "$src"/../../*.js "$work/"
+cp "$src"/../*.js "$work/plugins/"
+cp "$src/host.test.js" "$work/plugins/test/"
 printf '{"type":"module"}\n' > "$work/package.json"
 for synth in 0 1; do
   name="Cure Test ③-$synth"
@@ -48,4 +51,4 @@ done
 # A malformed bundle and a symlink must not be offered for execution.
 mkdir "$work/fixtures/Broken.vst3"
 ln -s "$work/fixtures/Cure Test ③-0.vst3" "$work/fixtures/Link.vst3"
-CURE8_FIXTURES="$work/fixtures" node --test --test-timeout=90000 "$work/test/host.test.js"
+CURE8_FIXTURES="$work/fixtures" node --test --test-timeout=90000 "$work/plugins/test/host.test.js"
