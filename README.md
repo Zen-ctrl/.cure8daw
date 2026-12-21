@@ -1,6 +1,8 @@
 # CURE8
 
-**0.20.1 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Manual](https://cure8.media/manual) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+**0.20.2 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Manual](https://cure8.media/manual) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+
+Choose **Mascot** in Co-producer to enable a movable studio companion. Pick its tone, choose a writing style and use the included character or your own local image. The Critiquing Wizard can play the passage alongside its review. Both options start off.
 
 Open **Drums** to sequence a beat or **Sampler** to play your own recording. Choose **Dynamics** for compression, sidechain or the master limiter. In **File → Critiquing Wizard**, check sample peaks and drum timing, describe your style and ask for a part. Analysis works offline. On desktop you can ask your connected model for feedback. The wizard shares the brief and measurements with that model when asked, without attaching audio.
 

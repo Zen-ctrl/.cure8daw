@@ -1,0 +1,320 @@
+#dialog:has(#mascotSettings) {
+  width: min(570px, 95vw);
+  max-height: 94vh;
+}
+#mascotSettings [hidden],
+#mascot [hidden] {
+  display: none !important;
+}
+#mascotSettings .mcSettingsTop,
+#mascotSettings .mcColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 14px;
+  align-items: center;
+}
+#mascotSettings .mcSettingsTop {
+  grid-template-columns: 135px minmax(0, 1fr);
+  background: var(--bar);
+  padding: 12px;
+  border-radius: 10px;
+}
+#mascotSettings .mcSample {
+  display: grid;
+  justify-items: center;
+}
+#mascotSettings .mcChecks label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  margin: 9px 0;
+}
+#mascotSettings input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--green);
+}
+#mascotSettings select,
+#mascotSettings input[type='file'],
+#mascotSettings textarea {
+  display: block;
+  margin-top: 5px;
+  font: inherit;
+  color: var(--ink);
+}
+#mascotSettings textarea {
+  width: 100%;
+  resize: vertical;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 9px;
+}
+#mascotSettings p,
+#mascotSettings #mascotPrompt span {
+  font-size: 12px;
+  color: var(--dim);
+  line-height: 1.45;
+  margin: 9px 0;
+}
+#mascotSettings #mascotStatus {
+  color: var(--warning);
+  overflow-wrap: anywhere;
+}
+#mascotSettings #mascotHint {
+  min-height: 2.9em;
+}
+#mascot {
+  --mcSize: 92px;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  width: max-content;
+  height: auto;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: visible;
+  z-index: 100;
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+  pointer-events: none;
+  font:
+    13px/1.4 Geist,
+    sans-serif;
+}
+#mascot::backdrop {
+  background: transparent;
+  pointer-events: none;
+}
+#mascot .mcSpeech,
+#mascot button {
+  pointer-events: auto;
+}
+#mascot .mcSpeech {
+  width: min(226px, calc(100vw - var(--mcSize) - 24px));
+  padding: 11px;
+  background: var(--tile);
+  border-radius: 13px 13px 3px 13px;
+  border: 1px solid var(--border-emphasis);
+  box-shadow: 0 5px 24px #0004;
+}
+#mascot.mcCompact .mcSpeech {
+  display: none;
+}
+#mascotMessage {
+  display: block;
+  max-height: min(120px, 40vh);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  user-select: text;
+  white-space: pre-wrap;
+}
+#mascot .mcTools {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+#mascot button {
+  margin: 0;
+  min-height: 24px;
+  padding: 3px 7px;
+  font-size: 11px;
+  border-radius: 6px;
+  background: var(--hover);
+  color: var(--ink);
+}
+#mascot button:focus-visible,
+#mascotSettings button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+#mascot button:hover {
+  color: var(--green);
+}
+#mascot #mascotHide {
+  position: absolute;
+  right: 0;
+  top: -3px;
+  border-radius: 50%;
+  font-size: 17px;
+  line-height: 22px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: var(--tile);
+  border: 1px solid var(--border-emphasis);
+}
+#mascot #mascotFace {
+  padding: 0;
+  cursor: grab;
+  touch-action: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  width: var(--mcSize);
+  height: var(--mcSize);
+  flex-shrink: 0;
+  user-select: none;
+}
+#mascot #mascotFace:active {
+  cursor: grabbing;
+}
+#mascot .mcCharacter,
+#mascotSettings .mcCharacter {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  width: 110px;
+  height: 110px;
+  filter: drop-shadow(0 5px 6px #0003);
+}
+.mcCharacter :is(svg, img, canvas) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.mcCharacter :is(img, canvas) {
+  border-radius: 16px;
+  animation: mcPulse 2.5s ease-in-out infinite;
+}
+.mcArt .mcBody,
+.mcArt .mcArm,
+.mcArt .mcEyes,
+.mcArt .mcNote {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.mcArt .mcBody {
+  animation: mcGroove 2.4s ease-in-out infinite;
+}
+.mcArt .mcEyes {
+  animation: mcBlink 4.3s linear infinite;
+}
+.mcArt .mcArm {
+  transform-origin: 90% 90%;
+  animation: mcWave 2.4s ease-in-out infinite;
+}
+.mcArt .mcNote {
+  animation: mcNote 1.9s ease-in-out infinite;
+}
+.mcArt .mcUnsure {
+  display: none;
+}
+[data-mode='error'] .mcArt .mcUnsure {
+  display: block;
+}
+[data-mode='error'] .mcArt :is(.mcSmile, .mcNote),
+[data-mode='waiting'] .mcArt .mcNote {
+  display: none;
+}
+[data-mode='error'] .mcArt .mcBody {
+  animation: mcConcern 2s ease-in-out infinite;
+}
+[data-mode='waiting'] .mcArt .mcEyes {
+  animation: mcLook 1.7s ease-in-out infinite;
+}
+[data-mode='listening'] .mcArt .mcBody {
+  animation-duration: 0.75s;
+}
+[data-mode='idea'] .mcArt .mcArm {
+  animation-duration: 0.94s;
+}
+.mcCharacter[data-paused='true'] * {
+  animation: none !important;
+}
+@keyframes mcGroove {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(2deg);
+  }
+}
+@keyframes mcPulse {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes mcWave {
+  50% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes mcBlink {
+  0%,
+  42%,
+  47%,
+  100% {
+    transform: scaleY(1);
+  }
+  45% {
+    transform: scaleY(0.07);
+  }
+}
+@keyframes mcNote {
+  0%,
+  100% {
+    transform: translate(-2px, 4px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(6deg);
+  }
+}
+@keyframes mcConcern {
+  50% {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes mcLook {
+  0%,
+  100% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+}
+@media (max-width: 760px) {
+  #mascot {
+    --mcSize: 68px;
+  }
+  #mascot .mcSpeech {
+    width: min(198px, calc(100vw - 100px));
+    padding: 8px;
+  }
+  #mascotMessage {
+    max-height: 72px;
+  }
+}
+@media (max-width: 475px) {
+  #mascotSettings .mcSettingsTop {
+    grid-template-columns: 85px 1fr;
+    gap: 7px;
+  }
+  #mascotSettings .mcCharacter {
+    width: 82px;
+    height: 82px;
+  }
+  #mascotSettings .mcColumns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mcCharacter * {
+    animation: none !important;
+  }
+}

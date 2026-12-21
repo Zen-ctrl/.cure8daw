@@ -8,6 +8,13 @@
   gap: 22px;
   border-top: 1px solid var(--line);
 }
+.critiqueMonitor {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.critiqueMonitor small {
+  color: var(--green);
+}
 #critique h3 {
   color: var(--green);
   font-size: 15px;

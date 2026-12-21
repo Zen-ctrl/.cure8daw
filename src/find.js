@@ -47,6 +47,7 @@ const entries = [
   ['Setting', 'Render options', 'renderOptions', 'WAV export sample rate bit depth dither normalize mono stereo tail'],
   ['View', 'Extensions', 'extensions', 'extension browser community library tools GitHub install macros'],
   ['View', 'Critiquing Wizard','critique','listen analyze mix feedback suggestions genre style clipping beat rhythm'],
+  ['View', 'Mascot settings','mascot','assistant companion style personality speech slang appearance picture listen playback'],
   ['Instrument', 'Drum machine', 'drumMachine', 'step sequencer drums pads beat 808 percussion kit'],
   ['Instrument', 'Sampler', 'sampler', 'recording chop sample loop one shot trim reverse'],
   ['Effect', 'Dynamics', 'dynamics', 'compressor compression sidechain ducking limiter peak ceiling'],

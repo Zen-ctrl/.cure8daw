@@ -1,3 +1,5 @@
+import { createMascot } from './mascot.js'
+import { persona, localLine } from './mascot-voice.js'
 import {
   setTempo,
   trackUnits,
@@ -171,6 +173,8 @@ let fileBusy = false,
 const dlg = $('#dialog'),
   menu = $('#menu')
 const modelLabel = () => api.browser ? 'Local commands' : modelName(config)
+const mascot = createMascot({modal, dlg, esc, openWizard: () => showCritique().catch(fail)})
+const critiqueButtons = () => `<div class="row">${btn('critique', 'AudioLines', 'Discuss the current mix', 'Critiquing Wizard') + btn('mascot','Headphones','Mascot settings','Mascot')}</div>`
 function toast(msg) {
   const el = $('#toast')
   el.hidden = false
@@ -342,13 +346,13 @@ function sidebar() {
  <div class="row" style="margin:11px 0 4px">${suggested.map((i) => btn('preview:' + i, null, 'Play ' + chords[i], chords[i], 'suggestchord')).join('')}</div>
  <div class="row" style="margin-bottom:0">${btn('suggestchords', 'Plus', '', 'Insert progression', 'suggestadd')}</div></div>
  <div class="row">${btn('writing', 'Sparkles', '', 'Writing tools') + btn('lessons', 'BookOpen', '', 'Guided lessons')}</div>
- ${btn('critique', 'AudioLines', 'Listen to the mix and discuss your style', 'Critiquing Wizard','suggestion')}
+ ${critiqueButtons()}
  <div class="kicker">Try an edit</div>
  ${btn('suggest:melody', 'WandSparkles', '', 'Write a counter-melody', 'suggestion') + btn('suggest:drums', 'AudioLines', '', 'Build a four-bar groove', 'suggestion') + btn('suggest:humanize', 'SlidersHorizontal', '', 'Humanize the selected clip', 'suggestion')}
  ${api.browser ? api.browser.card : config.mode === 'off' ? `<div class="card"><b>Bring your own agent</b><p>Connect a model server, link an agent over MCP, or set up a local model.</p>${btn('connections', 'Plug2', '', 'AI connections', 'primary')}</div>` : ''}
  <div class="kicker">${automatic && !web?.context().sharing ? 'Direct edits on.' : 'Review edits before applying them.'} ${keyHint('Ctrl+Z')} undoes a change.</div>`
   el.innerHTML =
-    (chat.length ? btn('critique', 'AudioLines', 'Discuss the current mix', 'Critiquing Wizard','suggestion') : intro) +
+    (chat.length ? critiqueButtons() : intro) +
     chat
       .map(
         (m) =>
@@ -894,8 +898,15 @@ async function ask() {
         .slice(-4, -1)
         .filter((m) => !m.web)
         .map((m) => m.text.slice(0, 150))
+    const style = mascot.prefs()
+    const companion = !mode && style.enabled && !manual && !target.sharedBrowser
+    if (companion && !direct) {
+      context.mascot = persona(style)
+      mascot.say('waiting', localLine(style,'waiting','Waiting for a reply.'))
+    }
     const result = direct || (await api.ai({ prompt, edit: mode, context, tools }))
     if (chat !== token) return
+    if (companion && !dlg.open) mascot.say('idea', localLine(style, 'idea', String(result)))
     if (
       mode &&
       (result?.commands ?? [result]).some(
@@ -912,6 +923,7 @@ async function ask() {
     if (!mode) chat.push({ source: direct ? 'Theory tools' : src, text: result, web: target.sharedBrowser, guide: manual?.topics[0]?.id })
     else await propose(result, direct ? 'Studio controls' : src, false, target, prompt)
   } catch (e) {
+    if (!mode && !dlg.open) mascot.dismiss()
     if (chat === token) chat.push({ text: e.message })
   } finally {
     busy = false
@@ -2194,7 +2206,8 @@ async function showCritique(prompt='') {
   const active=()=>project===s.p && tab===workspace.active && !s.record && !fileBusy && !acting
   if(!active())throw Error('Finish editing before opening Critiquing Wizard.')
   return openCritique({project, selected:s.t, prompt, modal, dlg, esc, edit, render,
-    service:api.browser?null:correctionService, active, version:()=>revision, beat:()=>audio.now(),checkMedia})
+    service:api.browser?null:correctionService, active, version:()=>revision, beat:()=>audio.now(),checkMedia,
+    mascot, getAudio: () => audio.ensure(), occupied: () => audio.playing || audio.preparing || !!s.record})
 }
 const picks = selectionControls({get:()=>s, drag, edit, redraw, toast, pop, workspace:()=>workspace, detail, sidebar})
 async function act(action, el) {
@@ -2254,6 +2267,7 @@ async function act(action, el) {
   if (a === 'pickMenu') return picks.menu(el)
   if (a === 'sampler') return openBank({ sampler: true })
   if (a === 'critique') return showCritique()
+  if (a === 'mascot') return mascot.settings()
   if (a === 'dynamics') return openDynamics({state:s, index:arg == null ? s.t : +arg, modal, dlg, edit, audio, toast})
   if (a === 'drumMachine') {
     if (s.record || fileBusy || dragging || acting || paramStart) throw Error('Finish the current edit or recording first.')
@@ -2398,6 +2412,7 @@ async function act(action, el) {
       ['settings', 'Settings2', '', 'Settings'],
       ['manual', 'BookOpen', '', 'CURE8 manual   F1'],
       ['critique','AudioLines','','Critiquing Wizard'],
+      ['mascot','Headphones','','Mascot settings'],
       ['help', 'CircleHelp', '', api.browser ? 'Browser Studio guide' : 'Keyboard shortcuts'],
     ])
   if (a === 'help')

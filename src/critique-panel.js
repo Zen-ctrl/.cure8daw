@@ -13,6 +13,8 @@ import {
   suggestPart,
 } from './critique.js'
 import { keys } from './music.js'
+import { listenAlong } from './listen-along.js'
+import { persona, localLine } from './mascot-voice.js'
 import { selectStem } from './dynamics.js'
 import { branchProject } from './revisions.js'
 
@@ -61,12 +63,16 @@ export function openCritique({
   version,
   beat,
   checkMedia,
+  mascot,
+  getAudio,
+  occupied,
 }) {
   const initial = readBrief(project.critique)
   let last,
     previous,
     valid = version(),
-    running = false
+    running = false,
+    playback
   const abort = new AbortController()
   const model = service?.model()
   const labels = {
@@ -77,6 +83,11 @@ export function openCritique({
   modal(
     'Critiquing Wizard',
     `<section id="critique">
+ <div class="row critiqueMonitor">
+   <label class="remember"><input type="checkbox" id="critPlay" ${mascot.prefs().play ? 'checked' : ''}> Play the passage while reviewing</label>
+   <button id="critStopPreview" hidden>Stop preview</button>
+   <small id="critPlaying" aria-live="polite"></small>
+ </div>
  <div class="critiqueColumns"><div>
  <h3>Your sound</h3>
  <label>Genre or your own description<input id="critGenre" list="genreOptions" maxlength="48" value="${esc(initial.genre)}"></label>
@@ -104,17 +115,43 @@ export function openCritique({
  <p id="critLens"></p>
  <label>Ask for a track suggestion<textarea id="critPrompt" maxlength="500" placeholder="What could answer the lead without crowding it?">${esc(prompt)}</textarea></label>
  <button id="critAsk">${model ? 'Ask ' + esc(model) : 'Suggest a part'}</button>
- <p>${model ? 'Sends your question, last exchange, choices and measurements to your connected model. No recording is attached.' : 'Local suggestions work offline. The wizard never changes a track for you.'}</p>
+ <p>${model ? 'Sends your question, last exchange, choices, enabled writing style and measurements to your connected model. No recording or mascot image is attached.' : 'Local suggestions work offline. The wizard never changes a track for you.'}</p>
  <div id="critAnswer" aria-live="polite"></div></div></div>
  <div id="critStatus" role="status"></div></section>`,
   )
   const root = dlg.querySelector('#critique'),
     q = (id) => root.querySelector('#crit' + id)
   const status = (msg) => (q('Status').textContent = msg)
+  mascot.dismiss()
+  const speak = (state, text = '') => {
+    const prefs = mascot.prefs()
+    if (prefs.enabled && root.isConnected) mascot.say(state, localLine(prefs, state, text), root)
+  }
+  const preview = listenAlong({
+    getAudio,
+    occupied,
+    changed(on) {
+      q('StopPreview').hidden = !on
+      q('Playing').textContent = on ? 'Playing the analyzed passage' : ''
+    },
+  })
+  const stopPreview = () => {
+    preview.stop()
+    playback = undefined
+    q('Playing').textContent = ''
+  }
+  q('StopPreview').onclick = () => {
+    q('Play').checked = false
+    stopPreview()
+  }
+  q('Play').onchange = () => {
+    if (!q('Play').checked) stopPreview()
+  }
   const live = () => active() && dlg.open && root.isConnected && version() === valid && !abort.signal.aborted
   function closing() {
     if (dlg.open && root.isConnected) return
     abort.abort()
+    stopPreview()
     dlg.removeEventListener('close', closing)
   }
   dlg.addEventListener('close', closing)
@@ -145,7 +182,10 @@ export function openCritique({
       try {
         await task()
       } catch (e) {
-        if (root.isConnected) status(e.message)
+        if (root.isConnected) {
+          status(e.message)
+          speak('error', e.message)
+        }
       } finally {
         running = false
         root.querySelector('.critiqueColumns').inert = false
@@ -153,13 +193,26 @@ export function openCritique({
       }
     }
   }
-  async function analyze() {
+  async function analyze(asking = false) {
+    const exchange = asking && last ? previous : undefined
+    const initialBeat = last?.fromBeat
+    stopPreview()
     const target = +q('Source').value,
       mode = +q('Range').value
     const from = mode === 60 ? 0 : Math.max(0, Math.floor(beat() / 4) * 4)
     const beats = mode === 60 ? project.bpm : mode * 4
     const { p, pre, seconds } = excerpt(project, target, from, beats)
     checkMedia(p)
+    speak('listening', 'Checking sample peaks and MIDI timing…')
+    if (q('Play').checked) {
+      try {
+        playback = await preview.arm()
+        if (!playback) q('Playing').textContent = 'Transport already playing'
+      } catch {
+        q('Playing').textContent = 'Preview unavailable'
+      }
+      if (!live()) return false
+    }
     status('Rendering a private listening copy…')
     const mix = await render(p, 44100, seconds)
     if (!live()) return false
@@ -178,6 +231,14 @@ export function openCritique({
       ...rhythm(p, pre, pre + beats),
     }
     rememberMeasurement(project, valid, last)
+    if (playback && q('Play').checked) {
+      try {
+        playback(mix, skip, last.peakDbfs)
+      } catch {
+        q('Playing').textContent = 'Preview unavailable'
+      }
+      playback = undefined
+    }
     const db = (x) => (x == null ? 'silence' : x + ' dBFS')
     const count = (n, name) => n + ' ' + name + (n === 1 ? '' : 's')
     q('Meter').textContent =
@@ -186,6 +247,8 @@ export function openCritique({
         ? '\n' + last.gridPercent + '% of ' + count(last.drumHits, 'MIDI drum hit') + ' on grid'
         : '')
     refresh()
+    if (exchange && initialBeat === from) previous = exchange
+    if (!asking) speak('idea', comments(brief(), last)[0])
     status('Offline sample peaks, not true peaks. At later bars, sustained sounds and tails are approximate.')
     return true
   }
@@ -214,7 +277,7 @@ export function openCritique({
     )
   })
   q('Ask').onclick = busy(async () => {
-    if (!last && !(await analyze())) return
+    if ((!last || (q('Play').checked && !preview.playing() && !occupied())) && !(await analyze(true))) return
     const b = brief()
     const question =
       q('Prompt').value.trim() || 'What track or change would fit this section? Ask about anything uncertain.'
@@ -222,29 +285,40 @@ export function openCritique({
       const answer = suggestPart(b, last)
       q('Answer').textContent =
         answer + ' ' + (b.timing === 'Ask me' ? 'Should that part follow the grid or the original take?' : '')
+      speak('idea', q('Answer').textContent)
       return status(
         'Local suggestion based on measured parts and your choices. Free-form questions need a connected model.',
       )
     }
     status('Waiting for your model…')
+    speak('waiting')
+    const prefs = mascot.prefs()
     const response = await service.ask(
       {
         prompt: question,
         edit: false,
         tools: {},
-        context: { critiqueOnly: true, critique: { ...listenContext(b, last), previous } },
+        context: {
+          critiqueOnly: true,
+          critique: { ...listenContext(b, last), previous },
+          ...(prefs.enabled ? { mascot: persona(prefs) } : {}),
+        },
       },
       abort.signal,
     )
     if (!live()) return
     q('Answer').textContent = String(response).slice(0, 5000)
+    speak('idea', q('Answer').textContent)
     previous = { question, response: String(response).slice(0, 900) }
     q('Prompt').value = ''
     q('Prompt').placeholder = 'Reply to the suggestion or ask a follow-up…'
     status('Reply above to continue. Only choices you save go into the project.')
   })
   root.oninput = (e) => {
+    if (e.target === q('Play') || e.target.closest('#mascot')) return
     if (e.target === q('Source') || e.target === q('Range')) {
+      stopPreview()
+      mascot.dismiss()
       last = null
       q('Meter').textContent = ''
     }

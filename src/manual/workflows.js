@@ -192,6 +192,26 @@ export function extraGuides({ mod, alt, mac, windows, browser, firefox, lite, ar
     `${browser ? 'Choose Suggest a part for an offline idea based on the passage and your choices.' : 'Use Suggest a part offline. With a model connected, type a question and click Ask. Only your question, preferences and analysis context go to the model. No audio file is attached.'}`,
     'Try the idea on a new track. The wizard does not apply edits. Analyze again after you change the song.',
   ], 'track suggestions critique idea feedback co-producer', 'critique')
+  critique('mascot-settings','Choose a mascot and its personality',[
+    'Open Mascot next to Critiquing Wizard in Co-producer. Turn on Show the mascot. The default character is a little synth with headphones.',
+    'Choose a Tone. Reserved keeps it short. Light roast can tease the arrangement. Choose Writing style separately for standard English, casual slang, AAVE, Jamaican Patwa or your own wording.',
+    'Choose a side, the center or Floating. Drag the character to move it or focus it and use arrow keys. Select Pause motion for a still character.',
+    'Choose Done. Open Critiquing Wizard and click Analyze. The mascot shows when the passage is being checked, then gives feedback. Close the bubble to hide it or choose Turn off.',
+  ], 'assistant personality jokes English dialect style position mascot animation', 'mascot',[
+    browser ? 'Offline lines use short phrases. Custom instructions require a connected desktop model.' : 'Ask sends the selected style with the question. Custom text is shared only in Custom mode. Do not put personal details in it. Style quality depends on your connected model.',
+  ])
+  critique('mascot-image','Use your own mascot picture',[
+    'Open Mascot. Choose My image under Character. Select a PNG, JPG, GIF or WebP stored on your device.',
+    'Choose a file up to 512 KB, no more than 2,048 pixels wide or tall. Preview the character before closing settings.',
+    'Switch back to Studio synth to keep the image for later. Choose Forget image to remove the copy from this device.',
+    'Reset all restores the original mascot settings, removes the local image and turns the mascot and preview playback off.',
+  ], 'mascot upload image photo animated avatar PNG GIF JPEG WebP', 'mascot',['The picture stays out of project files and model requests.'])
+  critique('listen-together','Hear the passage during a review',[
+    'Open Critiquing Wizard and choose a track or the mix. Set a range. Turn on Play the passage while reviewing.',
+    'Choose Analyze. After the local render, the passage plays once alongside the feedback. It leaves the playhead where it was.',
+    'Select Stop preview or close the wizard to stop it. If the song is already playing, the wizard leaves it running without adding a second copy.',
+    'To set a default for future reviews, open Mascot and change Play the passage during review. The character can stay off.',
+  ], 'listen playback play along feedback monitoring critique', 'critique',['Playback is off by default. A loud preview is turned down for listening. Measurements still use the original signal.'])
   const help = section('Manual and updates')
   help(
     'guide',
