@@ -54,7 +54,7 @@ async function readFile(format, limit, validate) {
 
 export async function themes(op, arg) {
   if (op === 'active') return library('active')
-  if (op === 'bundled') return (await import('./builtins.js')).themes.map(normalizeTheme)
+  if (op === 'bundled') return (await import('./themes.js')).themes.map(normalizeTheme)
   if (op === 'load') return { active: await library('active'), saved: await library('saved') }
   if (op === 'import') return readFile('cure8theme', 12 * 1024 * 1024, normalizeTheme)
   if (op === 'export') return download(arg.name, 'cure8theme', JSON.stringify(normalizeTheme(arg)))

@@ -76,9 +76,12 @@ async function builtins() {
     normalizeTheme(theme)
     themes.push(theme)
   }
-  return Object.entries({ catalog, extensions, themes })
-    .map(([name, items]) => 'export const ' + name + ' = ' + JSON.stringify(items) + '\n')
-    .join('')
+  // First-run tool setup must not parse or retain the artwork in theme files.
+  const source = (name, items) => 'export const ' + name + ' = ' + JSON.stringify(items) + '\n'
+  return {
+    tools: source('catalog', catalog) + source('extensions', extensions),
+    themes: source('themes', themes),
+  }
 }
 
 // Keep the shared instrument panels. Omit desktop tests and native VST controls.
@@ -124,7 +127,9 @@ async function references(source) {
 export async function editor() {
   const files = new Map()
   const generated = await prepareImports()
-  generated.set('browser-studio/builtins.js', await builtins())
+  const { tools, themes } = await builtins()
+  generated.set('browser-studio/builtins.js', tools)
+  generated.set('browser-studio/themes.js', themes)
   generated.set('src/app.js', productionApp(await text('src/app.js')))
   const include = async (path) => {
     if (files.has(path)) return

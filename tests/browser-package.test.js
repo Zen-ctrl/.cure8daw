@@ -94,6 +94,11 @@ test('browser release contains the actual DAW and offline dependencies without d
     'assets/VexFlow-LICENSE.txt', 'assets/saxes-LICENSE.txt', 'assets/xmlchars-LICENSE.txt',
     ...Object.values(manifest('chromium').icons), 'LICENSE', 'README.md',
   ]) assert(files.get(name)?.length > 0, 'Missing ' + name)
+  const tools = files.get('browser-studio/builtins.js').toString()
+  assert.match(tools, /export const extensions = /)
+  assert.doesNotMatch(tools, /export const themes|data:image\//)
+  assert.match(files.get('browser-studio/themes.js').toString(), /^export const themes = /)
+  assert.match(files.get('browser-studio/library.js').toString(), /import\('\.\/themes\.js'\)/)
   assert.match(files.get('src/index.html').toString(), /src="\.\.\/browser-studio\/boot\.js"/)
   assert.match(files.get('src/index.html').toString(), /script-src 'self';/)
   assert.doesNotMatch(files.get('src/app.js').toString(), /function smoke\(|desktop-check\.js/)
