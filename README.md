@@ -1,6 +1,8 @@
 # CURE8
 
-**0.20.0 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Manual](https://cure8.media/manual) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+**0.20.1 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Manual](https://cure8.media/manual) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+
+Open **Drums** to sequence a beat or **Sampler** to play your own recording. Choose **Dynamics** for compression, sidechain or the master limiter. In **File → Critiquing Wizard**, check sample peaks and drum timing, describe your style and ask for a part. Analysis works offline. On desktop you can ask your connected model for feedback. The wizard shares the brief and measurements with that model when asked, without attaching audio.
 
 Drag a box to select clips or notes, hold Ctrl (Cmd on Mac) to toggle items or use Shift for a range. Open **Manual** in the editor for platform-specific guidance or type `/help select all` in Co-producer. See [Companions](companions/README.md) for the optional desktop plug-ins.
 

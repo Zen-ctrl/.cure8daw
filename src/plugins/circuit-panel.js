@@ -1,5 +1,6 @@
 import { circuitRack, circuitState } from './circuit.js'
 import { circuitArt } from './circuit-art.js'
+import { bindTargets, targetFields, targetHint } from './targets.js'
 import { escape as esc, icon, btn } from '../views.js'
 
 const cover = (m) => `<div class="ctPlate" style="--circuit-accent:${m.accent}">${circuitArt(m.id)}</div>`
@@ -19,7 +20,7 @@ export function openCircuitShelf({ modal, items, scan, load, selected, windows, 
     `<section id="circuitShelf" class="ctRoot">
     <div class="ctBar">
      <input type="search" placeholder="Search by panel or instrument…" aria-label="Search instruments" maxlength="90" autocomplete="off">
-     ${native ? cmd('defaults', icon('RefreshCw') + ' Scan defaults') + cmd('folder', icon('FolderOpen') + (windows ? ' Add folders or drive' : ' Add folders')) : ''}
+     ${native ? cmd('defaults', icon('RefreshCw') + ' Scan defaults') + (windows ? cmd('machine', 'Scan drives') : '') + cmd('folder', icon('FolderOpen') + (windows ? ' Add folders or drive' : ' Add folders')) : ''}
     </div>
     ${native ? `<details class="ctLocations"><summary>${folders.length} saved folders · How to connect</summary>
       <p>Choose up to 16 plug-in folders to remember on this device. ${windows ? 'Selecting a drive checks known instrument folders only.' : 'Choose folders containing compatible VST3 bundles.'} Scanning never starts a plug-in.</p>
@@ -112,7 +113,7 @@ export function openCircuitShelf({ modal, items, scan, load, selected, windows, 
     status.textContent = opening ? 'Waiting for plug-in review…' : 'Checking plug-in files…'
     try {
       if (opening) await load(choice.index)
-      else await scan({folder:'circuit', forget:'circuitForget', defaults:'circuitRefresh'}[b.dataset.circuit], current.model.id)
+      else await scan({folder:'circuit', forget:'circuitForget', defaults:'circuitRefresh', machine:'machine'}[b.dataset.circuit], current.model.id)
       status.textContent = ''
     } catch (err) {
       error(root, opening ? new Error(err.message + ' Check the installation and activation in the vendor app, try another available format, or use a recording.') : err)
@@ -136,6 +137,7 @@ export function openCircuit({
   model: m,
   targets,
   targetIndex,
+  onTarget,
   publish,
   editor,
   audition,
@@ -155,11 +157,7 @@ export function openCircuit({
    <div class="ctFace">${cover(m)}${heading(m)}
     <div class="ctCurrent">
       <b class="cut" title="${esc(item.path)}">${esc(info.name)} · ${esc(item.format)}</b>
-      <label for="ctTrack">MIDI source</label>
-      <select id="ctTrack" ${targets.length ? '' : 'disabled'}>
-        <option value="" disabled>${targets.length ? 'Select a MIDI track…' : 'Add notes to a MIDI track first'}</option>
-        ${targets.map(({ index, name }) => `<option value="${index}">${index + 1} · ${esc(name)}</option>`).join('')}
-      </select>
+      ${targetFields(true)}
       <label class="ctProgramLabel" for="ctProgram">Program</label>
       <select id="ctProgram" ${names ? '' : 'disabled'}><option value="-1">Plug-in default</option>${names}</select>
     </div>
@@ -171,6 +169,7 @@ export function openCircuit({
    </div>
    <div id="ctControls"></div>
    <div class="ctFoot"><small class="ctNote"></small><span class="push"></span>${cmd('prev', 'Previous')}<small id="ctPage"></small>${cmd('next', 'Next')}</div>
+   ${targetHint}
    <div class="ctTransport">${btn('circuit:' + m.id, 'LayoutGrid', '', 'Circuit rack')}${btn('plugins', 'Plug2', '', 'Plug-ins')}<span class="push"></span>
     ${cmd('audition', 'Audition')}
     ${editor ? btn('freeze:editor', 'Piano', 'Choose a program in the original editor before rendering', 'Native editor & render') : ''}
@@ -185,19 +184,21 @@ export function openCircuit({
     section = root.querySelector('#ctGroup'),
     program = root.querySelector('#ctProgram')
   const control = (key) => root.querySelector('[data-circuit="' + key + '"]')
-  const track = root.querySelector('#ctTrack')
-  track.value = targets.some((t) => t.index === targetIndex) ? String(targetIndex) : ''
+  const readTarget = bindTargets(root, targets, targetIndex, true, (index, clipIndex) => {
+    stop()
+    onTarget(index, clipIndex)
+  })
   const listen = control('audition')
   const dialog = root.closest('dialog')
   let preview,
     preparing = false
   function transport() {
     listen.textContent = preparing ? 'Preparing…' : preview ? 'Stop' : 'Audition'
-    listen.title =
-      track.value === '' ? 'Hear a short test pattern' : 'Hear up to four beats from the first note'
+    const noSource = readTarget().index == null
+    listen.title = noSource ? 'Hear a short test pattern' : 'Hear up to four beats from the first note'
     listen.disabled = preparing
     for (const button of root.querySelectorAll('[data-do^="freeze"]'))
-      button.disabled = preparing || track.value === ''
+      button.disabled = preparing || noSource
   }
   function stop() {
     preview?.abort()
@@ -213,7 +214,8 @@ export function openCircuit({
     preparing = true
     transport()
     try {
-      const { ctx, buffer, level } = await audition(track.value === '' ? null : Number(track.value))
+      const { index, clipIndex } = readTarget()
+      const { ctx, buffer, level } = await audition(index, clipIndex)
       if (job.signal.aborted || !root.isConnected || !dialog.open) return stop()
       const source = ctx.createBufferSource(),
         gain = ctx.createGain()
@@ -243,7 +245,6 @@ export function openCircuit({
       transport()
     }
   }
-  track.onchange = stop
   transport()
   const lookup = new Map(state.controls.map((c) => [c.id, c]))
   function update(card, c) {

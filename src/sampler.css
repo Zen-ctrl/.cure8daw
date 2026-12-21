@@ -1,0 +1,150 @@
+#editBar .stockTools {
+  display: flex;
+  gap: 3px;
+  padding-left: 6px;
+  flex: none;
+  border-left: 1px solid var(--line);
+}
+#editBar .stockTools button {
+  color: var(--ink);
+  white-space: nowrap;
+}
+#editBar .stockTools button:hover {
+  color: var(--green);
+}
+#editBar .stockTools svg {
+  color: var(--green);
+}
+@container (width < 1000px) {
+  #editBar .timingNote {
+    display: none;
+  }
+}
+@container (width < 785px) {
+  #editBar .stockTools svg,
+  #editBar .overlap-label span {
+    display: none;
+  }
+}
+@container (width < 670px) {
+  #editBar .stockTools {
+    gap: 0;
+    padding: 0;
+  }
+  #editBar .stockTools button {
+    padding-inline: 4px;
+  }
+}
+.unit.stockRack {
+  min-width: 135px;
+  gap: 5px;
+}
+.stockRack b {
+  padding: 4px 0;
+}
+.stockRack button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--tile);
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  color: var(--ink);
+}
+.stockRack button:hover {
+  background: var(--hover);
+  color: var(--green);
+}
+#dialog:has(#samplerPanel) {
+  width: min(720px, 96vw);
+}
+#samplerPanel {
+  --patch: var(--green);
+  margin-bottom: 14px;
+}
+#samplerPanel canvas {
+  width: 100%;
+  height: clamp(66px, 12vh, 120px);
+  background: #141a1b;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+#samplerPanel .row {
+  margin: 0 0 6px;
+}
+#sampleName {
+  max-width: 52%;
+}
+#samplerPanel .sampleControls {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin: 8px 0;
+}
+#samplerPanel .sampleControls label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  margin: 0;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+#samplerPanel .sampleControls select {
+  width: auto;
+  max-width: 46%;
+}
+#samplerPanel .sampleControls output,
+#sliceTime {
+  font-variant-numeric: tabular-nums;
+  color: var(--green);
+  font-size: 12px;
+}
+#samplerPanel input[type='range'] {
+  min-width: 30px;
+  flex: 1;
+  accent-color: var(--green);
+}
+#samplerPanel input[type='checkbox'] {
+  width: auto;
+  accent-color: var(--green);
+}
+#sampleKeys {
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  gap: 2px;
+}
+#sampleKeys button {
+  font-size: 11px;
+  height: 42px;
+  align-items: end;
+  justify-content: center;
+  border: 1px solid var(--line);
+  padding: 3px 0;
+  background: #eee;
+  color: #16191c;
+}
+#sampleKeys button.accidental {
+  background: #22252a;
+  color: #eee;
+}
+#sampleKeys button.baseNote,
+#sampleKeys button:hover {
+  background: var(--green);
+  color: #121917;
+}
+#sampleKeys button:active {
+  transform: translateY(2px);
+}
+#dialog:has(#samplerPanel) #bankFile {
+  max-width: 100%;
+}
+@media (max-width: 540px) {
+  #samplerPanel .sampleControls {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}

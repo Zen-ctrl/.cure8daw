@@ -1,6 +1,7 @@
 // This is the entire permission surface shared by the assistant and the local bridge.
 // Browser actions use a fixed vocabulary and the same navigation policy as the guest view.
 import { instruments, keys, scales, bars, fxRanges } from './music.js'
+import {listenContext, lastMeasurement} from './critique.js'
 import { visualHelp, readLook, validateVisualCommand } from './visual-settings.js'
 import { aidData } from './aid-data.js'
 import { gridSteps } from './snapping.js'
@@ -460,6 +461,9 @@ export function stateOf(s, revision, transport, params = {}, compact = false) {
       key: keys[p.root] + ' ' + p.scale,
       scale: p.scale,
       master: p.master,
+      ...(p.limiter == null && p.ceiling == null && p.limiterRelease == null ? {} : {
+        limiter: !!p.limiter, ceiling: p.ceiling ?? -1, limiterRelease: p.limiterRelease ?? 95,
+      }),
       bars: bars(p),
       trackCount: p.tracks.length,
     },
@@ -521,6 +525,7 @@ export function stateOf(s, revision, transport, params = {}, compact = false) {
       })) || [],
     diatonicChords: harmonies(p),
     theoryAids: aidData(s, ti, ci),
+    critique: listenContext(p.critique,lastMeasurement(p,revision)),
     score: { ...s.score, page: s.score.page + 1 },
     theory: {
       degrees: s.progression.map((i) => i + 1),

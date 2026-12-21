@@ -646,7 +646,13 @@ handle('circuitFolders', () => circuitFolders.folders())
 handle('scan', async (mode) => {
   if (!windows && !mac) throw Error('VST3 hosting requires macOS or Windows.')
   let extras = []
-  if (mode === 'circuit') {
+  if (mode === 'machine') {
+    if (!windows) throw Error('Choose a VST3 folder to scan on Mac.')
+    if (!confirm('Look for plug-ins on this computer?',
+      'Search common VST2 and VST3 locations on local drives and your saved folders. Files stay on this computer. This search does not run plug-ins.',
+      'Scan drives')) return plugins
+    extras = await circuitFolders.folders()
+  } else if (mode === 'circuit') {
     const result = await dialog.showOpenDialog(w, {
       title: windows ? 'Choose a plug-in folder or a drive for Circuit' : 'Choose local instrument folders',
       properties: ['openDirectory', 'multiSelections'],
@@ -675,7 +681,7 @@ handle('scan', async (mode) => {
   }
   if (!mode) extras.push(...await circuitFolders.folders())
   if (vxFile) extras.unshift(vxFile)
-  plugins = await scanPlugins(extras)
+  plugins = await scanPlugins(extras, { machine: mode === 'machine' })
   granted.clear()
   if (mode === 'vx' && !plugins.some((p) => isVX(p) && p.path.toLowerCase() === vxFile.toLowerCase())) {
     vxFile = undefined

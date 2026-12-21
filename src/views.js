@@ -1,4 +1,5 @@
 import { selection } from './selection.js'
+import { dynamicsButton } from './dynamics-panel.js'
 import { keyHint } from './key-hints.js'
 import { mountWave, refreshWave } from './waveform.js'
 import { beatLabel } from './timeline.js'
@@ -383,7 +384,7 @@ export function detail(s, keep = false) {
     return
   }
   if (s.tab === 'Device') {
-    el.innerHTML = devices(t)
+    el.innerHTML = devices(t, s.t)
     return
   }
   if (!c) {
@@ -537,7 +538,7 @@ export function unitValue(k, v) {
         ? v.toFixed(1)
         : Math.round(v * 100) + '%'
 }
-function devices(t) {
+function devices(t, i) {
   const param = (k) =>
     `<div class="parameter"><span>${k[0].toUpperCase() + k.slice(1)}</span><input ${t.frozen && ['attack', 'release'].includes(k) ? 'disabled' : ''} data-fx="${k}" type="range" min="${fxRanges[k][0]}" max="${fxRanges[k][1]}" step="${fxRanges[k][1] > 20 ? 1 : 0.01}" value="${t.fx[k]}"><span class="value">${unitValue(k, t.fx[k])}</span></div>`
   const unit = (name, img, plot, ...ks) =>
@@ -546,7 +547,13 @@ function devices(t) {
     const a = 32 * Math.sin(i * 0.7) * Math.sin((i / 180) * Math.PI) ** 0.6
     return `M${i + 5} 45v${Number.isFinite(a) ? a : 0}`
   }).join(' ')
-  return `<div class="rack">${unit(instruments[t.instrument], 'AudioLines', `<path d="${wave}"/>`, 'attack', 'release')}
+  return `<div class="rack"><div class="unit stockRack">
+  <b>Studio tools</b>
+  ${btn('drumMachine', 'LayoutGrid', 'Step sequencer', 'Drum machine')}
+  ${btn('sampler', 'AudioLines', 'Slice and play a recording', 'Sampler')}
+  ${dynamicsButton(i, t)}
+  ${btn('atelier', 'Piano', 'Play an instrument', 'Atelier')}
+  </div>${unit(instruments[t.instrument], 'AudioLines', `<path d="${wave}"/>`, 'attack', 'release')}
  ${unit('Low-pass', 'SlidersHorizontal', `<path d="M0 29H113Q141 29 150 22T169 31L199 84" /><path stroke-opacity=".1" d="M0 44H200M0 66H200M40 0V90M80 0V90M120 0V90M160 0V90"/>`, 'cutoff', 'resonance')}
  ${unit('Tape delay', 'Waves', Array.from({ length: 12 }, (_, j) => `<path d="M${12 + j * 16} 45v${34 * 0.85 ** j}v-${68 * 0.85 ** j}" stroke-opacity="${1 - j / 13}"/>`).join(''), 'delay', 'feedback')}
  ${unit('Space & color', 'Layers3', `<path fill="var(--tint)" stroke="none" opacity=".3" d="M10 8Q55 44 195 45Q55 46 10 82Z"/><path d="M10 10V80M22 20V70M34 26V64M46 30V60M58 35V55"/>`, 'reverb', 'drive')}
@@ -561,6 +568,7 @@ function mix(s) {
       ) => `<div class="strip" data-i="${i}" style="--tint:${t.color}"><b class="cut">${escape(t.name)}</b>
  <input type="range" data-mix="pan" min="-1" max="1" step=".01" value="${t.pan}" title="Pan">
  <input type="range" class="vertical" data-mix="volume" min="-60" max="12" step=".25" value="${t.volume}"><span>${sig(t.volume)} dB</span>
+ ${dynamicsButton(i,t)}
  <div>${btn('mute', null, 'Mute', 'M', t.mute ? 'buttonOn' : '') + btn('solo', null, 'Solo', 'S', t.solo ? 'buttonOn' : '')}</div></div>`,
     )
     .join('')}</div>`

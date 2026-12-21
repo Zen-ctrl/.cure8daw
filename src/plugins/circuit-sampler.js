@@ -79,7 +79,9 @@ async function encode(buffer, bits) {
 // The outer duration is in seconds including the tail. Each MIDI event is
 // in project beats. Play natural one-shots, never retrigger at the sample end.
 export async function sampleWav(buffer, rootNote = 60, opts) {
-  const { bpm, notes, duration, bits = 16 } = opts ?? {}
+  const { bpm, notes, duration, bits = 16, mode = 'gate', attackMs = 2, releaseMs = 35 } = opts ?? {}
+  if (!['gate', 'loop', 'shot'].includes(mode) || !within(attackMs, 0, 1000) || !within(releaseMs, 0, 3000))
+    throw Error('Invalid sample playback settings.')
   if (![16, 24].includes(bits)) throw Error('Choose 16-bit or 24-bit PCM.')
   if (!midi(rootNote)) throw Error('Choose a root MIDI note from 0 to 127.')
   if (!within(bpm, 20, 999)) throw Error('Choose a tempo between 20 and 999 BPM.')
@@ -105,7 +107,11 @@ export async function sampleWav(buffer, rootNote = 60, opts) {
     const start = n.start * beat
     const ratio = 2 ** ((n.pitch - rootNote) / 12)
     const gate = n.duration * beat
-    const length = Math.min(buffer.duration / ratio, duration - start, gate + 0.035)
+    const length = Math.min(
+      mode === 'loop' ? Infinity : buffer.duration / ratio,
+      duration - start,
+      mode === 'shot' ? Infinity : gate + releaseMs / 1000,
+    )
     if (length >= 1 / rate) events.push({ start, ratio, length, gate, velocity: n.velocity })
   }
   if (!events.length) throw Error('Choose a track with audible MIDI notes.')
@@ -114,12 +120,18 @@ export async function sampleWav(buffer, rootNote = 60, opts) {
     const src = context.createBufferSource()
     const env = context.createGain()
     src.buffer = buffer
+    if (mode === 'loop') src.loop = true
     src.playbackRate.value = ratio
     src.connect(env)
     env.connect(context.destination)
     const end = start + length
-    const attack = start + Math.min(0.002, length / 4, gate)
-    const release = Math.max(attack, Math.min(start + gate, end - Math.min(0.006, length / 4)))
+    const attack = start + Math.min(attackMs / 1000, length / 2, mode === 'shot' ? length : gate)
+    const release = Math.max(
+      attack,
+      mode === 'shot'
+        ? end - Math.min(releaseMs / 1000, length / 2)
+        : Math.min(start + gate, end - Math.min(0.006, length / 4)),
+    )
     env.gain.setValueAtTime(0, start)
     env.gain.linearRampToValueAtTime(velocity, attack)
     env.gain.setValueAtTime(velocity, release)

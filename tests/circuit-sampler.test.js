@@ -4,6 +4,34 @@ import { OfflineAudioContext } from 'node-web-audio-api'
 import { readSample, sampleWav } from '../src/plugins/circuit-sampler.js'
 import { wav } from '../src/sound.js'
 import { auditionPhrase } from '../src/plugins/circuit.js'
+import { clipSample, sampleRegion } from '../src/sampler.js'
+
+test('sampler trim, normalize and reverse keep the original recording unchanged', (t) => {
+  const c = ctx(t),
+    b = sample(c, 2)
+  const original = b.getChannelData(0).slice()
+  const slice = sampleRegion(c, b, 250, 2250, true, true)
+  assert.equal(slice.length, 2000)
+  assert.ok(Math.abs(peak(slice.getChannelData(0)) - 0.96) < 0.001)
+  assert.ok(Math.abs(peak(slice.getChannelData(1)) - 0.48) < 0.001)
+  assert.deepEqual(b.getChannelData(0), original)
+  const take = clipSample(c, { clip: { duration: 0.5, offset: 0.125, reversed: true }, buffer: b }, 120)
+  assert.deepEqual(take.getChannelData(0), original.slice(6000, 18000).reverse())
+  assert.throws(() => sampleRegion(c, b, 20, 20), /region/)
+})
+
+test('one-shot ignores short note-off and held loops extend short recordings', async (t) => {
+  const c = ctx(t),
+    b = sample(c),
+    short = sample(c, 1, 4800)
+  const play = async (buf, mode) => pcm(await sampleWav(buf, 60, { ...phrase, mode }))
+  assert.ok(peak(await play(b, 'shot'), 0.4, 0.5) > 0.15)
+  assert.equal(peak(await play(b, 'gate'), 0.4, 0.5), 0)
+  const loop = await play(short, 'loop')
+  assert.ok(peak(loop, 0.15, 0.25) > 0.15)
+  assert.equal(peak(loop, 0.4, 0.5), 0)
+  await assert.rejects(sampleWav(b, 60, { ...phrase, mode: 'unknown' }), /settings/)
+})
 
 const rate = 44100
 const hit = { pitch: 60, velocity: 0.8, start: 0, duration: 0.5 }

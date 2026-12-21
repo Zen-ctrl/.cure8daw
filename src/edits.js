@@ -1,5 +1,6 @@
 import { crossfade, clearFades, setFade, syncFades } from './fades.js'
 import { writableNote } from './revisions.js'
+import { compressorRanges, limiterRanges, remapSidechains } from './dynamics.js'
 import { trimAudioTail } from './reverse-clip.js'
 import {
   chord,
@@ -15,19 +16,19 @@ import {
 } from './music.js'
 
 // Timing is measured in quarter-note beats except for a sample's source offset.
-const fxHelp = Object.entries(fxRanges)
+const fxHelp = Object.entries({ ...fxRanges, ...compressorRanges })
   .map(([key, [lo, hi]]) => key + ' ' + lo + '..' + hi)
   .join(', ')
 export const editTools = Object.freeze({
   setProject:
     'name?, bpm? 20..999, master? -60..6 dB, root? C=0..B=11 or note name, scale? ' +
-    Object.keys(scales).join('|'),
+    Object.keys(scales).join('|') + ', limiter? boolean, ceiling? -24..0 dB, limiterRelease? 10..1500 ms',
   setTrack:
     'track?, name?, volume? -60..12 dB, pan? -1..1, mute?, solo?, color? #rrggbb, instrument? ' +
     Object.keys(instruments).join('|') +
     ', fx? {' +
     fxHelp +
-    '}',
+    ', compressor boolean, sidechain 1-based source track or 0 for self}',
   addTrack: 'Append and select a new track. Optional setTrack fields except track. Default piano.',
   removeTrack: 'track? Delete track and its clips.',
   moveTrack: 'track?, toTrack (new 1-based position)',
@@ -122,7 +123,12 @@ function midiNote(value, key) {
     throw Error(key + ' needs pitch, start and duration.')
   return note(n.pitch, n.start, n.duration, n.velocity)
 }
-const fxFields = Object.fromEntries(Object.entries(fxRanges).map(([k, range]) => [k, number(...range)]))
+const numericFields = ranges => Object.fromEntries(Object.entries(ranges).map(([k, range]) => [k, number(...range)]))
+const fxFields = {
+  ...numericFields({ ...fxRanges, ...compressorRanges }),
+  compressor: bool,
+  sidechain: number(0, 1024, true),
+}
 const trackFields = {
   name,
   instrument: choice(instruments),
@@ -138,7 +144,8 @@ const trackId = number(1, 1024, true),
 const onTrack = { track: trackId },
   onClip = { ...onTrack, clip: itemId }
 const schema = {
-  setProject: { name, bpm: number(20, 999), root: tonic, scale: choice(scales), master: number(-60, 6) },
+  setProject: { name, bpm: number(20, 999), root: tonic, scale: choice(scales), master: number(-60, 6),
+    limiter: bool, ...numericFields(limiterRanges) },
   addTrack: trackFields,
   setTrack: { ...onTrack, ...trackFields },
   removeTrack: onTrack,
@@ -226,6 +233,9 @@ export function projectEdit(p, trackIndex, clipIndex, beat, command) {
   const t = p.tracks[i]
   const j = clipNumber === undefined ? (i === trackIndex ? clipIndex : 0) : clipNumber - 1
   const c = t?.clips[j]
+  const key = data.fx?.sidechain
+  if (key && (!p.tracks[key - 1] || (action === 'setTrack' && key === i + 1)))
+    throw Error('Choose a different existing track for the sidechain, or 0 for self.')
   const defaultStart = () => position(Math.floor(beat / 4) * 4, 'Start beat')
   if (action === 'setProject') {
     nonempty(data, 'project')
@@ -288,7 +298,9 @@ export function projectEdit(p, trackIndex, clipIndex, beat, command) {
     return {
       label: 'Delete ' + title + ' and its ' + t.clips.length + ' clips',
       apply() {
+        const before = p.tracks.slice()
         p.tracks.splice(i, 1)
+        remapSidechains(p, before)
         return [Math.max(0, Math.min(i, p.tracks.length - 1)), 0]
       },
     }
@@ -298,8 +310,10 @@ export function projectEdit(p, trackIndex, clipIndex, beat, command) {
     return {
       label: 'Move ' + title + ' to position ' + data.toTrack,
       apply() {
+        const before = p.tracks.slice()
         p.tracks.splice(i, 1)
         p.tracks.splice(to, 0, t)
+        remapSidechains(p, before)
         return [to, currentClip]
       },
     }
@@ -312,7 +326,9 @@ export function projectEdit(p, trackIndex, clipIndex, beat, command) {
       apply() {
         const copy = structuredClone(t)
         copy.name = copyName
+        const before = p.tracks.slice()
         p.tracks.splice(i + 1, 0, copy)
+        remapSidechains(p, before)
         return [i + 1, currentClip]
       },
     }

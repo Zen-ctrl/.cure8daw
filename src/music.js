@@ -1,8 +1,10 @@
 import { readTake } from './take-model.js'
+import { mixBars, readMasterDynamics, readTrackDynamics } from './dynamics.js'
 import { readLook } from './visual-settings.js'
 import { readFades, scaleRecording, splitFades, syncFades } from './fades.js'
 import { trimAudioTail } from './reverse-clip.js'
 
+import { readBrief } from './critique.js'
 export const colors = [
   '#a5d796',
   '#e88da6',
@@ -43,15 +45,7 @@ export const keys = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A
 export const clamp = (v, min, max, d = min) => (Number.isFinite(+v) ? Math.max(min, Math.min(max, +v)) : d)
 export const pitchName = (n) => keys[n % 12] + (Math.floor(n / 12) - 1)
 export const quant = (v, q) => Math.round(v / q) * q
-export const bars = (p) =>
-  Math.max(
-    4,
-    Math.ceil(
-      // A sub-nanobeat rounding error at a bar boundary must not add a silent bar.
-      (p.tracks.reduce((a, t) => t.clips.reduce((b, c) => Math.max(b, c.start + c.duration), a), 0) - 1e-9) /
-        4,
-    ),
-  )
+export const bars = mixBars
 export const step = (p, i, octave = 4) => {
   const s = scales[p.scale]
   return p.root + 12 * (octave + 1 + Math.floor(i / s.length)) + s[((i % s.length) + s.length) % s.length]
@@ -236,11 +230,13 @@ export function normalize(raw) {
   if (raw.version != null && Number(raw.version) > 1)
     throw Error('Please use a newer version of cure8daw to open this file.')
   const p = project(label(raw.name, 'Untitled'))
+  if (raw.critique && typeof raw.critique === 'object') p.critique = readBrief(raw.critique)
   if (raw.visuals && typeof raw.visuals === 'object') p.visuals = readLook(raw.visuals)
   p.bpm = clamp(raw.bpm, 20, 999, 120)
   p.root = Math.floor(clamp(raw.root, 0, 11, 0))
   p.scale = Object.hasOwn(scales, raw.scale) ? raw.scale : 'Major'
   p.master = clamp(raw.master, -60, 6, -3)
+  readMasterDynamics(p, raw)
   p.warnings = Array.isArray(raw.warnings) ? raw.warnings.slice(0, 100).map((w) => label(w)) : []
   let total = 0
   p.tracks = raw.tracks.map((t, i) => {
@@ -255,6 +251,7 @@ export function normalize(raw) {
     v.mute = !!t.mute
     v.solo = !!t.solo
     for (const [k, [a, b]] of Object.entries(fxRanges)) v.fx[k] = clamp(t.fx?.[k], a, b, v.fx[k])
+    readTrackDynamics(v.fx, t.fx, i, raw.tracks.length)
     const readClip = (c) => {
       if ((total += 1 + (c.notes?.length || 0)) > 1500000)
         throw Error('Project exceeds the note and clip limit.')

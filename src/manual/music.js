@@ -1015,9 +1015,10 @@ export function musicGuides({ mod, alt, mac, windows, browser, firefox, lite, ar
       [
         'For an instrument, choose a MIDI track with notes. For an effect, choose a track with audible material. Open Plug-ins.',
         `Click Scan defaults, Folder or ${mac ? 'Select VST3' : 'Select file'} to locate ${format}. Check its path and open only a trusted file.`,
-        'Choose the Program and adjust Parameters if provided. If a Circuit panel opens, set its MIDI source.',
+        'Choose MIDI source for an instrument or Effect source for an effect. Check Render range and pick the entire track or one clip. If a Circuit panel opens, choose its MIDI source there.',
+        'Choose the Program and adjust Parameters if provided.',
         'Click Render to track. Wait before changing projects. Listen to the resulting stereo audio, then save the project.',
-        'To revise the sound, return to the muted source track, change the settings and render again. Mute the old print.',
+        'A single clip prints at its original position. Mute the overlapping source to hear just the new sound. To revise it, mute the old print and render again.',
       ],
       [
         'The plug-in processes the track offline. Keep the printed WAV when sharing with someone who lacks the plug-in.',

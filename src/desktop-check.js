@@ -1,3 +1,28 @@
+import { project, track, clip } from './music.js'
+
+// Exercise the packaged worklet in an offline context. A muted pulse must
+// duck the test tone after the first 100 ms without entering the mix.
+export async function checkDynamics(render) {
+  const rate = 44100
+  const tone = new AudioBuffer({ numberOfChannels: 1, length: rate / 2, sampleRate: rate })
+  const data = tone.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = 0.8 * Math.sin((2 * Math.PI * 440 * i) / rate)
+  const p = project()
+  Object.assign(p, { bpm: 120, master: 0, limiter: true, ceiling: -12 })
+  p.tracks = [0, 0.2].map((start, index) =>
+    track('Tone', 'audio', index, [{ ...clip('Tone', start, 1), audioId: 'tone', offset: 0 }]),
+  )
+  p.tracks[1].mute = true
+  Object.assign(p.tracks[0].fx, { compressor: true, sidechain: 2, threshold: -44, ratio: 10, compAttack: 1 })
+  const result = await render(p, rate, 0.3, { buffers: new Map([['tone', tone]]) })
+  const pcm = result.getChannelData(0)
+  const peak = (start, end) => pcm.subarray(start, end).reduce((n, x) => Math.max(n, Math.abs(x)), 0)
+  const limited = peak(1000, 4000)
+  const ducked = peak(9000, 12000)
+  if (!(Math.abs(limited - 10 ** (-12 / 20)) < 0.001 && ducked > 0 && ducked < limited / 5))
+    throw Error('Dynamics offline render failed. Peaks ' + limited + ' and ' + ducked)
+}
+
 // Runs in an isolated app profile with --self-test --desktop-test, including in
 // a packaged build. Never prompts for a device, writes to a project or calls a
 // remote service. The Full check must really cold-start the packaged server.
@@ -44,6 +69,14 @@ export async function checkDesktop({
   assert(query && query === document.activeElement, 'Search shortcut failed')
   query.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
   assert(!document.querySelector('#dialog').open, 'Find failed to dismiss')
+  await act('dynamics:0')
+  const input = document.querySelector('#dynamics select[name="sidechain"]')
+  assert(input?.options.length === s.p.tracks.length, 'Missing sidechain sources')
+  input.value = '2'
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  assert(document.querySelector('#dynamics input[name="compressor"]').checked, 'Sidechain bypassed')
+  await act('dismiss')
+  await checkDynamics(render)
   {
     await act('manual:selection-start')
     const edition = document.querySelector('#manualEdition').textContent

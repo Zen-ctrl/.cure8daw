@@ -13,6 +13,7 @@ import {
   scales,
 } from './music.js'
 import { rewriteNotes } from './revisions.js'
+import { remapSidechains } from './dynamics.js'
 const styles = {
   chords: 'piano',
   pad: 'pad',
@@ -126,7 +127,9 @@ export function plan(p, index, ci, at, raw) {
     return {
       label: 'Group tracks by instrument, then by name',
       apply() {
+        const before = p.tracks.slice()
         p.tracks.sort((a, b) => a.instrument.localeCompare(b.instrument) || a.name.localeCompare(b.name))
+        remapSidechains(p, before)
         return [p.tracks.indexOf(t), ci]
       },
     }

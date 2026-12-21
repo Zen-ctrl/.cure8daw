@@ -34,7 +34,11 @@ export function toolbar(s, icon) {
     <label class="overlap-label" for="overlapMode">${icon('Layers2')} <span>Overlap</span></label>
     <select id="overlapMode" aria-label="Overlapping clips" title="Crossfade blends clips. Layer plays both together. Avoid returns a colliding clip to its old position.">${opts(overlapNames, overlap)}</select>
     <button id="fadeButton" data-do="fades" ${!c || selected.frozen ? 'disabled' : ''} title="${selected?.frozen ? 'Unfreeze to edit fades' : c ? keyHint('Edit clip fades · Ctrl+Shift+F') : 'Select a clip first'}">${icon('ChartSpline')} Fades</button>
-    <span class="push"></span><span class="timingNote cut">${mode === 'off' ? 'Free movement' : mode === 'smart' ? 'Snaps near beats & edges' : keyHint('Alt · free move')}<span>　 Shift · layer</span></span><button data-do="snapHelp" title="How snapping and fades work" aria-label="Snapping and fades help">${icon('CircleHelp')}</button>`
+    <span class="push"></span><div class="stockTools">
+    <button data-do="drumMachine" title="Drum machine · Step sequencer">${icon('LayoutGrid')} Drums</button>
+    <button data-do="sampler" title="Trim a recording and play it from MIDI">${icon('AudioLines')} Sampler</button>
+    <button data-do="dynamics" title="Compressor, sidechain and master limiter">${icon('SlidersHorizontal')} Dynamics</button>
+    </div><span class="timingNote cut">${mode === 'off' ? 'Free movement' : mode === 'smart' ? 'Snaps near beats & edges' : keyHint('Alt · free move')}<span>　 Shift · layer</span></span><button data-do="snapHelp" title="How snapping and fades work" aria-label="Snapping and fades help">${icon('CircleHelp')}</button>`
 }
 export function timeLabel(n) {
   const beats = Math.max(0, Math.round(n * 1000) / 1000)

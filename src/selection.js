@@ -1,6 +1,7 @@
 // Selection belongs to an editor tab, never to the saved project. Object
 // identity survives scrolling, redraws, and clip index changes after deletion.
 import { clamp, trackUnits } from './music.js'
+import { detachSidechain } from './dynamics.js'
 import { snapBeat } from './snapping.js'
 import { lockedPitch } from './scale-lock.js'
 import { scaleRecording, unlinkFades, syncFades } from './fades.js'
@@ -265,7 +266,14 @@ export function captureGroup(s, group = selection(s)) {
       if (clips.length) rows.push({ ...t, clips })
     }
   }
+  const sources = new Map(rows.map((r, i) => [r.fx, i + 1]))
   rows = structuredClone(rows)
+  for (const row of rows) {
+    if (!row.fx?.sidechain) continue
+    const key = sources.get(s.p.tracks[row.fx.sidechain - 1]?.fx)
+    if (key) row.fx.sidechain = key
+    else detachSidechain(row.fx)
+  }
   const keys = [...new Set(rows.flatMap((t) => t.clips.map((c) => c.audioId).filter(Boolean)))]
   return { kind, rows, keys, bpm: s.p.bpm, label, source: rows[0], whole: false }
 }
@@ -325,8 +333,10 @@ export function groupDestination(s, item, index, beat) {
     apply() {
       const first = fresh ? p.tracks.length : index
       const j = fresh ? 0 : p.tracks[first].clips.length
-      if (fresh) p.tracks = p.tracks.concat(rows)
-      else
+      if (fresh) {
+        for (const row of rows) if (row.fx?.sidechain) row.fx.sidechain += first
+        p.tracks = p.tracks.concat(rows)
+      } else
         rows.forEach((r, k) => {
           const t = p.tracks[first + k]
           t.clips = t.clips.concat(r.clips)

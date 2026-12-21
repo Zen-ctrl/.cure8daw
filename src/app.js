@@ -21,12 +21,15 @@ import {
 } from './music.js'
 import { proteusPanel } from './proteus.js'
 import { isVX, playableMidi, pluginNotes } from './plugins/vx.js'
+import { pluginTargets, bindTargets, targetFields, targetHint, renderSource, alignDetector } from './plugins/targets.js'
 import { createLibrary } from './library-panel.js'
 import { instruments as atelierSounds } from '../atelier/palette.js'
 import { circuitModel, auditionPhrase, circuitModels } from './plugins/circuit.js'
 import { updateBroadcast } from './broadcast.js'
 import { snapBeat } from './snapping.js'
 import { selection, pick } from './selection.js'
+import { selectStem, remapSidechains, sidechainSources } from './dynamics.js'
+import { openDynamics } from './dynamics-panel.js'
 import { selectionControls, showSelection } from './selection-ui.js'
 import { lockedPitch, fitNotes } from './scale-lock.js'
 import { zoomTimeline, wheelArea, wheelFactor, scrub, scrubSurface, moveHeads } from './timeline.js'
@@ -179,6 +182,7 @@ function fail(e) {
   console.error(e)
   toast(e.message || e)
 }
+audio.onError = fail
 addEventListener('unhandledrejection', (e) => {
   e.preventDefault()
   fail(e.reason)
@@ -338,12 +342,13 @@ function sidebar() {
  <div class="row" style="margin:11px 0 4px">${suggested.map((i) => btn('preview:' + i, null, 'Play ' + chords[i], chords[i], 'suggestchord')).join('')}</div>
  <div class="row" style="margin-bottom:0">${btn('suggestchords', 'Plus', '', 'Insert progression', 'suggestadd')}</div></div>
  <div class="row">${btn('writing', 'Sparkles', '', 'Writing tools') + btn('lessons', 'BookOpen', '', 'Guided lessons')}</div>
+ ${btn('critique', 'AudioLines', 'Listen to the mix and discuss your style', 'Critiquing Wizard','suggestion')}
  <div class="kicker">Try an edit</div>
  ${btn('suggest:melody', 'WandSparkles', '', 'Write a counter-melody', 'suggestion') + btn('suggest:drums', 'AudioLines', '', 'Build a four-bar groove', 'suggestion') + btn('suggest:humanize', 'SlidersHorizontal', '', 'Humanize the selected clip', 'suggestion')}
  ${api.browser ? api.browser.card : config.mode === 'off' ? `<div class="card"><b>Bring your own agent</b><p>Connect a model server, link an agent over MCP, or set up a local model.</p>${btn('connections', 'Plug2', '', 'AI connections', 'primary')}</div>` : ''}
  <div class="kicker">${automatic && !web?.context().sharing ? 'Direct edits on.' : 'Review edits before applying them.'} ${keyHint('Ctrl+Z')} undoes a change.</div>`
   el.innerHTML =
-    (chat.length ? '' : intro) +
+    (chat.length ? btn('critique', 'AudioLines', 'Discuss the current mix', 'Critiquing Wizard','suggestion') : intro) +
     chat
       .map(
         (m) =>
@@ -808,6 +813,10 @@ async function ask() {
   if (!prompt) return
   if (proposal) return toast('Apply or discard the pending request first.')
   if (acting || fileBusy) return toast('Wait for the current operation to finish.')
+  if (/^(?:\/?critique\b|review (?:my|this|the) (?:track|mix|song)|(?:give me |ask for )?track suggestions?|suggest (?:a |some )?(?:new )?tracks?\b|listen to (?:my|this) (?:track|mix|song))/i.test(prompt)) {
+    field.value = ''
+    return showCritique(prompt)
+  }
   let mode = s.edit
   const target = captureTarget(),
     src = modelLabel(),
@@ -1250,11 +1259,12 @@ async function load(result) {
   }
 }
 function checkMedia(p) {
+  const keys = sidechainSources(p)
   const missing = p.tracks
-    .filter((t) => audible(p, t))
+    .filter((t,i) => audible(p, t) || keys.has(i))
     .flatMap((t) => t.clips.filter((c) => c.offline || (c.audioId && !media.has(c.audioId))))
   if (missing.length)
-    throw Error('Relink ' + missing.length + ' offline clips or mute those tracks before rendering.')
+    throw Error('Relink ' + missing.length + ' offline clips before rendering. Check sidechain tracks too.')
 }
 async function locked(fn) {
   if (fileBusy) throw Error('A file operation is still in progress.')
@@ -1484,7 +1494,7 @@ async function fileAction(a, format) {
     const p = branchProject(s.p)
     if (a === 'stem') {
       if (!T()) return
-      p.tracks = [{ ...p.tracks[s.t], mute: false, solo: false }]
+      selectStem(p, s.t)
       p.name += ' - ' + T().name
     }
     checkMedia(p)
@@ -1800,7 +1810,10 @@ async function record(
       audio.stop()
       audio.beat = settings.layerStart
     }
-    if (!audio.playing) audio.play(s.p)
+    if (!audio.playing) {
+      await audio.prepare(s.p)
+      audio.play(s.p)
+    }
     rec = { midi: midiTrack, start: audio.now(), i: newMic ? -1 : s.arm, notes: [], tap, settings, monitor }
     if (tap) {
       const when = audio.anchor + rec.start * audio.sec
@@ -1950,7 +1963,7 @@ async function showVX(choice) {
 function showAtelier(arg) {
   return openBank({ index: Number(arg) || 0 })
 }
-async function openBank({ model, index }) {
+async function openBank({ model, index, sampler = false }) {
   if (s.record || fileBusy || acting || dragging || paramStart)
     throw Error('Finish the current edit or recording first.')
   const project = s.p,
@@ -1964,6 +1977,9 @@ async function openBank({ model, index }) {
   check()
   openSoundBank({
     model,
+    sampler,
+    audioClip: sampler && C()?.audioId && media.has(C().audioId)
+      ? { clip: C(), buffer: media.get(C().audioId) } : null,
     index,
     api,
     modal,
@@ -1973,7 +1989,7 @@ async function openBank({ model, index }) {
     getAudio: () => audio.ensure(),
     level: () => db(s.p.master),
     decode,
-    back: () => run(model ? 'circuit:' + model.id : 'extensions'),
+    back: () => run(sampler ? 'tabDevice' : model ? 'circuit:' + model.id : 'extensions'),
     print: ({ buffer, bytes, lane, name, offset, notes, active, drums }) =>
       locked(async () => {
         check()
@@ -2054,28 +2070,39 @@ async function pluginDialog() {
   modal(
     'Plug-ins',
     `<div class="row">${btn('circuit','LayoutGrid','Browse instrument panels','CURE8 Circuit')}<span class="muted">20 panels · Installed plug-ins or your recordings</span></div>
-    <p>Render a trusted ${config.mac ? 'VST3' : 'VST2 or VST3'} instrument or effect to a new audio track. The original stays editable and is muted after rendering.</p>
- ${platform}<div class="row">${btn('scan', 'RefreshCw', '', 'Scan defaults') + btn('scan:dir', 'FolderOpen', '', 'Folder') + btn('scan:file', 'Plug2', '', config.mac ? 'Select VST3' : 'Select file')}</div><div class="list">${pluglist.map((p, i) => btn('inspect:' + i, 'Plug2', p.path, p.name + ' · ' + p.format + ' ' + (p.architecture || ''))).join('')}</div>`,
+    <p>Open a trusted ${config.mac ? 'VST3' : 'VST2 or VST3'} instrument or effect, then choose a track or one clip to render as new audio.</p>
+ ${platform}<div class="row">${btn('scan', 'RefreshCw', '', 'Scan defaults') + (config.windows ? btn('scan:machine', null, 'Check standard plug-in folders on local drives', 'Scan drives') : '') + btn('scan:dir', 'FolderOpen', '', 'Folder') + btn('scan:file', 'Plug2', '', config.mac ? 'Select VST3' : 'Select file')}</div><div class="list">${pluglist.map((p, i) => btn('inspect:' + i, 'Plug2', p.path, p.name + ' · ' + p.format + ' ' + (p.architecture || ''))).join('')}</div>`,
   )
 }
 async function showPlugin(i, display = true) {
   const item = pluglist[i]
+  if (!item) throw Error('The plug-in list changed. Scan again.')
   if (isVX(item)) return showVX(item)
   const info = await api.inspect(item.id)
   if (!info) return
-  loaded = { item, info }
+  loaded = { item, info, revision }
   params = {}
   preset = undefined
   if (!display) return
+  const targets = pluginTargets(s.p.tracks, info.instrument)
+  const version = revision
+  function onTarget(index, clipIndex) {
+    if (version !== revision) return
+    select(index, clipIndex ?? -1)
+    arrange(s)
+    detail(s)
+    sidebar()
+    $('#arrange').revealTrack?.(index, s.c)
+  }
   const model = circuitModel(item, info)
   const { openCircuit } = await import('./plugins/circuit-panel.js')
   if (model) return openCircuit({
-    modal, item, info, model, targetIndex: s.t,
-    targets: s.p.tracks.flatMap((t, index) => playableMidi(t) ? [{ index, name: t.name }] : []),
+    modal, item, info, model, targetIndex: s.t, targets, onTarget,
     editor: info.editor && (config.mac || (config.windows && item.format === 'VST2')),
-    async audition(index) {
+    async audition(index, clipIndex) {
       if (fileBusy) throw Error('Finish rendering first.')
-      const notes = index == null ? [] : pluginNotes(s.p.tracks[index])
+      if (version !== revision) throw Error('Project changed. Open the instrument again.')
+      const notes = index == null ? [] : pluginNotes(renderSource(s.p.tracks[index], clipIndex, true))
       const phrase = auditionPhrase(notes, s.p.bpm, model.family === 'Rhythm')
       const ctx = audio.ensure()
       const options = { ...phrase, parameters: { ...params }, preset }
@@ -2093,22 +2120,25 @@ async function showPlugin(i, display = true) {
     : ''
   modal(
     info.name,
-    `<p>${info.instrument ? 'MIDI instrument' : 'Audio effect'} · ${esc(T()?.name)}</p>
+    `<div class="pluginSources">${targetFields(info.instrument)}</div>${targetHint}
  <label>Program</label><select id="program">${opts({ '-1': 'Default', ...info.presets }, -1)}</select>
  <label>Parameters</label><div class="list">${info.parameters.map((a) => `<div class="row"><span class="cut" style="width:45%">${esc(a.name)}</span><input type="range" min="0" max="1" step=".001" value="${Number(a.value)}" data-param="${Number(a.id)}"><span>${(+a.value).toFixed(3)}</span></div>`).join('')}</div><div class="row">${btn('plugins', 'Plug2', '', 'Back') + editor + btn('freeze', 'AudioLines', '', 'Render to track', 'primary')}</div>`,
   )
+  bindTargets(dlg, targets, s.t, info.instrument, onTarget)
 }
-async function freeze(vx, process = api.plugin, editor = false, sourceIndex = s.t) {
+async function freeze(vx, process = api.plugin, editor = false, sourceIndex = s.t, clipIndex = null) {
+  if (!vx && loaded?.revision !== revision) throw Error('Project changed. Open the plug-in again.')
   const { item, info } = vx ? { item: vx.item, info: { instrument: true } } : loaded,
     i = vx ? vx.index : sourceIndex,
     t = s.p.tracks[i],
     p = branchProject(s.p),
     version = revision
-  if (!t) throw Error('Select a track first.')
+  const source = renderSource(p.tracks[i], clipIndex, info.instrument)
+  const placement = clipIndex == null ? 0 : t.clips[clipIndex].start
   const length =
     (Math.max(
       4,
-      t.clips.reduce((end, c) => Math.max(end, c.start + c.duration), 0),
+      source.clips.reduce((end, c) => Math.max(end, c.start + c.duration), 0),
     ) *
       60) /
       p.bpm +
@@ -2118,11 +2148,13 @@ async function freeze(vx, process = api.plugin, editor = false, sourceIndex = s.
     : { parameters: params, preset, editor }
   const opts = { ...settings, bpm: p.bpm, sampleRate: 44100, duration: length }
   if (info.instrument) {
-    opts.notes = pluginNotes(t)
+    opts.notes = pluginNotes(source)
     if (!opts.notes.length) throw Error('Choose a MIDI track for this instrument.')
   } else {
     p.master = 0
-    p.tracks = [{ ...p.tracks[i], mute: false, solo: false }]
+    p.tracks[i] = source
+    alignDetector(p, i, placement)
+    selectStem(p, i)
     checkMedia(p)
     opts.wav = await encodeMix(await render(p, 44100, length))
   }
@@ -2140,7 +2172,7 @@ async function freeze(vx, process = api.plugin, editor = false, sourceIndex = s.
   const name = vx
     ? ('VX · ' + (vx.patch?.name || t.name)).slice(0, 155)
     : (t.name + ' · ' + item.name).slice(0, 155)
-  const printed = { ...clip(name, 0, (buffer.duration * p.bpm) / 60), audioId: id, offset: 0, fileName: name }
+  const printed = { ...clip(name, placement, (buffer.duration * p.bpm) / 60), audioId: id, offset: 0, fileName: name }
   const output = track(name, 'audio', s.p.tracks.length, [printed])
   output.volume = 0
   output.fx.reverb = 0
@@ -2148,12 +2180,21 @@ async function freeze(vx, process = api.plugin, editor = false, sourceIndex = s.
   output.solo = t.solo
   media.set(id, buffer)
   edit('Render ' + item.name, () => {
-    t.solo = false
-    t.mute = true
+    if (clipIndex == null) {
+      t.solo = false
+      t.mute = true
+    }
     addTrack(output)
   })
   dlg.close()
   toast('Rendered ' + name)
+}
+async function showCritique(prompt='') {
+  const project=s.p, tab=workspace.active, {openCritique}=await import('./critique-panel.js')
+  const active=()=>project===s.p && tab===workspace.active && !s.record && !fileBusy && !acting
+  if(!active())throw Error('Finish editing before opening Critiquing Wizard.')
+  return openCritique({project, selected:s.t, prompt, modal, dlg, esc, edit, render,
+    service:api.browser?null:correctionService, active, version:()=>revision, beat:()=>audio.now(),checkMedia})
 }
 const picks = selectionControls({get:()=>s, drag, edit, redraw, toast, pop, workspace:()=>workspace, detail, sidebar})
 async function act(action, el) {
@@ -2211,6 +2252,20 @@ async function act(action, el) {
     return panel[a === 'manual' ? 'open' : 'updates']({config, api, modal, esc, btn, act, reviewAgent, fail}, arg)
   }
   if (a === 'pickMenu') return picks.menu(el)
+  if (a === 'sampler') return openBank({ sampler: true })
+  if (a === 'critique') return showCritique()
+  if (a === 'dynamics') return openDynamics({state:s, index:arg == null ? s.t : +arg, modal, dlg, edit, audio, toast})
+  if (a === 'drumMachine') {
+    if (s.record || fileBusy || dragging || acting || paramStart) throw Error('Finish the current edit or recording first.')
+    const project = s.p, version = revision, tab = workspace.active
+    const check = () => {
+      if (revision !== version || s.p !== project || workspace.active !== tab || s.record)
+        throw Error('Project changed. Open Drum machine again.')
+    }
+    const {openDrumMachine} = await import('./drum-machine.js')
+    check()
+    return openDrumMachine({modal, dialog:dlg, state:s, api, tab:tab.id, at:webBeat(), edit, addTrack, select, locked, check})
+  }
   if (a === 'select') return picks.all(arg)
   if (['del','duplicate'].includes(a) && picks.command(a)) return
   if (a === 'browserMidi') {
@@ -2342,6 +2397,7 @@ async function act(action, el) {
       ['extensions', 'LayoutGrid', '', 'Extensions'],
       ['settings', 'Settings2', '', 'Settings'],
       ['manual', 'BookOpen', '', 'CURE8 manual   F1'],
+      ['critique','AudioLines','','Critiquing Wizard'],
       ['help', 'CircleHelp', '', api.browser ? 'Browser Studio guide' : 'Keyboard shortcuts'],
     ])
   if (a === 'help')
@@ -2461,33 +2517,46 @@ async function act(action, el) {
   if (a === 'scan') {
     if (!config.windows && !config.mac) return pluginDialog()
     loaded = undefined
-    pluglist = await api.scan(arg)
+    const button = el && dlg.contains(el) && el
+    if (button) {
+      const title = button.innerHTML
+      const prevent = (e) => e.preventDefault()
+      dlg.addEventListener('cancel', prevent)
+      dlg.inert = true
+      button.textContent = 'Scanning…'
+      try {
+        pluglist = await api.scan(arg)
+      } finally {
+        button.innerHTML = title
+        dlg.inert = false
+        dlg.removeEventListener('cancel', prevent)
+      }
+      if (!button.isConnected || !dlg.open) return
+    } else pluglist = await api.scan(arg)
     await pluginDialog()
     if (!pluglist.length) dlg.querySelector('.list').textContent = 'No compatible plug-ins found.'
     return
   }
   if (a === 'inspect') return showPlugin(+arg)
   if (a === 'freeze') {
-    const source = el.closest('#circuit')?.querySelector('#ctTrack')
-    if (source && source.value === '') throw Error('Choose a MIDI source first.')
-    const index = source ? Number(source.value) : s.t
+    const source = dlg.querySelector('#ctTrack')
+    if (!source?.value) throw Error('Choose a source track first.')
+    const index = Number(source.value)
+    const take = dlg.querySelector('#ctClip')?.value
+    const clipIndex = take ? Number(take) : null
     const prevent = (e) => e.preventDefault()
     const title = el.innerHTML
-    if (source) {
-      dlg.addEventListener('cancel', prevent)
-      dlg.inert = true
-    }
+    dlg.addEventListener('cancel', prevent)
+    dlg.inert = true
     el.disabled = true
     el.textContent = arg === 'editor' ? 'Waiting for editor…' : 'Rendering…'
     try {
-      await locked(() => freeze(undefined, api.plugin, arg === 'editor', index))
+      await locked(() => freeze(undefined, api.plugin, arg === 'editor', index, clipIndex))
     } finally {
       el.disabled = false
       el.innerHTML = title
-      if (source) {
-        dlg.inert = false
-        dlg.removeEventListener('cancel', prevent)
-      }
+      dlg.inert = false
+      dlg.removeEventListener('cancel', prevent)
     }
     return
   }
@@ -2533,7 +2602,7 @@ async function act(action, el) {
     } else {
       s.resumeBackward = false
       if (audio.playing && !audio.backward) audio.stop()
-      else audio.play(p, audio.now())
+      else await audio.play(p, audio.now())
     }
     return bar(s)
   }
@@ -2629,6 +2698,9 @@ async function act(action, el) {
         ? ['proteus', 'Piano', 'Render through the 32-bit instrument', 'E-MU Proteus VX']
         : null,
       config.windows || config.mac ? ['plugins', 'Plug2', '', 'Render plug-in'] : null,
+      ['drumMachine','LayoutGrid','','Drum machine'],
+      ['sampler','AudioLines','','Sampler'],
+      ['dynamics','SlidersHorizontal','','Dynamics'],
       playableMidi(t) ? ['atelier','Piano','','CURE8 Atelier'] : null,
       playableMidi(t) ? ['circuit','LayoutGrid','','CURE8 Circuit'] : null,
       ['deltrack', 'Trash2', '', 'Delete track'],
@@ -2651,6 +2723,7 @@ async function act(action, el) {
   }
   if (a === 'up' || a === 'down' || a === 'copytrack' || a === 'deltrack')
     return edit('Edit tracks', () => {
+      const before = p.tracks.slice()
       s.arm = -1
       if (a === 'copytrack') {
         if (p.tracks.length >= 1024 || p.tracks.reduce((n, l) => n + trackUnits(l), trackUnits(t)) > 1500000)
@@ -2668,16 +2741,17 @@ async function act(action, el) {
         p.tracks.splice(j, 0, t)
         select(j)
       }
+      remapSidechains(p,before)
     })
   if (a === 'add')
     return pop(
       el,
-      Object.entries(instruments).map(([k, v]) => [
+      [['drumMachine','LayoutGrid','','Drum machine'], ['sampler','AudioLines','','Sampler'], null, ...Object.entries(instruments).map(([k, v]) => [
         'instrument:' + k,
         k === 'audio' ? 'Mic' : 'Piano',
         '',
         v,
-      ]),
+      ])],
     )
   if (a === 'instrument' || a === 'recmidi' || a === 'recaudio') {
     const k = arg || (a === 'recmidi' ? 'piano' : 'audio')

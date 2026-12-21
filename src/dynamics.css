@@ -1,0 +1,68 @@
+.strip .dynButton {
+  min-height: 19px;
+  padding: 2px 5px;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.strip .dynButton svg {
+  display: none;
+}
+#dynamics section {
+  border: 1px solid var(--line);
+  background: var(--editor);
+  border-radius: var(--radius);
+  padding: 6px 14px 13px;
+  margin: 12px 0;
+}
+#dynamics label {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  gap: 8px;
+  color: var(--ink);
+}
+#dynamics input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--green);
+}
+#dynamics select {
+  width: 70%;
+  margin-left: auto;
+}
+#dynamics p {
+  font-size: 12px;
+  line-height: 1.4;
+  margin: 8px 0 11px;
+}
+#dynamics .dynGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 26px;
+}
+#dynamics .dynKnob {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px;
+  font-size: 12px;
+}
+#dynamics input[type='range'] {
+  grid-column: span 2;
+  width: 100%;
+  min-width: 0;
+}
+#dynamics output,
+.dynMeter {
+  font-variant-numeric: tabular-nums;
+  color: var(--green);
+  font-size: 12px;
+}
+#dynamics .primary {
+  margin-left: 0;
+}
+@media (max-width: 490px) {
+  #dynamics .dynGrid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -2,6 +2,10 @@
 
 On Windows the Electron broker scans PE export tables without loading the modules. It searches common system VST folders, the per-user VST3 folder and user-selected folders or files. A VST3 bundle is resolved through Contents/x86_64-win. Selecting a plug-in to inspect or freeze starts a dedicated helper.
 
+Windows users can choose **Scan drives** in Plug-ins or Circuit and confirm the search. This checks standard VST locations on ready local fixed and removable drives and any previously saved folders. The search skips network shares, does not save new locations and never walks an entire volume. The Windows scanner has a 25,000-entry limit and descends at most 12 levels. For a custom installation or a very large collection, choose **Folder** or **Select file** directly.
+
+After reviewing a plug-in, choose **MIDI source** for an instrument or **Effect source** for an effect. The selector highlights the matching track in the arrangement. **Render range** defaults to the whole track and can switch to one playable clip. Whole-track prints mute the source. A clip print keeps the source mute setting, writes the new audio at the original clip position and leaves other clips in place. Circuit auditions use the selected range. The dedicated Proteus VX editor retains its own MIDI-track and channel controls.
+
 | Module | Helper | Audio and note input |
 |---|---|---|
 | macOS arm64 or x64 VST3 | cure8host | Matching architecture, first audio component, main and event buses, optional Cocoa editor |

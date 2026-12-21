@@ -1,4 +1,5 @@
 import { project, clip, track, note, step } from './music.js'
+import { readBrief } from './critique.js'
 
 // Each groove is one bar of sixteenths. Underscores are rests.
 export const starters = [
@@ -166,6 +167,7 @@ export function starterProject(index, tempo, backing = true) {
     throw Error('Choose a tempo between 20 and 999 BPM.')
   const { name, root, scale, voice, degrees, kick, snare, hat } = item
   const p = { ...project(name + ' sketch'), root, scale, bpm: tempo }
+  p.critique = readBrief({ genre: name })
   const chords = [],
     bass = [],
     kit = []

@@ -4,6 +4,7 @@ import { circuitArt } from './plugins/circuit-art.js'
 import { playableMidi, pluginNotes } from './plugins/vx.js'
 import { readSample, sampleWav } from './plugins/circuit-sampler.js'
 import { escape as esc } from './views.js'
+import { samplerMarkup, samplerEditor } from './sampler.js'
 
 export function demoPart(index, root = 60) {
   if (index == null)
@@ -74,6 +75,8 @@ async function synthesize(api, options, signal) {
 
 export function openSoundBank({
   model,
+  sampler,
+  audioClip,
   index,
   api,
   modal,
@@ -86,7 +89,7 @@ export function openSoundBank({
   print,
   back,
 }) {
-  const kit = !!model
+  const kit = !!model || sampler
   const targets = project.tracks.flatMap((t, i) => (playableMidi(t) ? [{ name: t.name, i }] : []))
   let patch = instruments[index] || instruments[0],
     sample,
@@ -94,14 +97,12 @@ export function openSoundBank({
     busy = false
   const controller = new AbortController()
   modal(
-    kit ? 'Circuit · ' + model.title : 'CURE8 Atelier',
+    sampler ? 'Sampler' : kit ? 'Circuit · ' + model.title : 'CURE8 Atelier',
     `
   <section id="soundBank" ${kit ? 'class="isSample"' : ''}>
    ${kit ? '' : `<div class="bankPatches" aria-label="Atelier instruments">${instruments.map((p) => `<button data-sound="${p.index}" style="--swatch:${p.color}"><i></i><span translate="no">${p.name}</span><small>${p.family}</small></button>`).join('')}</div>`}
    <div class="bankBody">
-     <div class="bankArt" aria-hidden="true"></div>
-     <h3 translate="no"></h3>
-     <p class="bankInfo"></p>
+     ${sampler ? samplerMarkup(!!audioClip) : '<div class="bankArt" aria-hidden="true"></div><h3 translate="no"></h3><p class="bankInfo"></p>'}
      ${
        kit
          ? `<label>Recording · 15 seconds or less<input id="bankFile" type="file" accept="audio/*,.wav,.aif,.aiff,.caf"></label>
@@ -118,7 +119,7 @@ export function openSoundBank({
        <option value="16">16-bit PCM · compact</option>
      </select>
      <p id="bankHint"></p>
-     <div class="row"><button id="bankBack">${kit ? 'Circuit' : 'Extensions'}</button><span class="push"></span><button id="bankPlay">Audition</button><button class="primary" id="bankPrint">Render to track</button></div>
+     <div class="row"><button id="bankBack">${sampler ? 'Device' : kit ? 'Circuit' : 'Extensions'}</button><span class="push"></span><button id="bankPlay">Audition</button><button class="primary" id="bankPrint">Render to track</button></div>
      <div id="bankStatus" role="status"></div>
    </div>
   </section>`,
@@ -146,14 +147,16 @@ export function openSoundBank({
   dialog.addEventListener('close', close)
   function changeSound() {
     stop()
-    root.style.setProperty('--patch', kit ? model.accent : patch.color)
-    q('.bankArt').innerHTML = kit ? circuitArt(model.id) : artwork(patch)
-    q('h3').textContent = kit ? model.source + ' · Sampler' : label(patch.index) + ' / ' + patch.name
-    q('.bankInfo').textContent = kit
-      ? 'Choose your own note or drum hit. Set its recorded pitch to play the MIDI part with this recording.'
-      : patch.description
-    for (const b of root.querySelectorAll('[data-sound]'))
-      b.setAttribute('aria-pressed', String(+b.dataset.sound === patch.index))
+    if (!sampler) {
+      root.style.setProperty('--patch', kit ? model.accent : patch.color)
+      q('.bankArt').innerHTML = kit ? circuitArt(model.id) : artwork(patch)
+      q('h3').textContent = kit ? model.source + ' · Sampler' : label(patch.index) + ' / ' + patch.name
+      q('.bankInfo').textContent = kit
+        ? 'Choose your own note or drum hit. Set its recorded pitch to play the MIDI part with this recording.'
+        : patch.description
+      for (const b of root.querySelectorAll('[data-sound]'))
+        b.setAttribute('aria-pressed', String(+b.dataset.sound === patch.index))
+    }
     q('#bankHint').textContent =
       q('#bankSource').value === ''
         ? 'Adds the example MIDI and its audio together.'
@@ -176,33 +179,63 @@ export function openSoundBank({
       busy = false
     }
   }
-  if (kit)
-    q('#bankFile').onchange = () =>
-      guard(async () => {
-        stop()
-        sample = null
-        const file = q('#bankFile').files[0]
-        if (!file) return
-        status.textContent = 'Reading recording…'
-        sample = await readSample(file, getAudio())
-        status.textContent = sample.duration.toFixed(2) + ' s · Ready'
-      })
-  async function run(preview) {
-    if (preview && source) return stop()
+  async function load(file) {
     stop()
-    if (kit && !sample) throw Error('Choose a recording first.')
+    if (!file) return
+    status.textContent = 'Reading recording…'
+    sample = await readSample(file, getAudio())
+    if (!active()) return
+    editor?.setBuffer(sample, file.name)
+    status.textContent = sample.duration.toFixed(2) + ' s · Ready'
+  }
+  const editor = sampler
+    ? samplerEditor({
+        root,
+        getAudio,
+        stop,
+        guard,
+        load,
+        clip: audioClip,
+        bpm: project.bpm,
+        preview: (pitch) => run(true, pitch),
+      })
+    : null
+  if (kit) q('#bankFile').onchange = () => guard(() => load(q('#bankFile').files[0]))
+  async function run(preview, pitch) {
+    if (preview && source && pitch == null) return stop()
+    stop()
+    const wave = editor?.source() ?? sample
+    if (kit && !wave) throw Error('Choose a recording first.')
     const ctx = getAudio()
     if (preview) await ctx.resume()
     if (!active()) return
     const selected = q('#bankSource').value
     const lane = selected === '' ? null : project.tracks[+selected]
     const key = kit ? Number(q('#bankRoot').value) : 60
-    const notes = lane ? pluginNotes(lane) : demoPart(kit ? null : patch.index, key)
+    const notes =
+      pitch != null
+        ? [{ pitch, start: 0, duration: project.bpm / 60, velocity: 0.86 }]
+        : lane
+          ? pluginNotes(lane)
+          : demoPart(kit ? null : patch.index, key)
     const part = partFor(notes, project.bpm, preview)
+    if (editor) {
+      Object.assign(part, editor.settings())
+      if (part.mode === 'shot') {
+        const end = part.notes.reduce(
+          (max, n) =>
+            Math.max(max, (n.start * 60) / project.bpm + wave.duration * 2 ** ((key - n.pitch) / 12)),
+          0,
+        )
+        if (!preview && end > 180)
+          throw Error('Shorten the one-shot or raise the note pitch to fit three minutes.')
+        part.duration = Math.max(part.duration, preview ? Math.min(end, 6) : end)
+      }
+    }
     part.bits = preview ? 16 : Number(q('#bankBits').value)
     status.textContent = preview ? 'Preparing preview…' : 'Rendering locally…'
     const bytes = kit
-      ? await sampleWav(sample, key, part)
+      ? await sampleWav(wave, key, part)
       : await synthesize(
           api,
           {
@@ -218,7 +251,11 @@ export function openSoundBank({
     if (!active()) return
     status.textContent = ''
     if (!preview) {
-      const name = kit ? 'Circuit · ' + model.title : 'Atelier · ' + patch.name
+      const name = sampler
+        ? 'Sampler · ' + q('#sampleName').textContent.slice(0, 48)
+        : kit
+          ? 'Circuit · ' + model.title
+          : 'Atelier · ' + patch.name
       return print({
         buffer,
         bytes,

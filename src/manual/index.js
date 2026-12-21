@@ -138,4 +138,8 @@ export const safeActions = new Set([
   'help',
   'updates',
   'proteus',
+  'sampler',
+  'critique',
+  'drumMachine',
+  'dynamics',
 ])

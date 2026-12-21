@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { OfflineAudioContext as NativeOfflineContext } from 'node-web-audio-api'
+import { readFile } from 'node:fs/promises'
+import { AudioWorkletNode, OfflineAudioContext as NativeOfflineContext } from 'node-web-audio-api'
+import { sidechainSources } from '../dynamics.js'
 import { decodeAIFF, isAIFF } from '../aiff.js'
 import { decodeCAF, isCAF } from '../caf.js'
 import { freezeTrack } from '../freeze.js'
@@ -17,6 +19,17 @@ const maxDecoded = 512 * 1024 * 1024
 // audio in those runtimes. Browsers keep using their live channel views.
 let needsCopy
 class OfflineAudioContext extends NativeOfflineContext {
+  workletNode = AudioWorkletNode
+  async loadDynamics() {
+    // The worklet loader accepts blob URLs across packaged and Windows paths.
+    const code = await readFile(new URL('../dynamics-processor.js', import.meta.url))
+    const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))
+    try {
+      await this.audioWorklet.addModule(url)
+    } finally {
+      URL.revokeObjectURL(url)
+    }
+  }
   commitChannel(buffer, channel, data) {
     if (needsCopy === undefined) {
       const probe = this.createBuffer(1, 1, rate)
@@ -138,8 +151,9 @@ export async function renderWav(project, media = new Map(), { track, seconds } =
   // keeps independent renders with identical media IDs isolated.
   const buffers = new Map()
   let used = 0
-  for (const lane of p.tracks) {
-    if (!audible(p, lane) || lane.volume <= -60) continue
+  const keys = sidechainSources(p)
+  for (const [i, lane] of p.tracks.entries()) {
+    if (!keys.has(i) && (!audible(p, lane) || lane.volume <= -60)) continue
     for (const c of lane.clips) {
       if (c.start >= (duration * p.bpm) / 60) continue
       const recording = c.audioId || (lane.instrument === 'audio' && !c.notes.length)

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 import { midiAddress } from './vx.js'
 import { scanMacBundles, bundleStamp } from './mac-bundle.js'
+import { windowsMachineFolders } from './circuit-folders.js'
 const mac = process.platform === 'darwin'
 const local = dirname(fileURLToPath(import.meta.url))
 const bin = local.includes('app.asar') ? join(process.resourcesPath, 'plugins') : join(local, 'bin')
@@ -69,12 +70,19 @@ async function recognizable(path, format) {
   }
 }
 
-export async function scanPlugins(extraDirs = []) {
+export async function scanPlugins(extraDirs = [], { machine = false } = {}) {
   if (typeof extraDirs === 'string') extraDirs = [extraDirs]
   if (!Array.isArray(extraDirs)) throw new Error('Choose a plug-in file or folder.')
   if (mac) return updateCatalog(await scanMacBundles(extraDirs))
   if (process.platform !== 'win32') return updateCatalog(new Map())
-  return updateCatalog(await discoverWindows([...extraDirs.slice(0, 64), ...windowsPluginRoots()]))
+  const defaults = windowsPluginRoots()
+  const selected = extraDirs.slice(0, 64).filter((dir) => typeof dir === 'string')
+  const drives = selected.filter((dir) => /^[a-z]:[\\/]$/i.test(dir))
+  const folders = selected.filter((dir) => !drives.includes(dir))
+  const roots = machine === true
+    ? await windowsMachineFolders(defaults)
+    : drives.length ? [...await windowsMachineFolders([], drives), ...defaults] : defaults
+  return updateCatalog(await discoverWindows([...folders, ...roots]))
 }
 
 export function windowsPluginRoots() {
@@ -104,13 +112,14 @@ async function discoverWindows(roots, single = false) {
   const seen = new Set()
   let budget = maxEntries
   async function visit(path, depth = 0) {
-    if (depth > 12 || --budget < 0 || seen.has(path.toLowerCase())) return
+    if (depth > 12 || seen.has(path.toLowerCase()) || --budget < 0) return
     seen.add(path.toLowerCase())
     const info = await lstat(path)
     if (info.isSymbolicLink()) return
     const ext = extname(path).toLowerCase()
     if (info.isDirectory()) {
       if (single && (depth || ext !== '.vst3')) return
+      if (!depth && (await realpath(path)).toLowerCase() !== path.toLowerCase()) return
       const folder = ext === '.vst3' ? join(path, 'Contents', 'x86_64-win') : path
       if (folder !== path) {
         if (!(await lstat(dirname(folder))).isDirectory() || !(await lstat(folder)).isDirectory()) return
@@ -138,7 +147,9 @@ async function discoverWindows(roots, single = false) {
     }
   }
   for (const path of roots) {
-    if (typeof path === 'string' && /^[a-z]:[\\/]/i.test(path)) await visit(resolve(path)).catch(() => {})
+    if (typeof path !== 'string' || !/^[a-z]:[\\/]/i.test(path)) continue
+    const dir = resolve(path)
+    if (dir.length > 3) await visit(dir).catch(() => {})
   }
   return found
 }

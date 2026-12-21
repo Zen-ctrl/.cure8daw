@@ -110,6 +110,7 @@ export function createSession(project, options = {}) {
       notes: info.notes,
       diatonicChords: info.diatonicChords,
       theoryAids: info.theoryAids,
+      critique: info.critique,
       harmony: info.harmony,
       history: history(),
     }

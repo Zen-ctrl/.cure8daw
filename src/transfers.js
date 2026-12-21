@@ -1,4 +1,5 @@
 import { clamp, trackUnits, thawTrack } from './music.js'
+import { detachSidechain } from './dynamics.js'
 import { scaleRecording, syncFades, unlinkFades } from './fades.js'
 
 // A clipboard entry is independent of the source project, including mutable FX.
@@ -17,6 +18,8 @@ export function capture(p, ti, ci, whole = false) {
 }
 export function destination(p, item, ti, beat) {
   const t = structuredClone(item.source)
+  // A detached paste cannot safely reference a different project's channel.
+  if (t.fx.sidechain) detachSidechain(t.fx)
   const base = item.whole ? t.clips.reduce((m, c) => Math.min(m, c.start), Infinity) : t.clips[0].start
   const start = Number.isFinite(beat) ? clamp(beat, 0, 1e7) : base
   for (const c of t.clips) {

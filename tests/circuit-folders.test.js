@@ -3,7 +3,30 @@ import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, realpath, rm, symlink, writeFile, readFile, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createCircuitFolders } from '../src/plugins/circuit-folders.js'
+import { createCircuitFolders, windowsDriveLocations, windowsMachineFolders } from '../src/plugins/circuit-folders.js'
+
+test('Scan drives expands only explicit Windows volume letters to bounded VST roots', () => {
+  for (const bad of [null, 'C:', '/', 'Z:\\Music', '\\\\server\\share', 'D:\\..', '\\\\?\\C:\\', 'D:\\\n'])
+    assert.deepEqual(windowsDriveLocations(bad), [])
+  const roots = windowsDriveLocations('D:\\')
+  assert.ok(roots.includes('D:\\Program Files\\Steinberg\\VSTPlugins'))
+  assert.ok(roots.includes('D:\\Program Files\\Common Files\\VST3'))
+  assert.ok(roots.includes('D:\\Program Files (x86)\\VSTPlugins'))
+  assert.ok(roots.includes('D:\\VST2'))
+  assert.equal(roots.length, new Set(roots).size)
+  assert.ok(roots.length <= 24 && roots.every((p) => /^D:\\.*VST(?:Plugins|2|3)?$/.test(p)))
+})
+
+test('machine scan verifies only local folders and never persists them', { skip: process.platform !== 'win32' }, async (t) => {
+  const { data } = await fixture(t)
+  const root = join(data, 'VST3')
+  await mkdir(root)
+  await writeFile(join(root, 'inert.vst3'), 'metadata test')
+  const found = await windowsMachineFolders(['C:\\', root, root, join(data, 'gone'), '\\\\host\\share'], [])
+  assert.deepEqual(found, [root])
+  assert.deepEqual(await readdir(data), ['VST3'])
+  assert.equal(await readFile(join(root, 'inert.vst3'), 'utf8'), 'metadata test')
+})
 
 async function fixture(t) {
   const data = await mkdtemp(join(await realpath(tmpdir()), 'cure8-folders-'))

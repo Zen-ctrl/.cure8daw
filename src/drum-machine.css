@@ -1,0 +1,242 @@
+#dialog:has(#drumMachine) {
+  width: min(1060px, 96vw);
+  max-height: 95vh;
+}
+#drumMachine {
+  --dm-edge: color-mix(in srgb, var(--line) 74%, var(--ink));
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin-top: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#drumMachine [hidden] {
+  display: none;
+}
+#drumMachine :is(button, input, select):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+  z-index: 2;
+}
+#drumMachine button {
+  min-height: 32px;
+}
+#drumMachine button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+#drumMachine button:enabled:hover {
+  filter: brightness(1.12);
+}
+#drumMachine .dmToolbar,
+#drumMachine .dmGroup,
+#drumMachine label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+}
+#drumMachine .dmToolbar {
+  flex-wrap: wrap;
+}
+#drumMachine select {
+  width: auto;
+  max-width: min(240px, 80vw);
+}
+#drumMachine input[type='range'] {
+  width: clamp(95px, 14vw, 140px);
+  accent-color: var(--green);
+}
+#dmValue {
+  width: 3ch;
+}
+#dmTempo {
+  color: var(--text-soft);
+  margin-inline: 5px;
+}
+#dmLoop {
+  color: var(--on-green);
+  background: var(--green);
+  min-width: 104px;
+}
+#dmLoop[aria-pressed='true'] {
+  color: var(--on-red);
+  background: var(--red);
+}
+#drumMachine .dmViewport {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-left: 154px;
+  padding: 4px;
+  margin: 0 -4px;
+  background: var(--bar);
+  border-radius: 7px;
+}
+#drumMachine .dmGrid {
+  min-width: 681px;
+}
+#drumMachine .dmLane {
+  --dm-color: var(--green);
+  display: grid;
+  grid-template-columns: 146px repeat(16, minmax(0, 1fr));
+  gap: clamp(3px, 0.5vw, 6px);
+  align-items: stretch;
+  padding: 3px 0;
+}
+#drumMachine .dmLane:is([data-row='0'], [data-row='1'], [data-row='2']) {
+  --dm-color: var(--red);
+}
+#drumMachine .dmLane:is([data-row='5'], [data-row='6']) {
+  --dm-color: var(--violet);
+}
+#drumMachine .dmLane[data-row='7'] {
+  --dm-color: var(--blue);
+}
+#drumMachine .dmLane > :nth-child(4n + 6) {
+  margin-left: 3px;
+}
+#drumMachine .dmCounter {
+  text-align: center;
+  color: var(--dim);
+  font-size: 12px;
+}
+#drumMachine .dmCounter span {
+  border-radius: 3px;
+  line-height: 21px;
+}
+#drumMachine .dmCounter span:first-child {
+  text-align: left;
+  padding-left: 10px;
+}
+#drumMachine .dmCounter span:nth-child(4n + 2) {
+  color: var(--ink);
+  font-weight: 680;
+}
+#drumMachine .dmCounter span.dmNow {
+  background: var(--ink);
+  color: var(--bar);
+}
+#drumMachine .dmPad {
+  display: flex;
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  gap: 2px;
+  background: var(--bar);
+  box-shadow:
+    -6px 0 0 var(--bar),
+    4px 0 0 var(--bar);
+}
+#drumMachine .dmPad button {
+  border-radius: 4px;
+  background: var(--tile);
+  padding: 0 8px;
+}
+#drumMachine .dmPad [data-hit] {
+  border-left: 3px solid var(--dm-color);
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+#drumMachine .dmPad b {
+  font-size: 12px;
+  font-weight: 540;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#drumMachine .dmPad small {
+  color: var(--text-soft);
+  font-size: 10px;
+}
+#drumMachine .dmPad [data-load] {
+  width: 29px;
+  color: var(--dm-color);
+  font-size: 17px;
+}
+#drumMachine .dmPad button:active {
+  background: var(--hover);
+}
+#drumMachine .dmCell {
+  min-width: 0;
+  touch-action: none;
+  user-select: none;
+  position: relative;
+  height: clamp(32px, 5.2vh, 48px);
+  padding: 0;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--tile);
+}
+#drumMachine .dmCell:nth-child(4n + 2) {
+  background: var(--hover);
+  border-color: var(--dm-edge);
+}
+#drumMachine .dmCell[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--dm-color) calc(22% + 72% * var(--dm-strength)), var(--tile));
+  border-color: var(--dm-color);
+  color: var(--bar);
+}
+#drumMachine .dmCell[aria-pressed='true']::after {
+  position: absolute;
+  content: '';
+  left: 9%;
+  bottom: 10%;
+  width: calc(82% * var(--dm-strength));
+  height: 3px;
+  background: currentColor;
+  border-radius: 2px;
+}
+#drumMachine .dmCell:enabled:hover {
+  border-color: var(--ink);
+}
+#drumMachine .dmCell:disabled {
+  background: transparent;
+}
+#drumMachine p,
+#drumMachine #dmInfo {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-soft);
+  margin: 0;
+}
+#dmName {
+  overflow-wrap: anywhere;
+}
+#dmInfo {
+  flex: 1 1 305px;
+}
+#drumMachine .dmFooter {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+#dmStatus {
+  color: var(--warning);
+  font-size: 12px;
+}
+#dmStatus:empty {
+  display: none;
+}
+@media (max-width: 760px), (max-height: 650px) {
+  #dialog:has(#drumMachine) {
+    padding: 10px 13px;
+  }
+  #drumMachine {
+    gap: 6px;
+  }
+  #drumMachine .dmLane {
+    padding: 2px 0;
+  }
+}
+@media (forced-colors: active) {
+  #drumMachine .dmCell[aria-pressed='true'] {
+    outline: 3px solid Highlight;
+    outline-offset: -4px;
+  }
+}

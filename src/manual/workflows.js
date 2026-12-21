@@ -117,6 +117,81 @@ export function extraGuides({ mod, alt, mac, windows, browser, firefox, lite, ar
     'duplicate repeat delete remove undo',
     'pickMenu',
   )
+  const stock = section('Instruments and dynamics')
+  stock('drum-pattern', 'Build a beat in Drums', [
+    'Move the playhead to the bar where you want the beat. Open Drums and choose New pattern.',
+    'Each row is a pad. Each square is one sixteenth note. Click the kick on steps 1, 5, 9 and 13. Add a snare on 5 and 13.',
+    'Click Loop bar. Drag across a row to paint or clear steps. For a softer hit, lower Velocity and Shift-click its square.',
+    'Use Fill bar for a starting point or Undo to take back a change. Pick Repeat for 1, 2, 4 or 8 bars.',
+    'Click Add MIDI track. Play the song and select the new clip to adjust individual notes.',
+  ], 'drum machine rack patterns step sequencer pads beat kick hats', 'drumMachine')
+  stock('drum-edit', 'Revise one bar of a drum clip', [
+    'Select the drum clip and open Drums. Select the pattern by name and use the arrows to find the bar.',
+    'Use the arrow keys to move between squares. Space switches one hit on or off. Click a pad name to hear it.',
+    'Choose Apply to clip. Notes outside the pad pitches are preserved. To try another version, use Copy to new before making edits.',
+  ], 'edit drum machine pattern page copy', 'drumMachine')
+  stock('sample-pads', 'Play your own sounds on drum pads', [
+    'Open Drums. Choose New pattern or Copy to new. Press + beside a pad or drop a short audio file onto it.',
+    'Click its name to preview it. Add at least one active step on that row. Restore pad returns to the built-in sound.',
+    'Choose Add MIDI + WAV. Play the stereo audio track. The matching MIDI starts muted so the two sounds do not double.',
+    'Save the project to keep both tracks. Keep the original samples if you want to rebuild the kit.',
+  ], 'drum sampler sample pads load files', 'drumMachine', ['Pad assignments last until the panel closes. The MIDI stores the hits. The WAV keeps the sound.'])
+  stock('sample-edit', 'Trim and tune a recording in Sampler', [
+    'Select a timeline recording and open Sampler. Click Use selected audio for its first 15 seconds, or drop a mono or stereo file up to 15 seconds long.',
+    'Drag near either edge of the waveform. Use Start and End to fine-tune the cut. Full region restores the whole loaded portion.',
+    'Choose the root note that plays the recording at its original pitch. Try the preview keys.',
+    'Reverse plays backward. Normalize adjusts the peak of the selected region. Neither changes the original recording.',
+  ], 'sample editor root pitch tuning start end wave slice', 'sampler')
+  stock('sample-print', 'Play a sample with your MIDI notes', [
+    'Write some notes on a MIDI track. Open Sampler and load a sound.',
+    'Choose Follow note length to stop on note release, One shot to play through a hit, or Loop while held to repeat the region.',
+    'Increase Attack for a softer entrance. Increase Release for a longer tail. Select the MIDI source and choose Audition.',
+    'Pick Render quality, then Render to track. Keep the printed audio and the source notes. Reopen the source sample to try another setting.',
+  ], 'sampler envelope gate loop one shot MIDI render', 'sampler')
+  stock('compress-track', 'Even out a track with compression', [
+    'Select a track and open Dynamics. Turn on Track compressor. Leave Sidechain on This track.',
+    'Start with a ratio of 2 to 1. Lower Threshold until louder notes become more even. A longer Attack lets more of the initial hit through.',
+    'Raise Release if the level jumps back too quickly. Use Makeup to match the original volume and Mix to blend in some dry signal.',
+    'Choose Apply. Play the passage and reopen Dynamics to see gain reduction and preview changes to active controls.',
+  ], 'compressor threshold attack release parallel compression makeup', 'dynamics')
+  stock('sidechain-bass', 'Make room for the kick with a sidechain', [
+    'Place a kick and bass on separate tracks. Open Dynamics on the bass track and enable Track compressor.',
+    'In Sidechain, choose the track with the kick. Apply and play both tracks. Listen for the bass dipping with each kick.',
+    'Lower Threshold for more movement. Adjust Release until the bass returns in time. Apply again.',
+    'Choose This track and Apply to disconnect the kick.',
+  ], 'sidechain side chain duck pumping detector', 'dynamics', ['The trigger is taken before the source fader. Muting the kick keeps it available as a silent trigger.'])
+  stock('limit-mix', 'Set a peak ceiling for the mix', [
+    'Open Dynamics on any track. Turn on Master limiter. This affects every track in the mix.',
+    'Set Ceiling in dB. Start at −1 dB and choose Apply. Play the loudest passage, reopen Dynamics and watch the reduction meter.',
+    'Adjust Release for a smoother return to normal volume. Compare at the same loudness. Apply before exporting.',
+  ], 'master limiter sample peaks clipping volume', 'dynamics', ['This limits sample peaks. It cannot repair a clipped recording or guarantee a true-peak level. Turn it off to use the original master compressor.'])
+  if (windows && !browser) stock('scan-drives', 'Look for VSTs on other drives', [
+    'Open Plug-ins. Scan defaults checks common install locations. For other local drives choose Scan drives and confirm the search.',
+    'Wait for the results. Check each path before you trust a file. A search result alone does not establish that a plug-in is safe.',
+    'For a custom install location use Folder or Select file. For a VST2 choose its DLL. For a VST3 select the installed plug-in.',
+    'Choose a playable MIDI source for an instrument, or Effect source for an effect. Choose Render range and render the result to audio.',
+  ], 'VST2 VST3 plugins detector scan drives missing track', 'plugins', ['The drive search checks standard locations and saved folders, up to 25,000 entries and 12 levels. Use Folder for locations outside that search.'])
+  const critique = section('Critiquing Wizard')
+  critique('listen-mix', 'Check the mix or one track', [
+    'Move the playhead to the passage. Open Critiquing Wizard from File or type /critique in Co-producer.',
+    'Choose Current mix to respect mute and solo. To isolate one instrument, choose its track instead.',
+    'Choose four or eight bars from the current bar, or the first minute of the song. Click Analyze.',
+    'Read the peak and average signal level (RMS). A sample above 0 dBFS can clip on export. Check the indicated bar, lower the level if appropriate and analyze again.',
+    'Grid percentage describes the timing of MIDI drum hits. A high number can be exactly right for your groove.',
+  ], 'clipping mix analysis peak headroom loudness grid timing feedback', 'critique', ['Analysis runs locally on a temporary render. Tails at later bars are approximate. Sample peaks cannot prove audible distortion.'])
+  critique('critique-style', 'Set your genre and remember creative choices', [
+    'A genre starter sets an initial style. In any song open Critiquing Wizard and select a genre or type your own, including hybrids.',
+    'Choose how the rhythm should feel, the amount of contrast and how dense the arrangement should be. Leave an answer on Ask me if you are still deciding.',
+    'Describe what you want to keep, such as intentional distortion. Choose Save preferences to project, then save the song. Anyone receiving the project can read these answers.',
+    'To reuse choices on this device, check Remember before saving preferences. In a different song, enter the same genre and choose Load saved taste. Review it before saving.',
+    'Forget genre removes that device copy. Existing project files keep their own settings.',
+  ], 'genre taste intent experimental profile preferences memory', 'critique')
+  critique('critique-part', 'Get a suggestion without changing the song', [
+    'Open Critiquing Wizard. Choose the source and range. Set your style and click Analyze.',
+    'Read the observations. If a choice was intentional, change the timing or dynamics answer and check how the advice changes.',
+    `${browser ? 'Choose Suggest a part for an offline idea based on the passage and your choices.' : 'Use Suggest a part offline. With a model connected, type a question and click Ask. Only your question, preferences and analysis context go to the model. No audio file is attached.'}`,
+    'Try the idea on a new track. The wizard does not apply edits. Analyze again after you change the song.',
+  ], 'track suggestions critique idea feedback co-producer', 'critique')
   const help = section('Manual and updates')
   help(
     'guide',

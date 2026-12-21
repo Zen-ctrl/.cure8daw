@@ -1,4 +1,6 @@
 import { clamp, bars } from './music.js'
+import { sidechainSources } from './dynamics.js'
+import { disposeProcessor, dynamicsReady, makeProcessor, needsDynamics, prepareDynamics } from './dynamics-node.js'
 import { playbackSource } from './reverse-clip.js'
 import { clipFade, fadeBus } from './fade-audio.js'
 import { BackwardMix, backwardBeat, reverseRange, startBackward } from './backplay.js'
@@ -163,14 +165,18 @@ function graph(ctx, p, active = null) {
   let solo = p.tracks.some((t) => t.solo)
   let masterGain = p.master
   const master = level(ctx, db(p.master)),
-    limiter = ctx.createDynamicsCompressor(),
+    peak = p.limiter ? makeProcessor(ctx, p, true) : null,
+    limiter = peak ?? ctx.createDynamicsCompressor(),
     meter = ctx.createAnalyser()
   meter.fftSize = 256
-  limiter.threshold.value = -3
-  limiter.ratio.value = 16
-  limiter.knee.value = 4
-  limiter.attack.value = 0.004
-  limiter.release.value = 0.15
+  // Keep the original safety compressor for projects without peak limiting.
+  if (!peak) {
+    limiter.threshold.value = -3
+    limiter.ratio.value = 16
+    limiter.knee.value = 4
+    limiter.attack.value = 0.004
+    limiter.release.value = 0.15
+  }
   master.connect(limiter).connect(meter).connect(ctx.destination)
   const room = ctx.createConvolver()
   room.buffer = impulse(ctx)
@@ -186,11 +192,17 @@ function graph(ctx, p, active = null) {
       wet = level(ctx),
       send = level(ctx),
       drive = ctx.createWaveShaper(),
+      compressor = t.fx.compressor ? makeProcessor(ctx, t.fx) : null,
       meter = ctx.createAnalyser()
     meter.fftSize = 128
     filter.type = 'lowpass'
     delay.delayTime.value = Math.min(3, 45 / p.bpm)
-    input.connect(filter).connect(drive).connect(vol).connect(pan).connect(meter).connect(master)
+    input.connect(filter).connect(drive)
+    // Pan before entering a stereo processor. Expanding mono first changes
+    // the pan law and raises even the dry signal by up to 6 dB.
+    if (compressor) drive.connect(pan).connect(compressor).connect(vol).connect(meter)
+    else drive.connect(vol).connect(pan).connect(meter)
+    meter.connect(master)
     meter.connect(send).connect(room)
     meter.connect(wet).connect(delay).connect(master)
     delay.connect(fb).connect(delay)
@@ -233,22 +245,39 @@ function graph(ctx, p, active = null) {
     apply()
     return {
       track: t,
+      tap: drive,
+      compressor,
       input,
       meter,
       apply,
-      disconnect: () =>
-        [input, filter, drive, vol, pan, meter, delay, fb, wet, send].forEach((n) => n.disconnect()),
+      disconnect: () => {
+        disposeProcessor(compressor)
+        ;[input, filter, drive, vol, pan, meter, delay, fb, wet, send].forEach((n) => n.disconnect())
+      },
     }
   }
   const nodes = p.tracks.map(channel)
+  // Connect after creating all strips so a later lane can key an earlier one.
+  // The tap precedes every compressor, preventing cycles even in mutual routing.
+  function connectKeys(first) {
+    for (let i = first; i < nodes.length; i++) {
+      const n = nodes[i]
+      if (n?.compressor && n.track.fx.sidechain)
+        nodes[n.track.fx.sidechain - 1]?.tap.connect(n.compressor, 0, 1)
+    }
+  }
+  connectKeys(0)
   return {
+    peak,
     nodes,
     meter,
     master,
     extend() {
       // Leave existing voices, effect tails and the master compressor connected.
       solo = p.tracks.some((t) => t.solo)
+      const first = nodes.length
       while (nodes.length < p.tracks.length) nodes.push(channel(p.tracks[nodes.length], nodes.length))
+      connectKeys(first)
       this.update()
     },
     update: () => {
@@ -261,12 +290,15 @@ function graph(ctx, p, active = null) {
     },
     dispose() {
       nodes.forEach((n) => n?.disconnect())
-      ;[room, master, limiter, meter].forEach((n) => n.disconnect())
+      if (peak) disposeProcessor(peak)
+      else limiter.disconnect()
+      ;[room, master, meter].forEach((n) => n.disconnect())
     },
   }
 }
 function collect(p, endBeat = Infinity, active = null, buffers = media) {
   const solo = active && p.tracks.some((t) => t.solo)
+  const keys = active && sidechainSources(p)
   const max = active ? 120000 : Infinity
   let count = 0
   if (!active)
@@ -276,7 +308,7 @@ function collect(p, endBeat = Infinity, active = null, buffers = media) {
   p.tracks.forEach((t, index) => {
     // A render has fixed mix state. Live playback queues even muted sources,
     // so unmuting or moving a fader can expose already sustained notes.
-    if (active && (t.mute || (solo && !t.solo) || t.volume <= -60)) return
+    if (active && !keys.has(index) && (t.mute || (solo && !t.solo) || t.volume <= -60)) return
     const before = cursor
     t.clips.forEach((c) => {
       if (c.start >= endBeat) return
@@ -544,6 +576,7 @@ export const audio = {
       60 / p.bpm !== this.sec ||
       first !== this.graph.nodes.length ||
       first >= p.tracks.length ||
+      (!dynamicsReady(this.ctx) && needsDynamics(p)) ||
       this.graph.nodes.some((node, i) => node.track !== p.tracks[i])
     )
       return false
@@ -588,6 +621,9 @@ export const audio = {
   ensure() {
     return (this.ctx ??= new AudioContext({ latencyHint: 'interactive' }))
   },
+  prepare(p) {
+    if (needsDynamics(p)) return prepareDynamics(this.ensure())
+  },
   async listen(t, pitches, velocity = 0.72, duration = 0.58) {
     const ctx = this.ensure()
     await ctx.resume()
@@ -607,6 +643,7 @@ export const audio = {
   stop(reset = false) {
     this.beat = reset ? 0 : this.now()
     this.playing = this.preparing = this.backward = false
+    this.pendingPlay = null
     this.backwardSource = this.backwardRequest = null
     clearInterval(this.timer)
     stopSources(this.voices)
@@ -644,6 +681,21 @@ export const audio = {
     this.stop()
     const ctx = this.ensure()
     ctx.resume().catch(console.error)
+    // A project edit or undo can introduce a processor mid-playback.
+    if (needsDynamics(p) && !dynamicsReady(ctx)) {
+      const request = (this.pendingPlay = {})
+      this.preparing = true
+      this.beat = from
+      return prepareDynamics(ctx)
+        .then(() => {
+          if (request === this.pendingPlay) this.play(p, from)
+        })
+        .catch((error) => {
+          if (request !== this.pendingPlay) return
+          this.stop()
+          ;(this.onError ?? console.error)(error)
+        })
+    }
     const index = timeline(p)
     this.project = p
     this.sec = 60 / p.bpm
@@ -736,8 +788,9 @@ export async function render(
     active = new Set()
   // Offline Web Audio schedules by timestamp. No timeline sort is required.
   const list = collect(p, seconds / sec, active, buffers)
-  const ctx = new OfflineContext(2, Math.ceil(rate * seconds), rate),
-    g = graph(ctx, p, active)
+  const ctx = new OfflineContext(2, Math.ceil(rate * seconds), rate)
+  if (needsDynamics(p)) await prepareDynamics(ctx)
+  const g = graph(ctx, p, active)
   const pass = { anchor: 0, buffers }
   try {
     for (const e of list) {

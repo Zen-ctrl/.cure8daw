@@ -1,12 +1,40 @@
 import { execFile } from 'node:child_process'
 import { lstat } from 'node:fs/promises'
-import { isAbsolute, join, parse, resolve, sep } from 'node:path'
+import { isAbsolute, join, parse, resolve, sep, win32 } from 'node:path'
 import { promisify } from 'node:util'
 import { atomic, readLimited } from '../files.js'
 
 const windows = process.platform === 'win32'
 const limit = 16
 const key = (path) => (windows ? path.toLowerCase() : path)
+
+// Only the explicit drive picker / confirmed Scan drives action may expand a
+// volume into these conventional locations. No volume root is ever recursed.
+export function windowsDriveLocations(drive) {
+  if (typeof drive !== 'string' || !/^[a-z]:[\\/]$/i.test(drive)) return []
+  return [
+    ...['Program Files', 'Program Files (x86)'].flatMap((base) =>
+      [
+        'Common Files/VST3',
+        'Common Files/VST2',
+        'Common Files/VSTPlugins',
+        'Steinberg/VSTPlugins',
+        'Cakewalk/VSTPlugins',
+        'VSTPlugins',
+        'VST2',
+        'VST3',
+      ].map((part) => win32.join(drive, base, part)),
+    ),
+    ...['VSTPlugins', 'VST', 'VST2', 'VST3'].map((name) => win32.join(drive, name)),
+  ]
+}
+
+export async function windowsMachineFolders(defaults, drives = Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', c => c + ':\\')) {
+  if (!windows) return []
+  const paths = [...defaults.flatMap((path) => candidates(path, false)), ...drives.flatMap(windowsDriveLocations)]
+  const unique = new Map(paths.map((path) => [key(path), path]))
+  return localFolders([...unique.values()])
+}
 
 // A drive selection is shorthand for a fixed set of vendor directories.
 // Never hand a drive or the top of a volume to the recursive scanner.
@@ -36,10 +64,16 @@ const checkWindows = String.raw`
 $ErrorActionPreference = 'Stop'
 $reader = [IO.StreamReader]::new([Console]::OpenStandardInput(), [Text.Encoding]::UTF8)
 $paths = (ConvertFrom-Json -InputObject $reader.ReadToEnd()).paths
+$ready = @{}
 for ($i = 0; $i -lt $paths.Count; $i++) {
   try {
     $p = [IO.Path]::GetPathRoot($paths[$i])
-    if ([IO.DriveInfo]::new($p).DriveType -notin 'Fixed','Removable') { continue }
+    if (!$ready.ContainsKey($p)) {
+      $ready[$p] = $false
+      $drive = [IO.DriveInfo]::new($p)
+      $ready[$p] = $drive.DriveType -in 'Fixed','Removable' -and $drive.IsReady
+    }
+    if (!$ready[$p]) { continue }
     $valid = $true
     foreach ($name in $paths[$i].Substring($p.Length).Split('\')) {
       $p = [IO.Path]::Combine($p, $name)
