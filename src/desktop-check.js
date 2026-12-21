@@ -44,17 +44,29 @@ export async function checkDesktop({
   assert(query && query === document.activeElement, 'Search shortcut failed')
   query.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
   assert(!document.querySelector('#dialog').open, 'Find failed to dismiss')
-  if (config.windows || config.mac) {
+  {
     await act('circuit')
     const rack = document.querySelector('#circuitShelf')
     const models = () => rack.querySelectorAll('[data-circuit-model]')
-    assert(models().length === 20 && !rack.querySelector('[data-circuit-open]'), 'Circuit startup')
+    assert(models().length === 20 && rack.querySelector('[data-circuit="sample"]'), 'Circuit startup')
     const input = rack.querySelector('input')
     input.value = 'sh 101'
     input.dispatchEvent(new Event('input', { bubbles: true }))
     assert(models().length === 1 && models()[0].dataset.circuitModel === 'sh101', 'Circuit search')
     assert(rack.querySelector('.ctDetails svg')?.clientWidth > 100, 'Circuit cover')
     await act('dismiss')
+    const before = s.p.tracks.length
+    await act('atelier')
+    assert(document.querySelectorAll('#soundBank [data-sound]').length === 20, 'Atelier startup')
+    const source = document.querySelector('#bankSource')
+    source.value = ''
+    source.dispatchEvent(new Event('change'))
+    document.querySelector('#bankPrint').click()
+    for (let i = 0; i < 200 && document.querySelector('#dialog').open; i++)
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    assert(s.p.tracks.length === before + 2, 'Atelier render ' + document.querySelector('#bankStatus')?.textContent)
+    await act('undo')
+    assert(s.p.tracks.length === before, 'Atelier undo')
   }
   select(0)
   await act('tabTheory')

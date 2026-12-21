@@ -1,10 +1,10 @@
 # CURE8
 
-**0.19.0 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+**0.19.1 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
 
 Record audio and MIDI, arrange tracks, edit notes, read scores and mix offline. Open the included *Afterimage* session to explore the tools. CURE8 is free software under GPL-3.0-or-later. See the [third-party notices](THIRD_PARTY.md) for the engine, model, fonts and other dependencies.
 
-[Writing tools and guided lessons](docs/writing.md) · [Circuit instrument panels](docs/circuit.md)
+[Writing tools and guided lessons](docs/writing.md) · [Atelier sounds, Circuit panels and sampler](docs/circuit.md)
 
 ![CURE8 arrangement and piano roll](docs/arrangement.png)
 
@@ -22,7 +22,7 @@ A suffix identifies a candidate. Project discovery covers older and newer files 
 
 ## Community extensions
 
-Open **Extensions** beside the theme palette or press **Ctrl+K**. The [library and developer guide](extensions/README.md) cover eight starter tools, custom controls, the AI builder and the offline phrase builder. Preview each change before applying it. Undo the whole edit with Ctrl+Z.
+Open **Extensions** beside the theme palette or press **Ctrl+K**. The [library and developer guide](extensions/README.md) cover eight preinstalled tools, custom controls, the AI builder and the offline phrase builder. Preview each change before applying it. Undo the whole edit with Ctrl+Z.
 
 ## Headless agents
 

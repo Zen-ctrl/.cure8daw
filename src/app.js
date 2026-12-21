@@ -22,8 +22,8 @@ import {
 import { proteusPanel } from './proteus.js'
 import { isVX, playableMidi, pluginNotes } from './plugins/vx.js'
 import { createLibrary } from './library-panel.js'
-import { circuitModel, auditionPhrase } from './plugins/circuit.js'
-import { openCircuit, openCircuitShelf } from './plugins/circuit-panel.js'
+import { instruments as atelierSounds } from '../atelier/palette.js'
+import { circuitModel, auditionPhrase, circuitModels } from './plugins/circuit.js'
 import { updateBroadcast } from './broadcast.js'
 import { snapBeat } from './snapping.js'
 import { lockedPitch, fitNotes } from './scale-lock.js'
@@ -868,6 +868,9 @@ async function ask() {
 }
 const extensions = createExtensions({
   api, modal, dialog: dlg, icon, esc, toast,
+  openAtelier: () => showAtelier(),
+  openCircuit: () => circuitShelf(),
+  canOpenCircuit: () => true,
   model: () => config.mode === 'off' ? null : modelLabel(),
   ask: (payload) => {
     if (busy || proposal || acting) throw Error('Finish the current assistant request first.')
@@ -922,7 +925,15 @@ function searchStudio() {
     return
   }
   if (!workspaceReady()) return toast('Finish recording or the current edit before searching.')
-  openFind({ workspace, plugins: pluglist, chat, playing: audio.playing, choose: goToResult, fail, extensions: extensions.search(), files: library.search() })
+  const sounds = atelierSounds.map(m => ({
+    title: m.name, detail: 'Atelier · ' + m.family, kind: 'Instrument',
+    keywords: 'CURE8 Atelier ' + m.description + ' ' + m.family, action: 'atelier:' + m.index,
+  }))
+  for (const m of circuitModels) sounds.push({
+      title: m.source, detail: 'Circuit · ' + m.title, kind: 'Instrument',
+      keywords: 'Roland Cloud Circuit ' + m.id + ' ' + m.title + ' ' + m.family, action: 'circuit:' + m.id,
+  })
+  openFind({ workspace, plugins: pluglist, chat, playing: audio.playing, choose: goToResult, fail, extensions: [...extensions.search(), ...sounds], files: library.search() })
 }
 function spotlight(el) {
   if (!el) return
@@ -1892,14 +1903,100 @@ async function showVX(choice) {
     render: (vx) => locked(() => freeze(vx)),
   })
 }
-function circuitShelf(selected) {
-  if (!config.windows && !config.mac) return pluginDialog()
+function showAtelier(arg) {
+  return openBank({ index: Number(arg) || 0 })
+}
+async function openBank({ model, index }) {
+  if (s.record || fileBusy || acting || dragging || paramStart)
+    throw Error('Finish the current edit or recording first.')
+  const project = s.p,
+    version = revision,
+    tab = workspace.active
+  const { openSoundBank } = await import('./bank.js')
+  const check = () => {
+    if (revision !== version || s.p !== project || workspace.active !== tab || s.record)
+      throw Error('The project changed. Open the instrument again.')
+  }
+  check()
+  openSoundBank({
+    model,
+    index,
+    api,
+    modal,
+    dialog: dlg,
+    project,
+    selected: s.t,
+    getAudio: () => audio.ensure(),
+    level: () => db(s.p.master),
+    decode,
+    back: () => run(model ? 'circuit:' + model.id : 'extensions'),
+    print: ({ buffer, bytes, lane, name, offset, notes, active, drums }) =>
+      locked(async () => {
+        check()
+        const needed = lane ? 1 : 2
+        if (
+          project.tracks.length + needed > 256 ||
+          project.tracks.reduce((total, t) => total + trackUnits(t), 0) + (lane ? 2 : 4 + notes.length) >
+            1500000
+        )
+          throw Error('This project is full. Make room for the instrument tracks.')
+        if (!active()) return
+        const id = await api.stash(bytes, tab.id)
+        check()
+        if (!active()) return
+        const start = lane ? offset : webBeat()
+        const audioClip = {
+          ...clip(name, start, (buffer.duration * project.bpm) / 60),
+          audioId: id,
+          offset: 0,
+          fileName: name + '.wav',
+        }
+        const out = track(name, 'audio', project.tracks.length + needed - 1, [audioClip])
+        out.volume = lane?.volume ?? -6
+        out.pan = lane?.pan ?? 0
+        out.fx.reverb = 0
+        out.fx.cutoff = 20000
+        out.solo = lane?.solo ?? false
+        media.set(id, buffer)
+        edit('Render ' + name, () => {
+          if (lane) {
+            lane.solo = false
+            lane.mute = true
+          } else {
+            const midi = track(name + ' · MIDI', drums ? 'drums' : 'piano', project.tracks.length, [
+              clip(name, start, 4, notes),
+            ])
+            midi.mute = true
+            project.tracks.push(midi)
+          }
+          addTrack(out)
+          fitSequence(s)
+        })
+        dlg.close()
+        toast('Rendered ' + name)
+      }),
+  })
+}
+async function circuitShelf(selected, refresh = true) {
+  const { openCircuitShelf } = await import('./plugins/circuit-panel.js')
+  const native = !!(config.windows || config.mac)
+  // Never load native code while locating panels. A user still reviews each
+  // file before it can be inspected or produce sound.
+  const folders = native ? await api.circuitFolders() : []
+  if (refresh && folders.length && !pluglist.length) pluglist = await api.scan('circuitRefresh')
   openCircuitShelf({
-    modal, items: pluglist, selected, load: showPlugin,
-    scan: async (folders, id) => {
+    modal,
+    items: pluglist,
+    selected,
+    load: showPlugin,
+    folders,
+    windows: config.windows,
+    native,
+    sampler: (model) => openBank({ model }).catch(fail),
+    scan: async (mode, id) => {
       loaded = undefined
-      pluglist = await api.scan(folders ? 'circuit' : undefined)
-      circuitShelf(id)
+      pluglist = await api.scan(mode)
+      await circuitShelf(id, false)
     },
   })
 }
@@ -1911,7 +2008,7 @@ async function pluginDialog() {
     : `<div class="row">${btn('proteus', 'Piano', 'Browse Composer presets and open the 32-bit instrument', 'E-MU Proteus VX', 'primary')}<span class="muted">EXB & ZIP library · Stereo render</span></div>`
   modal(
     'Plug-ins',
-    `<div class="row">${btn('circuit','LayoutGrid','Browse instrument panels','CURE8 Circuit')}<span class="muted">20 panels for installed Roland instruments</span></div>
+    `<div class="row">${btn('circuit','LayoutGrid','Browse instrument panels','CURE8 Circuit')}<span class="muted">20 panels · Installed plug-ins or your recordings</span></div>
     <p>Render a trusted ${config.mac ? 'VST3' : 'VST2 or VST3'} instrument or effect to a new audio track. The original stays editable and is muted after rendering.</p>
  ${platform}<div class="row">${btn('scan', 'RefreshCw', '', 'Scan defaults') + btn('scan:dir', 'FolderOpen', '', 'Folder') + btn('scan:file', 'Plug2', '', config.mac ? 'Select VST3' : 'Select file')}</div><div class="list">${pluglist.map((p, i) => btn('inspect:' + i, 'Plug2', p.path, p.name + ' · ' + p.format + ' ' + (p.architecture || ''))).join('')}</div>`,
   )
@@ -1926,6 +2023,7 @@ async function showPlugin(i, display = true) {
   preset = undefined
   if (!display) return
   const model = circuitModel(item, info)
+  const { openCircuit } = await import('./plugins/circuit-panel.js')
   if (model) return openCircuit({
     modal, item, info, model, targetIndex: s.t,
     targets: s.p.tracks.flatMap((t, index) => playableMidi(t) ? [{ index, name: t.name }] : []),
@@ -2305,6 +2403,7 @@ async function act(action, el) {
   if (a === 'proteus') return showVX()
   if (a === 'plugins') return pluginDialog()
   if (a === 'circuit') return circuitShelf(arg)
+  if (a === 'atelier') return showAtelier(arg)
   if (a === 'scan') {
     if (!config.windows && !config.mac) return pluginDialog()
     loaded = undefined
@@ -2473,7 +2572,8 @@ async function act(action, el) {
         ? ['proteus', 'Piano', 'Render through the 32-bit instrument', 'E-MU Proteus VX']
         : null,
       config.windows || config.mac ? ['plugins', 'Plug2', '', 'Render plug-in'] : null,
-      (config.windows || config.mac) && playableMidi(t) ? ['circuit','LayoutGrid','','CURE8 Circuit'] : null,
+      playableMidi(t) ? ['atelier','Piano','','CURE8 Atelier'] : null,
+      playableMidi(t) ? ['circuit','LayoutGrid','','CURE8 Circuit'] : null,
       ['deltrack', 'Trash2', '', 'Delete track'],
     ])
   }

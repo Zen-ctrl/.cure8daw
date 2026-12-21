@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import assets from '../src/ai-assets.json' with { type: 'json' }
-import { install, installed, optional, remove } from '../src/models.js'
+import { install as installModel, installed, optional, remove } from '../src/models.js'
 
 test('model installer uses the same revision and filenames as the packaging manifest', async (t) => {
   const { small, large } = assets.models
@@ -28,12 +28,19 @@ test('model installer uses the same revision and filenames as the packaging mani
     payloads.set(file.url + '?download=true', payload)
   }
   const signal = new AbortController().signal
+  const free = async () => ({ bavail: 8_000_000, bsize: 1024 })
+  const install = (dir, large, signal, progress) => installModel(dir, large, signal, progress, free)
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(options.signal, signal)
     assert.match(url, /^https:\/\/huggingface\.co\/(?:Qwen|unsloth)\/[^/]+\/resolve\/[a-f0-9]{40}\//)
     assert.ok(payloads.has(url))
     return new Response(payloads.get(url))
   })
+  await assert.rejects(
+    installModel(root, false, signal, undefined, async () => ({ bavail: 0, bsize: 1024 })),
+    /Free at least/,
+  )
+  assert.equal(globalThis.fetch.mock.callCount(), 0)
   for (const big of [false, true]) {
     const set = big ? large : small
     const first = await install(root, big, signal, () => {})

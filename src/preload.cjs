@@ -31,6 +31,8 @@ for (const name of [
   'config',
   'themes',
   'extensions',
+  'atelierEngine',
+  'circuitFolders',
   'bridge',
   'agentReply',
   'model',

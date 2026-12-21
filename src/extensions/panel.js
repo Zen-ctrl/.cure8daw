@@ -1,9 +1,10 @@
 import { validateExtension, permissionsFor, resolveCommands } from './sdk.js'
 import { buildExtension } from './builder.js'
 import { keyHint } from '../key-hints.js'
+import { includedIds } from './included.js'
 
 const categories = ['All', 'MIDI', 'Writing', 'Mixing', 'Arrangement']
-const tabs = { discover: 'Discover', installed: 'Installed', create: 'Create', developer: 'Developer' }
+const tabs = { installed: 'Installed', discover: 'Discover', create: 'Create', developer: 'Developer' }
 const prompts = [
   'Transpose up 7 semitones and add 20% reverb',
   'Create four bars of drums',
@@ -40,7 +41,20 @@ function badge(item) {
   return `<svg aria-hidden="true" class="exBadge" data-category="${key}" viewBox="0 0 48 48"><g>${marks}</g></svg>`
 }
 
-export function createExtensions({ api, dialog, modal, icon, esc, toast, model, ask, preview }) {
+export function createExtensions({
+  api,
+  dialog,
+  modal,
+  icon,
+  esc,
+  toast,
+  model,
+  ask,
+  preview,
+  openAtelier,
+  openCircuit,
+  canOpenCircuit,
+}) {
   let installed = [],
     catalog = { entries: [], online: false },
     session
@@ -63,7 +77,7 @@ export function createExtensions({ api, dialog, modal, icon, esc, toast, model, 
         action: 'extensions:run:' + pkg.id,
       }))
 
-  async function open(initial = 'discover', id) {
+  async function open(initial = 'installed', id) {
     if (dialog.open) return
     modal(
       'Extensions',
@@ -75,7 +89,7 @@ export function createExtensions({ api, dialog, modal, icon, esc, toast, model, 
     const q = (sel) => root.querySelector(sel)
     const page = q('.exPage')
     const status = q('.exStatus')
-    let tab = 'discover',
+    let tab = 'installed',
       category = 'All',
       term = '',
       draft = JSON.stringify(sample, null, 2),
@@ -95,12 +109,22 @@ export function createExtensions({ api, dialog, modal, icon, esc, toast, model, 
       plan = null
       page.innerHTML = content
       page.scrollTop = 0
-      q('nav').innerHTML = Object.entries(tabs)
-        .map(
-          ([key, label]) =>
-            `<button data-ex="tab" data-id="${key}" aria-pressed="${key === tab}">${label}${key === 'installed' ? ' <span>' + installed.length + '</span>' : ''}</button>`,
-        )
-        .join('')
+      const instruments =
+        (openCircuit && canOpenCircuit?.()
+          ? button(
+              'circuit',
+              'Circuit · 20 panels',
+              'SlidersHorizontal',
+              'title="Use your own recordings or compatible desktop plug-ins."',
+            )
+          : '') + (openAtelier ? button('atelier', 'Atelier', 'Piano') : '')
+      q('nav').innerHTML =
+        Object.entries(tabs)
+          .map(
+            ([key, label]) =>
+              `<button data-ex="tab" data-id="${key}" aria-pressed="${key === tab}">${label}${key === 'installed' ? ' <span>' + installed.length + '</span>' : ''}</button>`,
+          )
+          .join('') + (instruments ? '<div class="exInstruments">' + instruments + '</div>' : '')
       message(notice)
     }
     function button(action, text, symbol = '', extra = '') {
@@ -149,13 +173,19 @@ export function createExtensions({ api, dialog, modal, icon, esc, toast, model, 
       <select id="exFilter" aria-label="Category">${categories.map((x) => `<option ${x === category ? 'selected' : ''}>${x}</option>`).join('')}</select>
       ${discover && !api.browser ? button('refresh', 'Refresh from GitHub', 'RefreshCw') : ''}
       ${discover && catalog.online ? button('bundled', 'Use included tools') : ''}
+      ${!discover && includedIds.some((id) => !find(id)) ? button('restore', 'Restore included tools', 'RefreshCw') : ''}
       ${button('import', 'Import file', 'Download')}</div>
+      ${!discover && openCircuit && canOpenCircuit?.() ? '<div class="exCircuitInfo">Circuit plays your recordings. On Windows and macOS, the desktop app can also use compatible installed plug-ins.</div>' : ''}
       <div class="exGrid"></div>`,
         discover
           ? catalog.online
             ? 'GitHub catalog · Packages are checked against the selected listing.'
-            : api.browser ? 'Included with CURE8 · Review a tool or import a local .cure8ext file.' : 'Included with CURE8 · Refresh to check GitHub for new tools.'
-          : api.browser ? 'Use Find anything to locate an enabled tool.' : keyHint('Press Ctrl+K anywhere in your project to find an enabled tool.'),
+            : api.browser
+              ? 'Included with CURE8 · Review a tool or import a local .cure8ext file.'
+              : 'Included with CURE8 · Refresh to check GitHub for new tools.'
+          : api.browser
+            ? 'Use Find anything to locate an enabled tool.'
+            : keyHint('Press Ctrl+K anywhere in your project to find an enabled tool.'),
       )
       list()
     }
@@ -260,6 +290,17 @@ export function createExtensions({ api, dialog, modal, icon, esc, toast, model, 
     }
     async function run(action, id) {
       if (loading || !active()) return
+      if (action === 'atelier' || action === 'circuit') {
+        const launch = action === 'atelier' ? openAtelier : canOpenCircuit?.() && openCircuit
+        if (!launch) return
+        dialog.close()
+        try {
+          await launch()
+        } catch (error) {
+          toast(error.message)
+        }
+        return
+      }
       if (action === 'tab') {
         term = ''
         category = 'All'
@@ -278,6 +319,16 @@ export function createExtensions({ api, dialog, modal, icon, esc, toast, model, 
       loading = true
       root.inert = true
       try {
+        if (action === 'restore') {
+          installed = await api.extensions('restore')
+          if (!active()) return
+          term = ''
+          category = 'All'
+          go('installed')
+          if (includedIds.some((key) => !find(key)))
+            return message('Library full. Export and remove an older tool, then restore again.', true)
+          return message('Missing tools restored. Existing tools and disabled settings are unchanged.')
+        }
         if (action === 'validate') {
           let pkg
           try {
@@ -420,7 +471,7 @@ export function createExtensions({ api, dialog, modal, icon, esc, toast, model, 
       if (initial === 'run' && find(id)?.enabled) {
         tab = 'installed'
         showTool(find(id).pkg, false)
-      } else go(initial === 'run' ? 'installed' : initial)
+      } else go(Object.hasOwn(tabs, initial) ? initial : 'installed')
       if (failure) message(failure, true)
     } catch (error) {
       if (active()) message(error.message, true)

@@ -47,12 +47,12 @@ async function download(url, bytes, signal) {
   }
   throw Error('Too many model download redirects.')
 }
-export async function install(dir, largeModel, signal, progress = () => {}) {
+export async function install(dir, largeModel, signal, progress = () => {}, diskStats = statfs) {
   signal?.throwIfAborted()
   await mkdir(dir, { recursive: true })
   const set = largeModel ? largeSet : smallSet
   const total = set.reduce((n, x) => n + x.bytes, 0),
-    fs = await statfs(dir)
+    fs = await diskStats(dir)
   if (fs.bavail * fs.bsize < total + 4e9)
     throw Error('Free at least ' + Math.ceil(total / 1e9 + 4) + ' GB on this drive first.')
   const stage = await mkdtemp(join(dir, '.qwen-stage-'))

@@ -72,9 +72,9 @@ test('Chromium and Firefox have separate MV3 launchers with no browsing permissi
     for (const key of ['permissions', 'host_permissions', 'optional_permissions', 'content_scripts', 'web_accessible_resources'])
       assert.equal(key in pkg, false)
     const csp = pkg.content_security_policy.extension_pages.split('; ')
-    for (const rule of ["script-src 'self'", "worker-src 'self'", "object-src 'none'", "default-src 'none'", "base-uri 'none'"])
+    for (const rule of ["script-src 'self' 'wasm-unsafe-eval'", "worker-src 'self'", "object-src 'none'", "default-src 'none'", "base-uri 'none'"])
       assert(csp.includes(rule))
-    assert.doesNotMatch(csp.join(' '), /https?:|unsafe-eval/)
+    assert.doesNotMatch(csp.join(' '), /https?:|'unsafe-eval'|'unsafe-inline'.*script-src/)
   }
 })
 
@@ -82,6 +82,8 @@ test('browser release contains the actual DAW and offline dependencies without d
   const files = await editor()
   for (const name of [
     'src/index.html', 'src/app.js', 'browser-studio/boot.js', 'browser-studio/io.js',
+    'src/plugins/circuit-panel.js','src/plugins/circuit-sampler.js','src/plugins/circuit.css',
+    'assets/atelier.wasm','atelier/art.mjs','atelier/palette.js','src/atelier-worker.js',
     'src/library-panel.js', 'src/library-panel.css', 'src/library-types.js',
     'browser-studio/file-library.js', 'browser-studio/library-zip.js',
     'browser-studio/files-worker.js', 'browser-studio/files-midi.js', 'browser-studio/files-ableton.js',
@@ -93,6 +95,7 @@ test('browser release contains the actual DAW and offline dependencies without d
     ...Object.values(manifest('chromium').icons), 'LICENSE', 'README.md',
   ]) assert(files.get(name)?.length > 0, 'Missing ' + name)
   assert.match(files.get('src/index.html').toString(), /src="\.\.\/browser-studio\/boot\.js"/)
+  assert.match(files.get('src/index.html').toString(), /script-src 'self';/)
   assert.doesNotMatch(files.get('src/app.js').toString(), /function smoke\(|desktop-check\.js/)
   for (const [name, bytes] of files) {
     assert.doesNotMatch(name, /(?:^|\/)(?:\.|main\.js|library-desktop\.js|.*\.cjs|.*-check\.js|.*-build\.js|cli\/|node_modules\/|website\/|.*\.(?:exe|dll|gguf)$)/)

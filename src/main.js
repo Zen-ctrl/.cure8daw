@@ -20,6 +20,7 @@ import { previewComposer } from './plugins/composer-zip.js'
 import { scanPlugins, registerPlugin, inspectPlugin, renderPlugin } from './plugins/index.js'
 import { createDesktopLibrary } from './library-desktop.js'
 import { circuitModel, checkCircuitAudio } from './plugins/circuit.js'
+import { createCircuitFolders } from './plugins/circuit-folders.js'
 const packaged = app.isPackaged ? JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')) : null
 const lite = packaged ? packaged.cure8Edition === 'lite' : process.argv.includes('--lite')
 const circuitPreview = packaged?.cure8CircuitPreview === true
@@ -298,6 +299,7 @@ function handle(name, fn) {
 }
 handle('themes', createThemeStore({ data, show, saveAs }))
 handle('extensions', createExtensionStore({ data, show, saveAs }))
+handle('atelierEngine', () => readFile(join(root,'assets','atelier.wasm')))
 registerSeparation({
   handle,
   show,
@@ -632,18 +634,22 @@ handle('proteus', async (op) => {
   }
   throw Error('Unknown Proteus action.')
 })
-let circuitFolders = []
+const circuitFolders = createCircuitFolders(data)
+handle('circuitFolders', () => circuitFolders.folders())
 handle('scan', async (mode) => {
   if (!windows && !mac) throw Error('VST3 hosting requires macOS or Windows.')
   let extras = []
   if (mode === 'circuit') {
     const result = await dialog.showOpenDialog(w, {
-      title: 'Choose local instrument folders',
+      title: windows ? 'Choose a plug-in folder or a drive for Circuit' : 'Choose local instrument folders',
       properties: ['openDirectory', 'multiSelections'],
     })
     if (result.canceled || !result.filePaths.length) return plugins
-    circuitFolders = [...new Set([...result.filePaths, ...circuitFolders])].slice(0, 16)
-    extras = [...circuitFolders]
+    extras = await circuitFolders.add(result.filePaths)
+  } else if (mode === 'circuitForget') {
+    extras = await circuitFolders.clear()
+  } else if (mode === 'circuitRefresh') {
+    extras = await circuitFolders.folders()
   } else if (mode === 'vx') {
     if (!windows) throw Error('Proteus VX requires Windows.')
     const path = await show(['openFile'], 'ProteusVX.dll', ['dll'])
@@ -660,6 +666,7 @@ handle('scan', async (mode) => {
     if (!path) return plugins
     extras = [path]
   }
+  if (!mode) extras.push(...await circuitFolders.folders())
   if (vxFile) extras.unshift(vxFile)
   plugins = await scanPlugins(extras)
   granted.clear()

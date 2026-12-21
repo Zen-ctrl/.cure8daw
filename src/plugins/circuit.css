@@ -122,6 +122,12 @@ dialog:has(.ctRoot) {
 .ctBar {
   margin: 12px 0;
 }
+.ctLocations {
+  margin: 0 0 10px;
+  color: var(--ct-muted);
+  font-size: 12px;
+}
+.ctLocations summary { cursor: pointer; }
 .ctBar input {
   flex: 1 1 145px;
 }

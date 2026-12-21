@@ -1,8 +1,8 @@
 import { bars } from './music.js'
 import { encodeMix } from './sound.js'
 
-// Internal bounces, recordings and the quick exports keep the existing codec.
-// These choices apply only to a mix or track exported through Render options.
+// Render options and instrument prints share the PCM encoder. Quick exports,
+// recordings and other internal bounces retain their existing defaults.
 export const defaultRender = Object.freeze({
   rate: 44100,
   bits: 16,

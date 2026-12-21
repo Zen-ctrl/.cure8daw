@@ -4,6 +4,7 @@ import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { atomic, readLimited } from '../files.js'
 import { validateCatalog, validateExtension } from './sdk.js'
+import { includedPackages, addMissing } from './included.js'
 
 const source = 'https://raw.githubusercontent.com/Zen-ctrl/.cure8daw/extensions-approved/extensions/'
 // A catalog PR must never change the offline tools in a source build.
@@ -44,6 +45,8 @@ async function download(path, limit, request) {
 
 export function createExtensionStore({ data, show, saveAs, root = bundled, request = fetch }) {
   const path = join(data, 'extensions-v1.json')
+  const marker = join(data, 'extension-defaults-v1.json')
+  let migrated = false
   let remote,
     offline,
     fetching = false
@@ -72,8 +75,41 @@ export function createExtensionStore({ data, show, saveAs, root = bundled, reque
       return { pkg: item, enabled, digest: hash(encode(item)) }
     })
   }
+  async function writeLibrary(list) {
+    const bytes = encode(list.map(({ pkg, enabled }) => ({ pkg, enabled })))
+    if (bytes.length > maxLibrary || list.length > 128)
+      throw Error('Extension library full. Export and remove a tool to free space.')
+    await atomic(path, bytes)
+  }
+  async function provision(list, restore) {
+    // The old library format has no removal history. Fill gaps exactly once.
+    // Keep the v1 array readable by older versions. Commit the marker last
+    // so an interruption can only repeat the idempotent missing-ID check.
+    if (!migrated) {
+      try {
+        const info = await lstat(marker)
+        if (!info.isFile() || info.nlink !== 1 || parse(await readLimited(marker, 64), 64) !== 1)
+          throw Error('Invalid extension migration marker.')
+        migrated = true
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error
+      }
+    }
+    if (migrated && !restore) return list
+    const packages = await includedPackages(
+      async (id) =>
+        parse(await readLimited(join(root, 'packages', id + '.cure8ext'), maxPackage), maxPackage),
+      hash,
+    )
+    const merged = addMissing(list, packages, (pkg) => hash(encode(pkg)))
+    if (merged.length !== list.length) await writeLibrary(merged)
+    if (!migrated) await atomic(marker, encode(1))
+    migrated = true
+    return merged
+  }
   async function update(op, arg) {
-    const list = await library()
+    const list = await provision(await library(), op === 'restore')
+    if (op === 'list' || op === 'restore') return list
     const pkg = op === 'install' ? validateExtension(arg.pkg) : null
     if (pkg && encode(pkg).length > maxPackage) throw Error('Extension must fit in 32 KiB.')
     const id = pkg?.id ?? arg.id
@@ -87,18 +123,11 @@ export function createExtensionStore({ data, show, saveAs, root = bundled, reque
       else list.push(next)
     } else if (op === 'toggle') previous.enabled = !previous.enabled
     else list.splice(i, 1)
-    const bytes = encode(list.map(({ pkg, enabled }) => ({ pkg, enabled })))
-    if (bytes.length > maxLibrary || list.length > 128)
-      throw Error('Extension library full. Export and remove a tool to free space.')
-    await atomic(path, bytes)
+    await writeLibrary(list)
     return list
   }
   let pending = Promise.resolve()
   return async function extensions(op, arg = {}) {
-    if (op === 'list') {
-      await pending
-      return library()
-    }
     if (op === 'catalog') return { entries: (remote ?? (await catalog())).extensions, online: !!remote }
     if (op === 'bundled') {
       remote = undefined
@@ -147,7 +176,8 @@ export function createExtensionStore({ data, show, saveAs, root = bundled, reque
       await atomic(file, bytes)
       return true
     }
-    if (!['install', 'toggle', 'remove'].includes(op)) throw Error('Unknown extension action.')
+    if (!['list', 'restore', 'install', 'toggle', 'remove'].includes(op))
+      throw Error('Unknown extension action.')
     const task = pending.then(() => update(op, arg))
     pending = task.then(
       () => {},

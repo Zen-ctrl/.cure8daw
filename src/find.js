@@ -42,6 +42,7 @@ const entries = [
   ['Setting', 'Reset studio settings', 'studioReset', 'restore defaults'],
   ['Setting', 'Render options', 'renderOptions', 'WAV export sample rate bit depth dither normalize mono stereo tail'],
   ['View', 'Extensions', 'extensions', 'extension browser community library tools GitHub install macros'],
+  ['View', 'CURE8 Atelier', 'atelier', 'instrument bank synth drums offline original sounds render MIDI'],
   ['View', 'File library', 'library', 'search organize folders scan files vst plugins projects Logic Ableton FL Studio samples'],
   ['Command', 'Create an extension', 'extensions:create', 'new tool build AI local Qwen macro'],
   ['Command', 'Import an extension', 'extensions:installed', 'install .cure8ext file package'],
@@ -240,9 +241,9 @@ export function openFind({ workspace, plugins, chat, choose, fail, playing, exte
   const extras = [
     ...(window.studio?.browser
       ? catalog.filter(
-          (item) => !['web', 'folder', 'plugins', 'proteus', 'circuit', 'voice', 'connections', 'separate', 'as'].includes(item.action),
+          (item) => !['web', 'folder', 'plugins', 'proteus', 'voice', 'connections', 'separate', 'as'].includes(item.action),
         )
-      : window.studio?.sandboxed ? catalog.filter((item) => item.action !== 'circuit') : catalog)
+      : catalog)
       .map((item) => ({ ...item, title: translate(item.title), keywords: (item.keywords || '') + ' ' + item.title })),
     ...extensions,
     ...files,

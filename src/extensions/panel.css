@@ -79,6 +79,29 @@
   color: var(--green);
   border-bottom-color: currentColor;
 }
+#extensionStudio .exInstruments {
+  display: flex;
+  margin-left: auto;
+  gap: 8px;
+}
+#extensionStudio .exInstruments button {
+  padding: 5px 10px;
+  background: var(--tile);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+#extensionStudio .exInstruments button:hover {
+  border-color: var(--green);
+}
+#extensionStudio [data-ex='circuit'] {
+  color: var(--green);
+}
+#extensionStudio .exCircuitInfo {
+  margin: 0 0 12px;
+  color: var(--text-soft);
+  font-size: 12px;
+}
 #extensionStudio nav span {
   background: var(--tile);
   padding: 0 5px;

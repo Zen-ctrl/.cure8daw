@@ -38,7 +38,9 @@ export function manifest(target) {
     incognito: 'not_allowed',
     action: { default_title: 'Open CURE8 Studio', default_icon: icons },
     commands: { _execute_action: { suggested_key: { default: 'Alt+Shift+8' } } },
-    content_security_policy: { extension_pages: policy },
+    // Only the worker needs WebAssembly. The page also enforces the stricter
+    // meta policy, which does not allow WASM or dynamic JavaScript evaluation.
+    content_security_policy: { extension_pages: policy.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'") },
     ...(target === 'chromium' ? {
       minimum_chrome_version: '140',
       background: { service_worker: 'browser-studio/launch.js' },
@@ -79,7 +81,7 @@ async function builtins() {
     .join('')
 }
 
-// Keep the actual renderer. Omit desktop tests and native-only instrument artwork.
+// Keep the shared instrument panels. Omit desktop tests and native VST controls.
 function productionApp(source) {
   const cut = (start, end, insertion = '') => {
     const a = source.indexOf(start)
@@ -88,8 +90,6 @@ function productionApp(source) {
     source = source.slice(0, a) + insertion + source.slice(b)
   }
   cut('async function smoke() {', 'let booted = false,')
-  cut("import { circuitModel,", "import { updateBroadcast }")
-  cut('function circuitShelf(selected) {', 'async function pluginDialog() {', 'function circuitShelf() { return pluginDialog() }\n')
   cut('  const model = circuitModel(item, info)', '  const editor = config.mac && info.editor')
   cut("if (ready === 'sampleTest')", '    try {\n      if (ready) await locked(() => load(ready))', '{\n')
   return source
@@ -128,7 +128,7 @@ export async function editor() {
   generated.set('src/app.js', productionApp(await text('src/app.js')))
   const include = async (path) => {
     if (files.has(path)) return
-    assert(/^(?:src|browser-studio|vendor\/vexflow|assets)\/[a-zA-Z0-9_./-]+\.js$/.test(path) &&
+    assert((['atelier/palette.js','atelier/art.mjs'].includes(path) || /^(?:src|browser-studio|vendor\/vexflow|assets)\/[a-zA-Z0-9_./-]+\.js$/.test(path)) &&
       !path.includes('..') && !/^(?:src\/(?:main\.js|cli\/|plugins\/native\/)|browser-studio\/files-build\.js)/.test(path),
       'Unexpected browser module ' + path)
     const physical = path.replace(/^vendor\/vexflow\//, 'node_modules/vexflow/build/esm/')
@@ -145,7 +145,6 @@ export async function editor() {
   await include('browser-studio/boot.js')
   assert(files.has('src/app.js'), 'The extension must load CURE8')
   const page = (await text('src/index.html'))
-    .replace('    <link rel="stylesheet" href="plugins/circuit.css" />\n', '')
     .replace(/content="default-src [^"]+"/, 'content="' + policy + '"')
     .replace('<title>cure8daw</title>', '<title>CURE8 Studio</title>\n    <link rel="icon" href="../assets/icon-32.png" />')
     .replace('</head>', '  <link rel="stylesheet" href="../browser-studio/browser.css" />\n  </head>')
@@ -165,6 +164,7 @@ export async function editor() {
     files.set(name === 'browser-studio/README.md' ? 'README.md' : name, Buffer.from(await text(name)))
   }
   files.set('assets/geist.woff2', await read('assets/geist.woff2'))
+  files.set('assets/atelier.wasm', await read('assets/atelier.wasm'))
   const image = await read('assets/icon.png')
   for (const size of sizes) files.set(icons[size], await sharp(image).resize(size, size).png().toBuffer())
   return files

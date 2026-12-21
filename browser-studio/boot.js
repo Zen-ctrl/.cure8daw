@@ -48,6 +48,11 @@ window.studio = Object.freeze({
   library: browserLibrary(io.drop),
   themes,
   extensions,
+  async atelierEngine() {
+    const file = await fetch('../assets/atelier.wasm')
+    if (!file.ok) throw Error('Could not read the bundled Atelier engine.')
+    return new Uint8Array(await file.arrayBuffer())
+  },
   browser: {
     guide,
     card: `<div class="card"><b>Browser Studio</b><p>Save downloads a .cure8 project with your audio. You can reopen it here or in the desktop app.</p><button data-do="help">Quick guide</button></div>`,

@@ -4,23 +4,27 @@ import { escape as esc, icon, btn } from '../views.js'
 
 const cover = (m) => `<div class="ctPlate" style="--circuit-accent:${m.accent}">${circuitArt(m.id)}</div>`
 const heading = (m) =>
-  `<div class="ctHeadline"><span>${m.number} / ${esc(m.family)}</span><strong>${esc(m.title)}</strong><b>Roland · ${esc(m.source)}</b></div>`
+  `<div class="ctHeadline"><span>${m.number} / ${esc(m.family)}</span><strong>${esc(m.title)}</strong><b>${esc(m.source)}</b></div>`
 const cmd = (id, text, cls = '') => `<button data-circuit="${id}" class="${cls}">${text}</button>`
 function error(root, reason) {
   const status = root.querySelector('.ctStatus')
   if (status) status.textContent = String(reason.message || reason)
 }
 
-export function openCircuitShelf({ modal, items, scan, load, selected }) {
+export function openCircuitShelf({ modal, items, scan, load, selected, windows, folders = [], native = true, sampler }) {
   const rack = circuitRack(items)
   let current = rack.find((r) => r.model.id === selected) || rack.find((r) => r.choices.length) || rack[0]
   modal(
     'CURE8 Circuit',
     `<section id="circuitShelf" class="ctRoot">
     <div class="ctBar">
-     <input type="search" placeholder="Search by instrument or model…" aria-label="Search instruments" maxlength="90" autocomplete="off">
-     ${cmd('defaults', icon('RefreshCw') + ' Scan defaults') + cmd('folder', icon('FolderOpen') + ' Add folders')}
+     <input type="search" placeholder="Search by panel or instrument…" aria-label="Search instruments" maxlength="90" autocomplete="off">
+     ${native ? cmd('defaults', icon('RefreshCw') + ' Scan defaults') + cmd('folder', icon('FolderOpen') + (windows ? ' Add folders or drive' : ' Add folders')) : ''}
     </div>
+    ${native ? `<details class="ctLocations"><summary>${folders.length} saved folders · How to connect</summary>
+      <p>Choose up to 16 plug-in folders to remember on this device. ${windows ? 'Selecting a drive checks known instrument folders only.' : 'Choose folders containing compatible VST3 bundles.'} Scanning never starts a plug-in.</p>
+      ${folders.map(path => '<small class="ctFile">' + esc(path) + '</small>').join('')}
+      ${folders.length ? cmd('forget', 'Forget folders') : ''}</details>` : ''}
     <div class="ctShelf">
       <div class="ctRail" aria-label="Instrument profiles"></div>
       <div class="ctDetails"></div>
@@ -48,12 +52,14 @@ export function openCircuitShelf({ modal, items, scan, load, selected }) {
         <select id="ctSourceSelect">${choices.map(({ item }, i) => `<option value="${i}">${esc(item.format + ' · ' + (item.architecture || 'native') + ' · ' + item.name)}</option>`).join('')}</select>
         <small class="ctFile"></small>
         <button class="primary" data-circuit-open>Review & open ${icon('ArrowRight')}</button>`
-          : `<p>Connect your installed ${esc(m.source)} to use its sounds and programs. Choose its folder or drop the plug-in here to review it.</p>
+          : native ? `<p>Connect your installed ${esc(m.source)} to use its sounds and programs. Choose its folder or drop the plug-in here to review it.</p>
         ${cmd('folder', 'Locate plug-in folder', 'primary')}`
+          : '<p>Choose a recording of a single note or drum hit and play it with MIDI. The recording supplies the sound.</p>'
       }
+      ${sampler ? cmd('sample', 'Play a recording', native ? '' : 'primary') : ''}
       </div>
       </div>
-      <small class="ctAbout">${available} of ${rack.length} profiles found by filename. Only open plug-ins you trust. Sounds require the original installation.</small>`
+      <small class="ctAbout">${native ? available + ' of ' + rack.length + ' profiles found by filename. Only open plug-ins you trust. Sounds require the original installation or your own recordings.' : 'Sampler mode · Use your own audio. For native plug-ins open this project in CURE8 on Windows or macOS.'}</small>`
     const selector = details.querySelector('select')
     if (selector) {
       selector.onchange = () => {
@@ -80,7 +86,7 @@ export function openCircuitShelf({ modal, items, scan, load, selected }) {
             choices,
           }) => `<button data-circuit-model="${m.id}" title="${esc(m.source)}" aria-pressed="${m === current.model}">
      ${cover(m)}<span><b>${esc(m.title)}</b><small>${esc(m.source)}</small></span>
-     <small class="ctFlag">${choices.length ? 'Found' : '—'}</small></button>`,
+     <small class="ctFlag">${choices.length ? 'Found' : native ? '—' : 'Audio'}</small></button>`,
         )
         .join('') || '<p>No matching instruments.</p>'
     if (!visible.length)
@@ -92,6 +98,7 @@ export function openCircuitShelf({ modal, items, scan, load, selected }) {
     const b = e.target.closest('button')
     if (!b || busy) return
     if (b.dataset.circuitModel) return select(rack.find((entry) => entry.model.id === b.dataset.circuitModel))
+    if (b.dataset.circuit === 'sample') return sampler(current.model)
     const opening = b.hasAttribute('data-circuit-open')
     const choice = opening ? current.choices[details.querySelector('select').selectedIndex] : null
     const dlg = root.closest('dialog')
@@ -105,10 +112,10 @@ export function openCircuitShelf({ modal, items, scan, load, selected }) {
     status.textContent = opening ? 'Waiting for plug-in review…' : 'Checking plug-in files…'
     try {
       if (opening) await load(choice.index)
-      else await scan(b.dataset.circuit === 'folder', current.model.id)
+      else await scan({folder:'circuit', forget:'circuitForget', defaults:'circuitRefresh'}[b.dataset.circuit], current.model.id)
       status.textContent = ''
     } catch (err) {
-      error(root, err)
+      error(root, opening ? new Error(err.message + ' Check the installation and activation in the vendor app, try another available format, or use a recording.') : err)
     } finally {
       close.disabled = false
       root.inert = false
