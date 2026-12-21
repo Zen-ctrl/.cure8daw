@@ -17,6 +17,8 @@
     <link rel="stylesheet" href="theme.css" />
     <link rel="stylesheet" href="color-wheel.css" />
     <link rel="stylesheet" href="arrangement.css" />
+    <link rel="stylesheet" href="selection.css" />
+    <link rel="stylesheet" href="manual.css" />
     <link rel="stylesheet" href="visuals.css" />
     <link rel="stylesheet" href="guide-roll.css" />
     <link rel="stylesheet" href="theory-aids.css" />
@@ -110,6 +112,8 @@
     <div id="performance" hidden><canvas></canvas></div>
     <footer class="row">
       <span class="led"></span><span id="status">Ready</span>
+      <button data-do="pickMenu" id="pickButton" aria-live="polite">Select</button>
+      <button data-do="manual" id="manualButton" title="Open the manual · F1">Manual</button>
       <div class="push"></div>
       <button id="bridgeStatus" data-do="connections" hidden></button><span id="deviceStatus"></span
       ><span id="voices"></span><button data-do="settings" id="rate"></button>

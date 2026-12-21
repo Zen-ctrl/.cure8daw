@@ -94,7 +94,7 @@ export function overlapPairs(track, clip) {
 
 // Reconcile existing links only. Moving two unrelated clips on top of each
 // other must not silently alter their envelopes, nor should a save create one.
-export function syncFades(track) {
+export function syncFades(track, transition) {
   const clips = track.clips
   let linked = false,
     ordered = true,
@@ -106,7 +106,7 @@ export function syncFades(track) {
     if (c.start < prev) ordered = false
     prev = c.start
   }
-  if (!linked) return
+  if (!linked && !transition) return
   // Sweep once in time order, retaining the two latest previous ends. For
   // an isolated transition only the longest clip reaches the new start, and
   // the next start cannot fall inside the transition. Keep source order intact.
@@ -115,17 +115,26 @@ export function syncFades(track) {
   let left,
     runnerUp = -Infinity
   for (let i = 0; i < sorted.length; i++) {
-    const right = sorted[i],
-      id = right.linkIn
+    const right = sorted[i]
     if (
-      id &&
-      left?.linkOut === id &&
+      left &&
       crosses(left, right) &&
       runnerUp <= right.start + EPS &&
       (sorted[i + 1]?.start ?? Infinity) >= end(left) - EPS
     ) {
-      // Multiple matches for a single identifier are ambiguous.
-      pairs.set(id, pairs.has(id) ? null : { left, right })
+      const id = right.linkIn
+      if (id && left.linkOut === id) {
+        // Multiple matches for a single identifier are ambiguous.
+        pairs.set(id, pairs.has(id) ? null : { left, right })
+      } else if (transition && !left.fadeOut && !right.fadeIn &&
+        transition.moving.has(left) !== transition.moving.has(right)) {
+        // Link only newly joined edges. Reuse this sweep for the whole group.
+        const token = crypto.randomUUID()
+        const beats = end(left) - right.start
+        write(left, OUT, beats, transition.curve, token)
+        write(right, IN, beats, transition.curve, token)
+        pairs.set(token, { left, right })
+      }
     }
     if (!left || end(right) > end(left)) {
       if (left) runnerUp = end(left)

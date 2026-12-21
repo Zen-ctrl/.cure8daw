@@ -9,6 +9,7 @@ import { createBrowserHost } from './web/host.js'
 import { registerSeparation } from './stem-client.js'
 import { registerAgents } from './agents/main.js'
 import { Documents } from './documents.js'
+import { printStore } from './instrument-print.js'
 import { createThemeStore } from './theme-store.js'
 import { createExtensionStore } from './extensions/store.js'
 import { atomic, pack, packParts, unpack, readLimited } from './files.js'
@@ -358,6 +359,12 @@ handle('voiceFile', async () => {
   return { name: basename(file), bytes: await readLimited(file, 128 * 1024 * 1024) }
 })
 handle('load', (key) => documents.media.get(key))
+handle('instrumentPrint', printStore({
+  owner: (id) => documents.get(id),
+  media: documents.media,
+  encode: (bytes) => Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+  measure: (p, bank) => packParts(p, bank).reduce((sum, part) => sum + part.length, 0),
+}))
 handle('checkSketch', (project, ids, frames) => {
   if (!Array.isArray(ids) || ![0, 2].includes(ids.length) || !Number.isInteger(frames) || frames < 1 || frames > 14400000)
     throw Error('Invalid voice sketch size.')
@@ -720,7 +727,10 @@ handle('plugin', async (id, opts) => {
   if (circuit) checkCircuitAudio(bytes)
   return bytes
 })
-handle('updates', () => shell.openExternal('https://github.com/Zen-ctrl/.cure8daw/releases/latest'))
+handle('updates', () => {
+  const os = { darwin: 'macos', win32: 'windows', linux: 'linux' }[process.platform]
+  return shell.openExternal(`https://cure8.media/downloads?edition=${lite ? 'lite' : 'full'}&platform=${os}-${process.arch}`)
+})
 const launchQueue = []
 // Finder sends open-file before the first renderer exists and on subsequent opens.
 if (!testing && process.platform === 'darwin') {

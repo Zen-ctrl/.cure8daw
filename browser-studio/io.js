@@ -1,5 +1,6 @@
 import { assemble, externalExtensions, MB } from './files-codec.js'
 import { recoveryStore } from './files-recovery.js'
+import { printStore } from '../src/instrument-print.js'
 
 const audioFormats = ['wav', 'mp3', 'aif', 'aiff', 'aifc', 'caf', 'flac', 'ogg', 'm4a', 'aac', 'opus', 'webm']
 const audioAccept = audioFormats.map((ext) => '.' + ext).join(',')
@@ -252,6 +253,12 @@ export function browserIO() {
       if (!bytes?.byteLength || bytes.byteLength > 256 * MB) throw Error('Invalid recording size.')
       return stash(id, new Blob([bytes]))
     },
+    instrumentPrint: printStore({
+      owner: tab,
+      media: bank,
+      encode: (bytes) => new Blob([bytes]),
+      measure: async (project, bank) => (await run({ op: 'pack', project, bank })).bytes,
+    }),
     async load(key) {
       const blob = bank.get(key)
       if (!blob) return

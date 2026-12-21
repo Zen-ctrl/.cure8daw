@@ -122,6 +122,14 @@ test('bridge rejects wrong hosts, cross-origin calls, duplicate headers and miss
   assert.equal((await send('/v1/state', undefined, { origin: 'http://' + authority })).status, 200)
 })
 
+test('manual requests accept a topic alone and never forward invalid combinations', async t=>{
+  const {send,calls}=await harness(t)
+  assert.equal((await send('/v1/state?manual=select%20all')).status,200)
+  for (const q of ['manual=', 'manual=+', 'manual=q&manual=q','manual=q&track=1','manual='+'x'.repeat(161)])
+    assert.equal((await send('/v1/state?'+q)).status,400)
+  assert.deepEqual(calls,[{method:'state',params:{manual:'select all'}}])
+})
+
 test('REST routes pass bounded numeric pages and command batches to the editor', async (t) => {
   const { send, calls } = await harness(t)
   assert.equal((await send('/v1/state?track=2&clip=3&offset=0&limit=512')).status, 200)

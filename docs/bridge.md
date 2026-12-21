@@ -115,6 +115,15 @@ const headers = { Authorization: `Bearer ${process.env.CURE8_TOKEN}` }
 
 ## Tools and REST endpoints
 
+To answer a how-to question without fetching a song, call `cure8_state` with
+`{"manual":"select all"}`, or send an authenticated `GET /v1/state?manual=select%20all`.
+Supply only the topic (1–160 characters). The reply includes the current revision,
+edition and up to two matching guides, with ordered steps and tips. An empty
+`topics` list means the search found no match. This lookup never performs an edit.
+Read ordinary state before requesting a change. Inside the editor, use
+`/help select all` for an offline answer or open Manual for a walkthrough.
+
+
 Both protocols use the same editor action catalog and permissions. Include the `Authorization: Bearer TOKEN` header on every request. POST bodies use `application/json`. Supply a single JSON object per request.
 
 | MCP tool | REST request | Input |

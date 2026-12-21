@@ -9,6 +9,10 @@ const config = JSON.parse(fs.readFileSync('build-settings.json', 'utf8'))
 const lite = process.argv.includes('--lite')
 packageCli(config, 'win32_x64')
 config.extraMetadata = { cure8Edition: lite ? 'lite' : 'full' }
+// Both editions upgrade the same app. Label the installer and Windows Apps
+// entry while preserving the executable, profile, shortcut and upgrade key.
+config.nsis.uninstallDisplayName = 'CURE8 DAW ' + (lite ? 'Lite' : 'Full') + ' ${version} Beta'
+config.nsis.include = 'desktop/windows-setup.nsh'
 if (lite) {
   config.extraResources = config.extraResources.filter((entry) => entry.from !== 'runtime')
   config.nsis.artifactName = 'cure8daw-${version}-Lite-Setup.exe'

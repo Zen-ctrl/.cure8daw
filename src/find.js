@@ -31,6 +31,10 @@ const glyph = {
 }
 import { translate } from './locale.js'
 const entries = [
+  ['View', 'CURE8 manual', 'manual', 'help guide tutorials how to shortcuts F1'],
+  ['Command', 'Select all clips on this track', 'select:track', 'group selection Ctrl Shift A'],
+  ['Command', 'Select all clips in project', 'select:clips', 'multiple marquee Ctrl A'],
+  ['Command', 'Select all notes in clip', 'select:notes', 'piano roll multiple Ctrl A'],
   ['View', 'Writing tools', 'writing', 'autocomplete ideas learn history preferences language'],
   ['View', 'Music suggestions', 'completion:settings', 'auto complete prediction follow style import training'],
   ['View', 'Genre starters', 'completion:genres', 'new template style bpm starter project preset'],

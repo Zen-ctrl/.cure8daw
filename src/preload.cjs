@@ -19,6 +19,7 @@ for (const name of [
   'voiceFile',
   'pitchLoop',
   'checkSketch',
+  'instrumentPrint',
   'stash',
   'save',
   'render',

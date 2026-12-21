@@ -1,6 +1,8 @@
 # CURE8
 
-**0.19.1 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+**0.20.0 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Manual](https://cure8.media/manual) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+
+Drag a box to select clips or notes, hold Ctrl (Cmd on Mac) to toggle items or use Shift for a range. Open **Manual** in the editor for platform-specific guidance or type `/help select all` in Co-producer. See [Companions](companions/README.md) for the optional desktop plug-ins.
 
 Record audio and MIDI, arrange tracks, edit notes, read scores and mix offline. Open the included *Afterimage* session to explore the tools. CURE8 is free software under GPL-3.0-or-later. See the [third-party notices](THIRD_PARTY.md) for the engine, model, fonts and other dependencies.
 

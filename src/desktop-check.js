@@ -45,6 +45,18 @@ export async function checkDesktop({
   query.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
   assert(!document.querySelector('#dialog').open, 'Find failed to dismiss')
   {
+    await act('manual:selection-start')
+    const edition = document.querySelector('#manualEdition').textContent
+    assert(edition.includes(config.lite ? 'Lite' : 'Full'), 'Manual edition')
+    assert(document.querySelectorAll('#manualPage li').length >= 3, 'Manual steps')
+    await act('dismiss')
+    await act('select:clips')
+    assert(s.pick?.items.size === s.p.tracks.reduce((n,t)=>n+t.clips.length,0), 'Select all clips')
+    await act('select:clear')
+    select(0)
+    redraw(true)
+  }
+  {
     await act('circuit')
     const rack = document.querySelector('#circuitShelf')
     const models = () => rack.querySelectorAll('[data-circuit-model]')

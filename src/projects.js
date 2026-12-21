@@ -2,6 +2,7 @@ import { $, icon, escape as esc, arrange } from './views.js'
 import { audio, media } from './sound.js'
 import { clamp } from './music.js'
 import { capture, destination } from './transfers.js'
+import { selection as selectedGroup, captureGroup, groupDestination } from './selection.js'
 import { showLanding, snapBeat, transferBeat, transferDuration } from './snapping.js'
 import { timeLabel } from './arrangement.js'
 import { keyHint } from './key-hints.js'
@@ -25,7 +26,7 @@ export function createWorkspace(state, hooks) {
     const signature = JSON.stringify([
       active.id,
       peer?.id,
-      clipboard && (clipboard.whole ? clipboard.source.name : clipboard.source.clips[0].name),
+      clipboard && (clipboard.label || (clipboard.whole ? clipboard.source.name : clipboard.source.clips[0].name)),
       tabs.map((t) => [t.id, t.state.p.name, t.state.p.bpm, t.state.dirty, tint(t)]),
     ])
     if (rendered === signature) return
@@ -50,7 +51,7 @@ export function createWorkspace(state, hooks) {
       $('#pasteProject').innerHTML =
         icon('Copy') +
         '<span class="cut">Paste ' +
-        esc(clipboard.whole ? clipboard.source.name : clipboard.source.clips[0].name) +
+        esc(clipboard.label || (clipboard.whole ? clipboard.source.name : clipboard.source.clips[0].name)) +
         '</span>'
     $('#focusName').innerHTML =
       icon('PencilLine') +
@@ -159,6 +160,7 @@ export function createWorkspace(state, hooks) {
   }
   function selection(whole = false) {
     const { p, t, c } = active.state
+    if (!whole && selectedGroup(active.state)) return captureGroup(active.state)
     return capture(p, t, c, whole || c < 0)
   }
   function copy(whole = false) {
@@ -167,7 +169,7 @@ export function createWorkspace(state, hooks) {
     names()
     hooks.toast(
       'Copied ' +
-        (clipboard.whole ? 'track · ' + clipboard.source.name : 'clip · ' + clipboard.source.clips[0].name),
+        (clipboard.label || (clipboard.whole ? 'track · ' + clipboard.source.name : 'clip · ' + clipboard.source.clips[0].name)),
     )
   }
   function paste(item = clipboard, target = active, index, beat, alt = false) {
@@ -179,10 +181,10 @@ export function createWorkspace(state, hooks) {
       const at = target === active ? audio.now() : target.beat
       beat = transferBeat(at, state, index ?? state.t, item.source.clips[0], item.bpm, alt)
     }
-    const placement = destination(state.p, item, index ?? state.t, beat)
+    const placement = item.rows ? groupDestination(state, item, index ?? state.t, beat) : destination(state.p, item, index ?? state.t, beat)
     if (target !== active) focus(target)
     api.share(target.id, item.keys).catch(hooks.fail)
-    hooks.insert(placement, item.whole ? 'Paste track' : 'Paste clip')
+    hooks.insert(placement, item.label ? 'Paste '+item.label : item.whole ? 'Paste track' : 'Paste clip')
     $('#arrange').revealTrack(state.t, state.c)
   }
   function findDrop(e, fromPeer, clip) {

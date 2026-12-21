@@ -26,6 +26,8 @@ import { instruments as atelierSounds } from '../atelier/palette.js'
 import { circuitModel, auditionPhrase, circuitModels } from './plugins/circuit.js'
 import { updateBroadcast } from './broadcast.js'
 import { snapBeat } from './snapping.js'
+import { selection, pick } from './selection.js'
+import { selectionControls, showSelection } from './selection-ui.js'
 import { lockedPitch, fitNotes } from './scale-lock.js'
 import { zoomTimeline, wheelArea, wheelFactor, scrub, scrubSurface, moveHeads } from './timeline.js'
 import { trimAudioTail, transcriptionSource } from './reverse-clip.js'
@@ -94,6 +96,7 @@ import { createWorkspace } from './projects.js'
 import { loadAppearance, openThemes } from './theme-panel.js'
 import { openFind } from './find.js'
 import { createExtensions } from './extensions/panel.js'
+import { commitPrint } from './instrument-print.js'
 import { previewExtension } from './extensions/runtime.js'
 import { installTheoryDrag } from './theory-drag.js'
 import { transcribe } from './transcribe.js'
@@ -229,12 +232,24 @@ function changed(label, refresh = true, restart = true) {
 function edit(label, fn, keep = true, append = false) {
   if (s.record) throw Error('Stop recording first.')
   const before = snapshot(label)
+  const originalPick = s.pick
   try {
     fn()
+    if (s.pick === originalPick) s.pick = null
   } catch (e) {
+    const failed = s.p
+    s.pick = null
     s.p = before.p
     s.t = before.t
     s.c = before.c
+    // A refused group edit restores the highlighted items on the rollback copy.
+    if (originalPick) {
+      const { kind, items } = originalPick
+      const chosen = kind === 'notes' ? C()?.notes.filter(n => items.has(n)) ?? []
+        : s.p.tracks.flatMap((t,i) => t.clips.filter((_,j) => items.has(failed.tracks[i]?.clips[j])))
+      pick(s, kind, chosen, null, kind === 'notes' ? N() : C())
+      redraw(true)
+    }
     if (audio.playing) audio.play(s.p, audio.now())
     throw e
   }
@@ -257,12 +272,16 @@ function restore(prev, next, action, count = 1) {
   }
   syncHistory(undo, redo, historyLimits)
   fitSequence(s)
+  s.pick = null
+  s.pickFocus = 'clips'
   if (s.p.visuals !== previousLook) s.visuals = readLook(s.p.visuals)
   s.n = -1
   s.arm = -1
   changed(action + ' · ' + snap.label)
 }
 function select(i, j = 0) {
+  s.pick = null
+  s.pickFocus = 'clips'
   if (s.t !== i || s.c !== j) s.score.page = 0
   s.t = i
   s.c = j
@@ -278,6 +297,7 @@ function redraw(keep = false) {
   $('#rate').textContent = audio.ensure().sampleRate / 1000 + ' kHz'
 }
 function sidebar() {
+  showSelection(s)
   const p = s.p,
     c = C(),
     t = T()
@@ -327,7 +347,7 @@ function sidebar() {
     chat
       .map(
         (m) =>
-          `<div translate="no" class="${m.user ? 'bubble' : 'reply'}">${m.user ? '' : `<div class="row muted" style="font-size:11px;margin-bottom:6px">${icon('Sparkles')} ${esc(m.source || 'Co-producer')}</div>`}${esc(m.text)}</div>`,
+          `<div translate="no" class="${m.user ? 'bubble' : 'reply'}">${m.user ? '' : `<div class="row muted" style="font-size:11px;margin-bottom:6px">${icon('Sparkles')} ${esc(m.source || 'Co-producer')}</div>`}${esc(m.text)}${m.guide ? '<br>'+btn('manual:'+m.guide,'BookOpen','','Open guide') : ''}</div>`,
       )
       .join('') +
     (busy ? '<p>Working…</p>' : '') +
@@ -750,7 +770,10 @@ api.on('agentRequest', async ({ id, sessionId, method, params: args }) => {
       throw Error('Bridge session inactive.')
     let value
     if (method === 'tools') value = catalog
-    else if (method === 'state') {
+    else if (method === 'state' && args?.manual) {
+      const { lookup } = await import('./manual/panel.js')
+      value = { revision, ...lookup(config, api, args.manual) }
+    } else if (method === 'state') {
       value = controlContext(args)
       const lists = await deviceList()
       value.devices = Object.fromEntries(
@@ -785,8 +808,8 @@ async function ask() {
   if (!prompt) return
   if (proposal) return toast('Apply or discard the pending request first.')
   if (acting || fileBusy) return toast('Wait for the current operation to finish.')
-  const mode = s.edit,
-    target = captureTarget(),
+  let mode = s.edit
+  const target = captureTarget(),
     src = modelLabel(),
     token = chat,
     provider = config.mode
@@ -796,6 +819,25 @@ async function ask() {
   busy = true
   bottom()
   try {
+    let manual
+    if (/^(?:\/?help\b|manual\b|where |how |show me how|walk me through|explain how|teach me|what )/i.test(prompt)) {
+      const guides = await import('./manual/panel.js')
+      if (chat !== token) return
+      if (guides.wantsHelp(prompt)) {
+        const term = prompt.replace(/^(?:\/?help|manual)\b\s*/i, '') || 'guide'
+        manual = guides.lookup(config, api, term)
+        const g = manual.topics[0]
+        mode = false
+        if (api.browser || provider === 'off' || /^(?:\/help|manual)\b/i.test(prompt)) {
+          if (g || /^(?:\/?help|manual)\b/i.test(prompt)) {
+            chat.push({ source: 'CURE8 manual · ' + manual.edition, guide: g?.id ?? 'guide',
+              text: g ? [g.title, ...g.steps.map((step,i) => (i+1)+'. '+step)].join('\n')
+                : 'No matching guide. Open the manual and try a shorter search.' })
+            return
+          }
+        }
+      }
+    }
     const external = ['server', 'harness'].includes(provider)
     const structured = mode && prompt.startsWith('{')
     const question = !mode && aidIntent(prompt)
@@ -826,6 +868,7 @@ async function ask() {
               : null
             : theoryAnswer(prompt, s.p)
     const context = controlContext({}, true)
+    if (manual?.topics.length) context.manual = manual
     if (external) context.completion = completion.context()
     target.sharedBrowser = context.browser.sharing
     if (external) {
@@ -857,7 +900,7 @@ async function ask() {
       if (request.length !== 1 || request[0]?.action !== 'browser' || request[0]?.op !== 'search')
         throw Error('That search did not return a browser request. Try “Search Google for free samples”.')
     }
-    if (!mode) chat.push({ source: direct ? 'Theory tools' : src, text: result, web: target.sharedBrowser })
+    if (!mode) chat.push({ source: direct ? 'Theory tools' : src, text: result, web: target.sharedBrowser, guide: manual?.topics[0]?.id })
     else await propose(result, direct ? 'Studio controls' : src, false, target, prompt)
   } catch (e) {
     if (chat === token) chat.push({ text: e.message })
@@ -1323,6 +1366,7 @@ function startWorkspace() {
         label,
         () => {
           select(...placement.apply())
+          placement.choose?.()
           s.tab = 'Clip'
         },
         false,
@@ -1941,13 +1985,9 @@ async function openBank({ model, index }) {
         )
           throw Error('This project is full. Make room for the instrument tracks.')
         if (!active()) return
-        const id = await api.stash(bytes, tab.id)
-        check()
-        if (!active()) return
         const start = lane ? offset : webBeat()
         const audioClip = {
           ...clip(name, start, (buffer.duration * project.bpm) / 60),
-          audioId: id,
           offset: 0,
           fileName: name + '.wav',
         }
@@ -1957,21 +1997,26 @@ async function openBank({ model, index }) {
         out.fx.reverb = 0
         out.fx.cutoff = 20000
         out.solo = lane?.solo ?? false
-        media.set(id, buffer)
-        edit('Render ' + name, () => {
-          if (lane) {
-            lane.solo = false
-            lane.mute = true
-          } else {
-            const midi = track(name + ' · MIDI', drums ? 'drums' : 'piano', project.tracks.length, [
-              clip(name, start, 4, notes),
-            ])
-            midi.mute = true
-            project.tracks.push(midi)
-          }
-          addTrack(out)
-          fitSequence(s)
+        const additions = [out]
+        if (!lane) {
+          const midi = track(name + ' · MIDI', drums ? 'drums' : 'piano', project.tracks.length, [
+            clip(name, start, 4, notes),
+          ])
+          midi.mute = true
+          additions.unshift(midi)
+        }
+        const accepted = await commitPrint({
+          api, tab: tab.id, project, additions, lane, bytes, buffer, media, active, check,
+          apply: () => edit('Render ' + name, () => {
+            if (lane) {
+              lane.solo = false
+              lane.mute = true
+            } else project.tracks.push(additions[0])
+            addTrack(out)
+            fitSequence(s)
+          }),
         })
+        if (!accepted) return
         dlg.close()
         toast('Rendered ' + name)
       }),
@@ -2110,6 +2155,7 @@ async function freeze(vx, process = api.plugin, editor = false, sourceIndex = s.
   dlg.close()
   toast('Rendered ' + name)
 }
+const picks = selectionControls({get:()=>s, drag, edit, redraw, toast, pop, workspace:()=>workspace, detail, sidebar})
 async function act(action, el) {
   menu.hidden = true
   const [a, arg, extra] = action.split(':'),
@@ -2160,6 +2206,13 @@ async function act(action, el) {
     a.startsWith('tab')
   )
     stopSequence()
+  if (a === 'manual' || a === 'updates') {
+    const panel = await import('./manual/panel.js')
+    return panel[a === 'manual' ? 'open' : 'updates']({config, api, modal, esc, btn, act, reviewAgent, fail}, arg)
+  }
+  if (a === 'pickMenu') return picks.menu(el)
+  if (a === 'select') return picks.all(arg)
+  if (['del','duplicate'].includes(a) && picks.command(a)) return
   if (a === 'browserMidi') {
     await connectMidi()
     if (!midi) return toast('MIDI access unavailable. Check permissions.')
@@ -2288,6 +2341,7 @@ async function act(action, el) {
       ['themes', 'Palette', '', api.browser ? 'Theme studio' : keyHint('Theme studio   Ctrl+Shift+T')],
       ['extensions', 'LayoutGrid', '', 'Extensions'],
       ['settings', 'Settings2', '', 'Settings'],
+      ['manual', 'BookOpen', '', 'CURE8 manual   F1'],
       ['help', 'CircleHelp', '', api.browser ? 'Browser Studio guide' : 'Keyboard shortcuts'],
     ])
   if (a === 'help')
@@ -2399,7 +2453,7 @@ async function act(action, el) {
     }
   }
   if (a === 'cancel') return api.cancel()
-  if (a === 'updates') return api.updates()
+  if (a === 'releaseDownloads') return api.updates()
   if (a === 'proteus') return showVX()
   if (a === 'plugins') return pluginDialog()
   if (a === 'circuit') return circuitShelf(arg)
@@ -2498,6 +2552,7 @@ async function act(action, el) {
   if (a.startsWith('tab')) return activate(a.slice(3))
   if (a === 'theory') return activate('Theory')
   if (a === 'pointer' || a === 'pencil') {
+    s.pickFocus = 'notes'
     s.pencil = a === 'pencil'
     return detail(s, true)
   }
@@ -2556,10 +2611,12 @@ async function act(action, el) {
   }
   if (a === 'trackmenu') {
     select(i)
+    s.pickFocus = 'track'
     detail(s)
     sidebar()
     return pop(el, [
       ['trackname', 'PencilLine', '', 'Rename or recolor'],
+      ['select:track', 'Layers2', '', keyHint('Select all clips   Ctrl+Shift+A')],
       ['copyLane', 'Copy', '', keyHint('Copy track   Ctrl+Shift+C')],
       ['up', 'ArrowUp', '', 'Move up'],
       ['down', 'ArrowDown', '', 'Move down'],
@@ -2741,8 +2798,9 @@ document.addEventListener('click', (e) => {
   const key = e.target.closest('[data-key]')
   if (key) return audio.listen(T(), [lockedPitch(s, +key.dataset.key)])
   const lane = e.target.closest('.lane')
-  if (lane && !lane.closest('#peerPane') && !e.target.closest('input,select,.fader,.block') && !s.record) {
+  if (lane && !lane.closest('#peerPane') && !e.target.closest('input,select,.fader,.block,.grid') && !s.record) {
     select(+lane.dataset.track, -1)
+    s.pickFocus = 'track'
     $$('.lane.selected,.block.chosen').forEach((n) => n.classList.remove('selected', 'chosen'))
     lane.classList.add('selected')
     detail(s)
@@ -2793,6 +2851,12 @@ document.addEventListener('contextmenu', (e) => {
     n = target.closest('.note')
   if (s.record) return
   if (e.target.closest('#peerPane')) return
+  const group = selection(s)
+  const hit = b ? s.p.tracks[+b.closest('.lane').dataset.track]?.clips[+b.dataset.c] : n ? C()?.notes[+n.dataset.n] : null
+  if (hit && group?.items.size > 1 && group.items.has(hit)) {
+    e.preventDefault()
+    return picks.menu({getBoundingClientRect:()=>({left:e.clientX,bottom:e.clientY})})
+  }
   if (target.closest('#waveGrid') && C()?.audioId && !T()?.frozen && !C().offline) {
     e.preventDefault()
     return pop({ getBoundingClientRect: () => ({ left: e.clientX, bottom: e.clientY }) }, [
@@ -3059,10 +3123,13 @@ document.addEventListener('pointerdown', (e) => {
     )
   }
   const b = el.closest('.block')
+  const emptyLane = el.closest('#arrange .lane .grid')
+  if (!b && emptyLane && !fileBusy) return picks.box(e,'clips',emptyLane)
   if (b && !fileBusy) {
     e.preventDefault()
     const i = +b.closest('.lane').dataset.track,
       j = +b.dataset.c
+    if (picks.item(e,'clips',s.p.tracks[i].clips[j])) return
     select(i, j)
     if (T().frozen) return highlightClip(b)
     if ($('#toast').textContent.endsWith('Clip stayed in place')) $('#toast').hidden = true
@@ -3226,17 +3293,20 @@ document.addEventListener('pointerdown', (e) => {
     )
   }
   const area = el.closest('#rollGrid')
-  if (!area || el.closest('#keys') || !C()) return
+  if (!area || el.closest('#keys') || !C() || fileBusy || T()?.frozen) return
   const c = C(),
-    existing = el.closest('.note'),
+    existing = el.closest('.note:not(.ghost)'),
     r = area.getBoundingClientRect(),
     resize = el.classList.contains('resize')
   let prev
+  s.pickFocus='notes'
+  if(existing && picks.item(e,'notes',c.notes[+existing.dataset.n]))return
+  if(!existing && (!s.pencil || e.ctrlKey || e.metaKey || e.shiftKey))return picks.box(e,'notes',area)
+  if (s.pick) {
+    s.pick=null
+    picks.paint(s)
+  }
   if (!existing) {
-    if (!s.pencil) {
-      s.n = -1
-      return detail(s, true)
-    }
     const pos = (e.clientX - r.left - 47) / s.rpx
     if (pos < 0 || pos >= c.duration) return
     const maxStart =
@@ -3471,7 +3541,22 @@ document.addEventListener('keydown', (e) => {
   const visualKey =
     e.target.closest?.('#visPanel') &&
     (['escape', 'f10', 'f11'].includes(k) || (k === ' ' && e.target.type === 'range'))
-  if (fileBusy || dragging || dlg.open || (!visualKey && e.target.matches?.('input,select,textarea'))) return
+  if (fileBusy || dragging || dlg.open || e.target.isContentEditable || (!visualKey && e.target.matches?.('input,select,textarea'))) return
+  if (k === 'f1' && !cmd && !e.altKey) {
+    e.preventDefault()
+    if (!e.repeat) return run('manual')
+    return
+  }
+  if (cmd && !e.altKey && k==='a' && !s.record) {
+    e.preventDefault()
+    if (e.repeat) return
+    const roll = s.pickFocus==='notes' && $('#rollGrid') && !document.body.classList.contains('fold')
+    return run('select:'+(e.shiftKey?'track':roll?'notes':s.pickFocus==='track' && !selection(s,'clips')?'track':'clips'))
+  }
+  if (!cmd && (k==='delete'||k==='backspace') && s.pickFocus==='notes' && !N() && !s.pick) {
+    e.preventDefault()
+    return
+  }
   if (!cmd && k === 'f10' && e.shiftKey) {
     e.preventDefault()
     if (!e.repeat) {
@@ -3515,6 +3600,7 @@ document.addEventListener('keydown', (e) => {
       }[k]
   if (k === 'escape') {
     menu.hidden = true
+    if (s.pick) return run('select:clear')
     if (s.performance) run('performance')
     else visualPanel.closeExpanded(s)
     return

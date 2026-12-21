@@ -1,3 +1,4 @@
+import { selection } from './selection.js'
 import { keyHint } from './key-hints.js'
 import { mountWave, refreshWave } from './waveform.js'
 import { beatLabel } from './timeline.js'
@@ -266,7 +267,7 @@ export function arrange(s, peer = false) {
           (peer
             ? `<div class="controls"><div class="row"><button class="name cut">${escape(t.name)}</button></div><div class="soft cut">${escape(instruments[t.instrument])} · ${sig(t.volume)} dB</div></div>`
             : controls(t, i, s)) +
-          '<div class="grid" title="Double-click empty space to create a clip"></div>'
+          '<div class="grid" title="Drag to select clips · Double-click to create a clip"></div>'
         rows.set(i, row)
         song.append(row)
       }
@@ -284,7 +285,7 @@ export function arrange(s, peer = false) {
       let blocks = ''
       for (const j of ids) {
         const c = t.clips[j]
-        blocks += `<div class="block ${s.t === i && s.c === j ? 'chosen' : ''}" data-c="${j}" style="left:${c.start * s.px}px;width:${Math.max(3, c.duration * s.px - 0.5)}px" title="${c.reversed ? 'Reversed · ' : ''}${escape(c.name)} · ${+(c.duration / 4).toFixed(2)} bars"><div class="label cut">${c.offline ? 'Offline · ' : ''}${c.reversed ? '◀ REV · ' : ''}${escape(c.name)}</div><canvas></canvas><div class="resize"></div><div class="fade-art">${fadeArt(c, !peer && !t.frozen && c.duration * s.px >= 30)}</div></div>`
+        blocks += `<div class="block ${(selection(s, 'clips')?.items.has(c) ?? (s.t === i && s.c === j)) ? 'chosen' : ''}" data-c="${j}" style="left:${c.start * s.px}px;width:${Math.max(3, c.duration * s.px - 0.5)}px" title="${c.reversed ? 'Reversed · ' : ''}${escape(c.name)} · ${+(c.duration / 4).toFixed(2)} bars"><div class="label cut">${c.offline ? 'Offline · ' : ''}${c.reversed ? '◀ REV · ' : ''}${escape(c.name)}</div><canvas></canvas><div class="resize"></div><div class="fade-art">${fadeArt(c, !peer && !t.frozen && c.duration * s.px >= 30)}</div></div>`
       }
       if (grid.children.length) {
         // Preserve source order because later clips cover earlier ones.
@@ -398,7 +399,7 @@ export function detail(s, keep = false) {
     toggle = score
       ? ''
       : `<button class="guide-toggle ${showDock ? 'on' : ''}" data-do="toggleAids" aria-label="Theory aids" aria-pressed="${!!showDock}" title="Theory aids · Show scale degrees and inspect notes">${icon('Lightbulb')}<span>Theory aids</span></button>`
-  el.innerHTML = `<div id="roll"><div class="toolrow row">${btn('pointer', 'MousePointer2', 'Select and move notes', '', !s.pencil ? 'on' : '') + btn('pencil', 'PencilLine', 'Click to add notes · Right-click to erase', '', s.pencil ? 'on' : '')}<span class="vline"></span>Grid
+  el.innerHTML = `<div id="roll"><div class="toolrow row">${btn('pointer', 'MousePointer2', 'Drag a box around notes · Shift for a range', '', !s.pencil ? 'on' : '') + btn('pencil', 'PencilLine', 'Click to add notes · Right-click to erase · Hold Shift to draw a selection box', '', s.pencil ? 'on' : '')}<span class="vline"></span>Grid
  <select id="grid" aria-label="Piano roll grid" title="${keyHint('Shared with the arrangement · Alt bypasses snapping')}">${resolutions(q)}</select>${
    btn('quantize', null, 'Snap note starts to grid', 'Quantize all') +
    (t.instrument === 'drums'
@@ -431,7 +432,7 @@ export function detail(s, keep = false) {
   }
   const htmlNote = (n, i, ghost = false) => {
     const tone = !ghost && n.velocity > 0 && guide?.[n.pitch]
-    return `<div data-n="${i}" class="note ${ghost ? 'ghost' : s.n === i ? 'sel' : ''}${tone?.mark ? ' ' + tone.mark : ''}" style="left:${47 + n.start * px}px;top:${(127 - n.pitch) * h + 1}px;width:${Math.max(3, Math.min(n.duration, c.duration - n.start) * px - 1)}px;height:${h - 2}px;opacity:${ghost ? 0.2 : 0.44 + n.velocity * 0.56}" title="${tone?.title || pitchName(n.pitch)} · ${Math.round(n.velocity * 127)}"><div class="resize"></div></div>`
+    return `<div data-n="${i}" class="note ${ghost ? 'ghost' : (selection(s, 'notes')?.items.has(n) ?? (s.n === i)) ? 'sel' : ''}${tone?.mark ? ' ' + tone.mark : ''}" style="left:${47 + n.start * px}px;top:${(127 - n.pitch) * h + 1}px;width:${Math.max(3, Math.min(n.duration, c.duration - n.start) * px - 1)}px;height:${h - 2}px;opacity:${ghost ? 0.2 : 0.44 + n.velocity * 0.56}" title="${tone?.title || pitchName(n.pitch)} · ${Math.round(n.velocity * 127)}"><div class="resize"></div></div>`
   }
   const rows = Array.from({ length: 128 }, (_, i) => 127 - i),
     black = (n) => [1, 3, 6, 8, 10].includes(n % 12)
