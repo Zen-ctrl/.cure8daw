@@ -90,6 +90,8 @@ test('browser release contains the actual DAW and offline dependencies without d
     'browser-studio/files-flp.js', 'browser-studio/files-lmms.js', 'browser-studio/builtins.js',
     'src/mic-worklet.js', 'src/take-worker.js', 'src/transcribe-worker.js',
     'src/voice-masks.js', 'src/voice-beats.js', 'src/score.js', 'src/theory.js',
+    'src/phrase-panel.js', 'src/phrase-input.js', 'src/phrase-project.js', 'src/phrase-sound.js',
+    'src/phrase-model.js', 'src/phrase-match.js', 'src/phrase.css',
     'vendor/vexflow/entry/vexflow-bravura.js', 'assets/mark.svg', 'assets/geist.woff2',
     'assets/VexFlow-LICENSE.txt', 'assets/saxes-LICENSE.txt', 'assets/xmlchars-LICENSE.txt',
     ...Object.values(manifest('chromium').icons), 'LICENSE', 'README.md',

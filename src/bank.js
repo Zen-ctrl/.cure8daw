@@ -87,6 +87,7 @@ export function openSoundBank({
   level,
   decode,
   print,
+  voice,
   back,
 }) {
   const kit = !!model || sampler
@@ -110,6 +111,7 @@ export function openSoundBank({
        <select id="bankRoot">${Array.from({ length: 128 }, (_, i) => `<option value="${i}" ${i === 60 ? 'selected' : ''}>${['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'][i % 12]}${Math.floor(i / 12) - 1} · ${i}</option>`).join('')}</select>`
          : '<div class="bankKnobs"><label>Tone<input type="range" id="bankTone" value="100"></label><label>Width<input type="range" id="bankWidth" value="32"></label></div>'
      }
+     ${sampler ? '<button id="openPhrase">Play it with your voice <span>Sing, beatbox or import a guide →</span></button>' : ''}
      <label for="bankSource">MIDI source</label><select id="bankSource">
        <option value="">Example phrase</option>
        ${targets.map(({ name, i }) => `<option value="${i}" ${i === selected ? 'selected' : ''} translate="no">${i + 1} · ${esc(name)}</option>`).join('')}
@@ -201,6 +203,18 @@ export function openSoundBank({
       })
     : null
   if (kit) q('#bankFile').onchange = () => guard(() => load(q('#bankFile').files[0]))
+  if (editor) q('#openPhrase').onclick = () => guard(async () => {
+    stop()
+    const source = editor.source()
+    const { openPhrase } = await import('./phrase-panel.js')
+    if (!active()) return
+    openPhrase({
+      bank: root, dialog, project, active, api, level, signal: controller.signal, ctx: getAudio(),
+      source, name: q('#sampleName').textContent.slice(0, 48),
+      settings: { ...editor.settings(), bpm: project.bpm, root: +q('#bankRoot').value, bits: +q('#bankBits').value },
+      ...voice,
+    })
+  })
   async function run(preview, pitch) {
     if (preview && source && pitch == null) return stop()
     stop()

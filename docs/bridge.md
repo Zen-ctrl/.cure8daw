@@ -1,5 +1,7 @@
 # Connect an external harness
 
+For voice-guided sample edits, see [Voice sampler agent commands](voice-sampler-model.md#external-agents-over-mcp-or-http). The musician shares a draft in Sampler and reviews each proposal there.
+
 To request a project folder or a Logic package, send `{"action":"file","op":"folder"}`. Use `{"action":"file","op":"open"}` for a project file or ZIP. Both commands require local approval and let the musician choose the source in a Windows dialog.
 
 ## Let the co-producer call your service

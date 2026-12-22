@@ -6,6 +6,8 @@ Open a local CURE8 editor in a tab. The toolbar button opens the studio or bring
 
 Open **Extensions** for eight offline tools, [20 Atelier sounds and the Circuit sampler](../docs/circuit.md). The sampler plays your own recordings. Native plug-ins require the Windows or Mac app.
 
+Open **Sampler**, choose a sound and click **Play it with your voice**. Record or import a guide, match the cuts and add audio and MIDI together. The [voice sampler guide](../docs/voice-sampler-model.md) covers live monitoring and editing. Model suggestions and the agent bridge are desktop features.
+
 ## Install in Chrome, Brave or Edge
 
 Use Chromium 140 or later. Extract the Chromium ZIP to a permanent folder. Open chrome://extensions, brave://extensions or edge://extensions, turn on Developer mode and click **Load unpacked**. Select the folder containing manifest.json. Pin CURE8 Studio in the extensions menu. This is an unpacked desktop extension, installed manually.
@@ -28,7 +30,7 @@ Use **Save** to download a .cure8 project to your computer. Keep a copy before u
 
 ## Build and licenses
 
-Get the [CURE8 Studio 0.20.2 source](https://github.com/Zen-ctrl/.cure8daw/tree/v0.20.2/browser-studio). Use Node.js 24 and install the locked dependencies with `npm ci`. Run `node browser-studio/build.mjs` at the project root to create two unpacked directories and two ZIP files under `build-cache/browser-studio/`. The build gathers the renderer and its imported modules, workers and local resources. The archives contain ordinary readable JavaScript. The browser runs the packaged code offline with no remote scripts, host permissions or access to page content.
+Get the [CURE8 Studio 0.21.0 source](https://github.com/Zen-ctrl/.cure8daw/tree/v0.21.0/browser-studio). Use Node.js 24 and install the locked dependencies with `npm ci`. Run `node browser-studio/build.mjs` at the project root to create two unpacked directories and two ZIP files under `build-cache/browser-studio/`. The build gathers the renderer and its imported modules, workers and local resources. The archives contain ordinary readable JavaScript. The browser runs the packaged code offline with no remote scripts, host permissions or access to page content.
 
 Run `node --test tests/browser-package.test.js` to check the launcher, package contents and ZIP format. For a Firefox smoke test, set the environment variable `CURE8_TEST_FIREFOX` to the absolute path of the Firefox executable and run `node --test tests/browser-package-firefox.test.js`. This starts a muted, temporary profile with a test copy of the extension, invokes the launcher twice, checks the score and theory tools, transcribes a synthetic note and verifies a project download. It leaves your regular profile and release files untouched.
 

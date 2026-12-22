@@ -1,4 +1,5 @@
 import { readTake } from './take-model.js'
+import { readPhraseMap } from './phrase-map.js'
 import { mixBars, readMasterDynamics, readTrackDynamics } from './dynamics.js'
 import { readLook } from './visual-settings.js'
 import { readFades, scaleRecording, splitFades, syncFades } from './fades.js'
@@ -269,6 +270,7 @@ export function normalize(raw) {
         cc.fileName = label(c.fileName || c.audioPath?.split(/[\\/]/).pop(), cc.name)
       }
       readTake(c, cc)
+      if (c.voiceMap && !cc.audioId) readPhraseMap(c, cc)
       return readFades(cc, c)
     }
     v.clips = (t.clips || []).map(readClip)

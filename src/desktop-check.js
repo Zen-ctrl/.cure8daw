@@ -1,5 +1,55 @@
 import { project, track, clip } from './music.js'
 
+// Exercise the real import controls, worker, grouped print and undo without a mic.
+async function checkVoiceSampler(act, s, wav, assert) {
+  const get = (id) => document.getElementById(id)
+  async function until(condition) {
+    const end = performance.now() + 12000
+    while (!condition() && performance.now() < end) await new Promise((resolve) => setTimeout(resolve, 25))
+    assert(condition(), 'Voice sampler stalled. ' + (get('phStatus') || get('bankStatus'))?.textContent)
+  }
+  const rate = 44100
+  const tone = new AudioBuffer({ numberOfChannels: 1, length: rate, sampleRate: rate })
+  const pcm = tone.getChannelData(0)
+  for (let i = 0; i < rate; i++) {
+    const t = i / rate
+    pcm[i] = 0.3 * Math.sin(2 * Math.PI * 220 * t) * Math.min(1, t * 30, (1 - t) * 30)
+  }
+  function load(id) {
+    const dt = new DataTransfer()
+    dt.items.add(new File([wav(tone)], 'tone.wav', { type: 'audio/wav' }))
+    get(id).files = dt.files
+    get(id).dispatchEvent(new Event('change'))
+  }
+  const before = s.p.tracks.length
+  await act('sampler')
+  load('bankFile')
+  await until(() => !get('soundBank').inert)
+  get('openPhrase').click()
+  await until(() => get('phMode'))
+  assert(
+    !get('phLive').checked && !get('phShare').checked && !get('phAfter').checked,
+    'Unexpected sampler opt-in',
+  )
+  get('phMode').value = 'melody'
+  load('phFile')
+  await until(() => !get('phCommit').disabled)
+  assert(get('phPitch').value === '57', 'Voice pitch tracking failed')
+  // A melodic guide must not prevent switching to beatbox for the next take.
+  get('phMode').value = 'beatbox'
+  get('phMode').dispatchEvent(new Event('change'))
+  assert(get('phMode').value === 'beatbox' && get('phPitch').value === '57', 'Could not switch follow modes')
+  get('phSplit').click()
+  get('phReverse').click()
+  get('phCommit').click()
+  await until(() => !get('dialog').open)
+  const added = s.p.tracks.slice(before)
+  assert(added.length === 3 && added[0].mute && added[1].mute && !added[2].mute, 'Voice sampler print tracks')
+  assert(added[0].clips[0].notes[1].reverse && added[2].clips[0].audioId, 'Lost sampler cut')
+  await act('undo')
+  assert(s.p.tracks.length === before, 'Voice sampler undo')
+}
+
 // Exercise the packaged worklet in an offline context. A muted pulse must
 // duck the test tone after the first 100 ms without entering the mix.
 export async function checkDynamics(render) {
@@ -180,6 +230,7 @@ export async function checkDesktop({
     decoded.numberOfChannels === 2 && decoded.duration > 1.99 && rms > 0.003 && rms < 0.8,
     'Invalid or silent WAV',
   )
+  await checkVoiceSampler(act, s, wav, assert)
   await act('connections')
   assert(
     document.querySelector('#provider') && document.querySelector('#bridgePort'),

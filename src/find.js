@@ -49,7 +49,7 @@ const entries = [
   ['View', 'Critiquing Wizard','critique','listen analyze mix feedback suggestions genre style clipping beat rhythm'],
   ['View', 'Mascot settings','mascot','assistant companion style personality speech slang appearance picture listen playback'],
   ['Instrument', 'Drum machine', 'drumMachine', 'step sequencer drums pads beat 808 percussion kit'],
-  ['Instrument', 'Sampler', 'sampler', 'recording chop sample loop one shot trim reverse'],
+  ['Instrument', 'Sampler', 'sampler', 'voice sampler sing lyrics hum beatbox guide recording chop sample slice loop one shot trim reverse'],
   ['Effect', 'Dynamics', 'dynamics', 'compressor compression sidechain ducking limiter peak ceiling'],
   ['View', 'CURE8 Atelier', 'atelier', 'instrument bank synth drums offline original sounds render MIDI'],
   ['View', 'File library', 'library', 'search organize folders scan files vst plugins projects Logic Ableton FL Studio samples'],

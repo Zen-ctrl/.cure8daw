@@ -414,6 +414,7 @@ async function setBridge(op) {
   showConnections()
   sidebar()
 }
+let samplerSession
 const controlContext = (args = {}, compact = false) => {
   const info = stateOf(
     s,
@@ -778,13 +779,27 @@ api.on('agentRequest', async ({ id, sessionId, method, params: args }) => {
     if (!config?.bridge.enabled || config.bridge.sessionId !== sessionId)
       throw Error('Bridge session inactive.')
     let value
-    if (method === 'tools') value = catalog
+    if (method === 'tools') value = {
+      ...catalog,
+      tools: {
+        ...catalog.tools,
+        voiceSampler: 'Propose changes to a shared voice pattern. Read voiceSampler in this catalog for the draft format. Requires local review.',
+      },
+      voiceSampler: {
+        action: 'voiceSampler',
+        usage: 'When state.voiceSampler is shared, submit one command with the exact project revision, its token and 1..64 edits for local preview. Only the musician can accept or print.',
+        edits: 'set/remove by lane (events, bass, drums) and zero-based index, add with pitch, start, duration, velocity. Events may include zero-based slice, reverse and unpitched. Times in beats. Or backing with style pulse/sparse/syncopated/none, repeat with transpose.',
+        example: { action: 'voiceSampler', token: '<state.voiceSampler.token>', edits: [{ op: 'set', lane: 'events', index: 0, reverse: true }] },
+      }
+    }
     else if (method === 'state' && args?.manual) {
       const { lookup } = await import('./manual/panel.js')
       value = { revision, ...lookup(config, api, args.manual) }
     } else if (method === 'state') {
       value = controlContext(args)
       const lists = await deviceList()
+      const shared = samplerSession?.read()
+      if (shared && config.bridge.enabled && config.bridge.sessionId === sessionId) value.voiceSampler = shared
       value.devices = Object.fromEntries(
         Object.entries(lists).map(([kind, items]) => [
           kind,
@@ -798,9 +813,16 @@ api.on('agentRequest', async ({ id, sessionId, method, params: args }) => {
     } else if (method === 'execute') {
       if (args.revision != null && args.revision !== revision)
         throw Error('Revision mismatch. Read state again.')
-      if (fileBusy || dragging || busy || paramStart || dlg.open || acting)
+      if (fileBusy || dragging || busy || paramStart || acting)
         throw Error('Studio busy. Close dialogs and retry.')
-      value = await propose(args, 'Connected agent', true)
+      if (dlg.open && samplerSession && args.commands.length === 1 && args.commands[0].action === 'voiceSampler') {
+        if (args.revision !== revision) throw Error('Read the current revision before suggesting cuts.')
+        samplerSession.suggest(args.commands[0])
+        value = { status: 'review', revision, labels: ['Voice sampler · preview in Sampler'] }
+      } else {
+        if (dlg.open) throw Error('Studio busy. Close dialogs and retry.')
+        value = await propose(args, 'Connected agent', true)
+      }
     } else throw Error('Unknown bridge command.')
     await api.agentReply(id, { value })
   } catch (e) {
@@ -2002,6 +2024,38 @@ async function openBank({ model, index, sampler = false }) {
     level: () => db(s.p.master),
     decode,
     back: () => run(sampler ? 'tabDevice' : model ? 'circuit:' + model.id : 'extensions'),
+    voice: sampler && {
+      service: correctionService,
+      recordingBeat: () => audio.playing && !audio.backward ? audio.now() : null,
+      getBuffer: c => media.get(c.audioId),
+      deviceId: inputId,
+      windows: !api.browser && config.windows,
+      bridge: () => !api.browser && config?.bridge?.enabled && config.bridge.sessionId,
+      connect(session) {
+        samplerSession = session
+        return () => { if (samplerSession === session) samplerSession = null }
+      },
+      commit: (build, active) => locked(async () => {
+        check()
+        if (!active()) return
+        const { additions, bytes, buffer } = build(webBeat())
+        const tracks = [...project.tracks, ...additions]
+        if (tracks.length > 256 || tracks.reduce((sum, t) => sum + trackUnits(t), 0) > 1500000)
+          throw Error('Make room for the sampler tracks before adding this part.')
+        const accepted = await commitPrint({
+          api, tab: tab.id, project, additions, bytes, buffer, media, active, check,
+          apply: () => edit('Add voice sampler part', () => {
+            project.tracks.push(...additions.slice(0, -1))
+            addTrack(additions.at(-1))
+            fitSequence(s)
+          }, true, true),
+        })
+        if (accepted) {
+          dlg.close()
+          toast('Added voice sampler audio and editable MIDI. Undo removes the group.')
+        }
+      }),
+    },
     print: ({ buffer, bytes, lane, name, offset, notes, active, drums }) =>
       locked(async () => {
         check()
@@ -4362,7 +4416,8 @@ async function smoke() {
       'Bridge state read',
     )
     const remoteTools = (await remote('tools')).json
-    assert(Object.keys(remoteTools.tools).length === Object.keys(tools).length, 'Missing app commands')
+    assert(Object.keys(tools).every(name => remoteTools.tools[name] === tools[name]), 'Missing app commands')
+    assert(remoteTools.tools.voiceSampler && remoteTools.voiceSampler?.action === 'voiceSampler', 'Missing voice pattern command')
     const staged = await remote('execute', {
       revision,
       commands: [

@@ -1,6 +1,8 @@
 # CURE8
 
-**0.20.2 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Manual](https://cure8.media/manual) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+**0.21.0 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Manual](https://cure8.media/manual) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+
+Open **Sampler**, load a sound and choose **Play it with your voice**. Hum a melody, sing or beatbox to trigger the cuts. **Live** previews short hits during recording. Afterward you can match sounds, adjust individual triggers and add a bass line and drums. Save a printed WAV alongside editable MIDI. **Keep voice** is optional. See the [voice sampler guide](docs/voice-sampler-model.md) for limits, desktop model suggestions and the MCP and HTTP interfaces.
 
 Choose **Mascot** in Co-producer to enable a movable studio companion. Pick its tone, choose a writing style and use the included character or your own local image. The Critiquing Wizard can play the passage alongside its review. Both options start off.
 

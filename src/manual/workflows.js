@@ -148,6 +148,28 @@ export function extraGuides({ mod, alt, mac, windows, browser, firefox, lite, ar
     'Increase Attack for a softer entrance. Increase Release for a longer tail. Select the MIDI source and choose Audition.',
     'Pick Render quality, then Render to track. Keep the printed audio and the source notes. Reopen the source sample to try another setting.',
   ], 'sampler envelope gate loop one shot MIDI render', 'sampler')
+  stock('voice-sampler', 'Play a sample with your voice', [
+    'Open Sampler. Drop in a sound up to 15 seconds long, or select a recording on the timeline first and click Use selected audio. Trim the sound, then choose Play it with your voice.',
+    'For one pitched sound, set Slices to 1 and Play to Loop. Use Find root to estimate a steady pitch or choose the recorded note yourself. For a drum break, try four slices. Click the numbered pads to hear them. Drag a divider to move a cut.',
+    'Choose Open guide for a local voice file, Project guide for a timeline clip or Record to sing, hum or beatbox for up to 30 seconds. Use headphones and choose Live before recording to hear short sample hits as you go. Finish take measures the whole performance again.',
+    'Try Hear guide and Preview. Use Melody if words trigger too many drum hits. Use Beatbox for mouth drums. Voice + hits follows both. Timing starts at As sung. Changing Follow or Timing retraces the pattern. Undo takes you back.',
+    'Try Match sound with at least two slices to pair attacks with similar sounds. Click a trigger to change its slice, pitch, start beat, length, level or direction. Use Add bass + drums to build a backing part and Repeat to extend the pattern.',
+    'Choose Keep voice to save the guide. Align with guide starts at the project clip or where you recorded during playback. Otherwise Add audio + MIDI places the part at the playhead. Trigger notes, saved source and guide start muted. '+mod+'+Z removes the group.',
+  ], 'voice sampler sing lyrics mouth drums beatbox mimic cut chop live sample recording', 'sampler', [
+    'A single clear vocal line works best. Try Clean noise and Retrace on a noisy guide. Listen for missed notes and extra hits before adding tracks.',
+    'Each new guide replaces the current draft. Closing the sampler discards unprinted work.',
+  ])
+  stock('voice-sampler-revise', 'Reuse a voice sampler pattern', [
+    'Leave Keep sound on before you add the tracks. Edit the notes on the muted Voice cuts track with the piano roll.',
+    'Select the Sampler · Sound clip and open Sampler. Choose Use selected audio, or load another sound to use with the pattern.',
+    'Open Play it with your voice. Use Load edited MIDI to pick your pattern. Check Root if you changed the sound. Preview and print again. Mute the older print if you only want the new one.',
+  ], 'edit replay MIDI voice sampler pattern restore notes', 'sampler')
+  if (!browser) stock('voice-sampler-agent', 'Ask for a voice sampler edit', [
+    'Choose a model in AI connections before opening Sampler. Make a voice pattern, type Reverse the last cut and choose Suggest edit. Only your direction, music settings and a short note excerpt go to the model.',
+    ...(windows ? ['Dictate writes a spoken instruction using Windows speech recognition. Finish & dictate ends recording first. Check the words before sending. Singing lyrics during Record only makes notes.'] : []),
+    'For an automatic suggestion, type a direction and turn on Suggest after take before recording or opening a guide. Cancel stops a request. Preview and Hear original compare the two patterns. Use suggestion keeps the edit in the sampler. Discard leaves your draft alone.',
+    'For a separate agent, start the bridge in AI connections first. Enable Share pattern with MCP / HTTP on a draft to let it read the notes and suggest changes. You still choose what to keep and when to add tracks.',
+  ], 'sampler model suggest edit voice sampler directions AI MCP HTTP', 'sampler')
   stock('compress-track', 'Even out a track with compression', [
     'Select a track and open Dynamics. Turn on Track compressor. Leave Sidechain on This track.',
     'Start with a ratio of 2 to 1. Lower Threshold until louder notes become more even. A longer Attack lets more of the initial hit through.',

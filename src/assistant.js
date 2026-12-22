@@ -10,6 +10,7 @@ import { keys, scales } from './music.js'
 import { projectSampleSearch, browserItemRequest } from './shortcuts.js'
 import { visualSchema } from './visual-settings.js'
 import { pitchChoices, lessonTopics } from './writing-model.js'
+import { phraseRequest } from './phrase-model.js'
 import { aidIntent, describeIdea } from './aid-data.js'
 import assets from './ai-assets.json' with { type: 'json' }
 import { serverName } from './runtime.js'
@@ -719,6 +720,7 @@ export function makeRequest(settings, { prompt, context, edit, tools }) {
   if (settings.mode === 'harness')
     return { body: { version: 1, mode: edit ? 'edit' : 'ask', prompt, context, tools } }
   const local = settings.mode !== 'server'
+  if (!edit && context.voiceSampler) return phraseRequest(settings, prompt, context, local)
   if (!edit && context.critiqueOnly && context.critique) {
     return {body:{model:local?'local':settings.model,stream:false,temperature:.38,max_tokens:370,
       messages:[{role:'system', content:critiqueDirective+' Reply briefly. Report sample peaks in dBFS and time in bars. A measurement below 0 dBFS is not evidence of clipping. Never issue a command. '+(style?.guidance||'Use plain language.')},
