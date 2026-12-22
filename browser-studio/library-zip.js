@@ -1,5 +1,5 @@
 import { classifyFile, libraryGroup } from '../src/library-types.js'
-import { fileName } from './io.js'
+import { fileName } from '../src/audio-exports.js'
 
 // This runs in the disposable file worker. ZIP32 STORE avoids compressing large
 // samples twice. Only the generated category and sanitized leaf go into the ZIP.
@@ -28,20 +28,21 @@ function entryName(file, used) {
   }
 }
 
-async function snapshot(file) {
+async function snapshot(file, converted) {
   let crc = 0xffffffff
   const chunks = []
   for (let i = 0; i < file.size; i += MB) {
     const bytes = new Uint8Array(await file.slice(i, i + MB).arrayBuffer())
     if (bytes.length !== Math.min(file.size - i, MB)) throw Error('File changed. Choose the folder again.')
     for (let p = 0; p < bytes.length; p++) crc = (crc >>> 8) ^ crcTable[(crc ^ bytes[p]) & 255]
-    // Keep exactly the bytes checksummed, even if the source changes later.
-    chunks.push(new Blob([bytes]))
+    // Original library files can change on disk. Converted files are already
+    // immutable snapshots in memory, so reference their storage only once.
+    if (!converted) chunks.push(new Blob([bytes]))
   }
-  return { body: new Blob(chunks), crc: crc ^ 0xffffffff }
+  return { body: converted ? file : new Blob(chunks), crc: crc ^ 0xffffffff }
 }
 
-export async function organizedZip(files) {
+export async function organizedZip(files, converted = false) {
   if (
     !Array.isArray(files) ||
     !files.length ||
@@ -58,7 +59,7 @@ export async function organizedZip(files) {
     directorySize = 0
   for (const [i, file] of files.entries()) {
     const name = names[i]
-    const { body, crc } = await snapshot(file)
+    const { body, crc } = await snapshot(file, converted)
     const header = new DataView(new ArrayBuffer(30))
     header.setUint32(0, 0x04034b50, true)
     header.setUint16(4, 20, true)

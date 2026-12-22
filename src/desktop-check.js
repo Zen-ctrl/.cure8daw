@@ -231,6 +231,23 @@ export async function checkDesktop({
     'Invalid or silent WAV',
   )
   await checkVoiceSampler(act, s, wav, assert)
+  await act('convertAudio')
+  assert(document.getElementById('converterFiles') && document.getElementById('convertFormat'), 'Missing audio converter')
+  await act('dismiss')
+  await act('renderOptions')
+  const formats = Array.from(document.querySelectorAll('#mixFormat option'), o => o.value)
+  assert(formats.length === 7 && formats.includes('mp3'), 'Missing export formats')
+  await act('dismiss')
+  const {encodeAudio} = await import('./audio-encode.js')
+  const {defaultRender} = await import('./render-options.js')
+  const tone = new AudioBuffer({numberOfChannels:1,length:4097,sampleRate:48000})
+  const samples = tone.getChannelData(0)
+  for (let i=0;i<samples.length;i++) samples[i]=0.2*Math.sin(i*2*Math.PI*440/48000)
+  for (const format of formats) {
+    const quality = format === 'flac' ? {compression:5} : ['wav','aiff'].includes(format) ? {} : {bitrate:128}
+    const encoded = await encodeAudio(tone,{...defaultRender,rate:48000,format,...quality})
+    assert(encoded?.length>80, 'Empty '+format+' export')
+  }
   await act('connections')
   assert(
     document.querySelector('#provider') && document.querySelector('#bridgePort'),

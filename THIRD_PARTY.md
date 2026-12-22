@@ -2,6 +2,8 @@
 
 Original cure8daw code is available under GPL-3.0-or-later. See LICENSE for terms.
 
+- [libav.js](https://github.com/Yahweasel/libav.js) supplies the WebAssembly audio codecs. The pinned [@libav.js/variant-obsolete 4.10.6](https://www.npmjs.com/package/@libav.js/variant-obsolete/v/4.10.6) distribution includes FFmpeg, LAME, Opus and Xiph libraries. Component notices and license texts, including LGPL 2.1, are embedded in assets/audio-libav.js. The WebAssembly binary is unchanged. The JS wrapper exposes the single-threaded factory as a module and omits the upstream worker interface. To reproduce the assets, run `npm pack @libav.js/variant-obsolete@4.10.6`, extract the package and run `node scripts/audio-codec.mjs path/to/package/dist` from the repository root. The script checks both upstream file hashes.
+
 - Proteus VX is an optional, separately installed E-MU instrument. Its executable code, libraries, sound bank, preset index, documentation and installer are excluded. Refer to the Creative agreement included in your copy. This project supplies its own host and read-only preset browser.
 - The VeSTige VST2 interface from LMMS and the Steinberg VST3 interfaces are linked into separate Windows helpers. The complete source, notices and build procedure accompany those helpers under resources/plugins. VST is a trademark of Steinberg Media Technologies GmbH.
 - The optional [Qwen3 0.6B Q8_0](https://huggingface.co/Qwen/Qwen3-0.6B-GGUF) weights are distributed unmodified under Apache-2.0. See assets/Qwen-LICENSE.txt. The optional [Qwen4 35B A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) download is the [Unsloth Q2 quantization](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF), not part of the installer.

@@ -5,6 +5,7 @@ import { crc32 } from 'node:zlib'
 import yauzl from 'yauzl'
 import { browserLibrary } from '../browser-studio/file-library.js'
 import { organizedZip } from '../browser-studio/library-zip.js'
+import { browserAudioExporter } from '../browser-studio/audio-downloads.js'
 
 function file(path, data = path) {
   const entry = new File([data], path.split('/').at(-1), { lastModified: 12345 })
@@ -234,4 +235,37 @@ test('organized ZIP preserves bytes, groups by format, strips parent paths and r
   await assert.rejects(organizedZip([]), /512/)
   await assert.rejects(organizedZip(Array(513).fill(files[0])), /512/)
   await assert.rejects(organizedZip(Array(256).fill(files[0])), /256 MiB/)
+})
+
+test('A browser conversion downloads one ZIP with exact, collision-safe names and frozen bytes', async () => {
+  const downloads = []
+  const save = browserAudioExporter({
+    run: ({ op, files }) => {
+      assert.equal(op, 'audio-batch')
+      return organizedZip(files, true)
+    },
+    download: (name, ext, blob) => {
+      downloads.push(blob)
+      return name + '.' + ext
+    },
+  })
+  const { id, kind } = await save('begin', { count: 5 })
+  assert.equal(kind, 'zip')
+  const names = ['Café', 'CAFE\u0301', 'CON', '🎵'.repeat(78), '🎵'.repeat(78)]
+  const bytes = new Uint8Array(1024 * 1024 + 1)
+  bytes.set(new TextEncoder().encode('fLaC'))
+  const expected = new Map()
+  for (const [i, name] of names.entries()) {
+    bytes[bytes.length - 1] = i
+    const leaf = await save('add', { id, name, bytes, format: 'flac' })
+    expected.set('Audio/' + leaf, Buffer.from(bytes))
+  }
+  bytes.fill(0)
+  assert.equal(downloads.length, 0)
+  assert.deepEqual(await save('finish', { id }), { count: 5, download: 'CURE8 Converted.zip' })
+  assert.equal(downloads.length, 1)
+  const entries = await unpack(downloads[0])
+  assert.deepEqual(entries, expected)
+  assert.equal(entries.size, names.length)
+  assert.deepEqual([...entries.keys()].slice(0, 3), ['Audio/Café.flac', 'Audio/CAFÉ (2).flac', 'Audio/CURE8 CON.flac'])
 })

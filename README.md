@@ -1,6 +1,8 @@
 # CURE8
 
-**0.21.0 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Manual](https://cure8.media/manual) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+**0.22.0 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Manual](https://cure8.media/manual) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+
+Use **File → Audio converter** to make local copies of files or folders. Choose WAV, AIFF, FLAC, MP3, AAC, Ogg Vorbis or Opus. **Export → Render options** offers the same formats for a full mix or a selected track. Choose mono or stereo and set the sample rate, bit depth or bitrate. Use WAV, AIFF or FLAC for sample-accurate stems. Compressed delivery formats can add padding. The converter handles up to 500 files per batch, up to 512 MiB and 30 minutes per file, subject to available memory. Desktop batches go to one folder. Browser batches download as a ZIP of up to 256 MiB.
 
 Open **Sampler**, load a sound and choose **Play it with your voice**. Hum a melody, sing or beatbox to trigger the cuts. **Live** previews short hits during recording. Afterward you can match sounds, adjust individual triggers and add a bass line and drums. Save a printed WAV alongside editable MIDI. **Keep voice** is optional. See the [voice sampler guide](docs/voice-sampler-model.md) for limits, desktop model suggestions and the MCP and HTTP interfaces.
 

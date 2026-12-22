@@ -50,7 +50,8 @@ import {
 import { syncFades, unlinkFades, setFade } from './fades.js'
 import { openFades } from './fade-editor.js'
 import { audio, audible, db, events, media, wav, render, encodeMix } from './sound.js'
-import { openRenderOptions, renderPlan, encodeExport, resetRender } from './render-options.js'
+import { openRenderOptions, renderPlan, resetRender } from './render-options.js'
+import { formatLabels } from './export-format.js'
 import { deviceTools, attachDeviceTools, deviceGroups, midiChannelMatch } from './device-tools.js'
 import { theoryAnswer, exact, harmonies } from './plans.js'
 import { connections, modelName, toolList, defaultPath } from './connections.js'
@@ -1473,7 +1474,7 @@ async function resetStudio(arg) {
     redraw(true)
   }
 }
-async function fileAction(a, format) {
+async function fileAction(a, format, progress) {
   if (s.record) return toast('Stop recording first.')
   if (['open', 'folder', 'new', 'demo', 'recover'].includes(a)) {
     if (a === 'recover') {
@@ -1535,10 +1536,19 @@ async function fileAction(a, format) {
     audio.stop()
     bar(s)
     toast('Rendering ' + p.name + '…')
-    const plan = format ? renderPlan(p, format) : null
-    const bytes = plan
-      ? await encodeExport(await render(p, format.rate, plan.seconds), format)
-      : await encodeMix(await render(p))
+    if (format) {
+      const plan = renderPlan(p, format)
+      const { encodeAudio } = await import('./audio-encode.js')
+      const buffer = await render(p, format.rate, plan.seconds)
+      progress.signal.throwIfAborted()
+      const bytes = await encodeAudio(buffer, format, progress)
+      progress.signal.throwIfAborted()
+      progress.saving()
+      const saved = await api.audioExport('single', { name: p.name, format: format.format, bytes })
+      if (saved) toast(api.browser ? formatLabels[format.format] + ' download requested' : 'Exported ' + saved)
+      return !!saved
+    }
+    const bytes = await encodeMix(await render(p))
     const saved = await api.render(p.name, bytes)
     if (saved) toast(api.browser ? 'WAV download requested' : 'Exported WAV')
     return !!saved
@@ -1958,7 +1968,7 @@ async function settings() {
   modal(
     'Studio settings',
     `${deviceTools({btn,ctx})}
- <div class="row">${btn('renderOptions','AudioLines','','Render options')}<span class="muted">WAV · Sample rate, bit depth and dither</span></div>
+ <div class="row">${btn('renderOptions','AudioLines','','Render options')}<span class="muted">Audio format, quality and levels</span></div>
  ${api.browser ? `<hr><div class="row">${btn('help','CircleHelp','','Browser guide')}${btn('clearRecovery','Trash2','','Clear recovery copies')}</div>` : `<hr style="margin-top:18px"><label>AI connections　·　${esc(modelLabel())}</label>
  <div class="row">${btn('connections', 'Plug2', 'Connect agents and models', 'Manage connections', 'primary')}<span class="push"></span><span class="muted">${config.lite ? 'Lite' : 'Full'} · ${config.bridge.enabled ? 'Bridge on' : 'Bridge off'}</span></div>`}
  <hr>${languageControl()}
@@ -2454,6 +2464,7 @@ async function act(action, el) {
       ['library', 'Folder', '', 'File library'],
       ...(api.browser ? [] : [['folder', 'Folder', '', keyHint('Open Logic or project folder   Ctrl+Shift+O')]]),
       ['audio', 'AudioLines', '', 'Import audio'],
+      ['convertAudio', 'AudioLines', '', 'Audio converter'],
       ['save', 'Save', '', keyHint('Save   Ctrl+S')],
       ...(api.browser ? [] : [['as', 'Copy', '', 'Save as…']]),
       ['closeDoc', 'X', '', api.browser ? 'Close project tab' : keyHint('Close tab   Ctrl+W')],
@@ -2474,19 +2485,27 @@ async function act(action, el) {
       'Quick controls',
       keyHint(`<p>Ctrl+G　Toggle grid　 Ctrl+Shift+F　Clip fades<br>Alt　Move freely　 Shift　Layer clips　 Esc　Cancel drag<br>Ctrl+Shift+T　Theme studio<br>Ctrl+K　Find anything　 Ctrl+L　Project browser<br>Ctrl+O　Open file　 Ctrl+Shift+O　Open project folder<br>Ctrl+N　New tab　 Ctrl+W　Close tab<br>Ctrl+Tab　Next project　 Ctrl+Shift+Tab　Previous project<br> Ctrl+\\　Split projects<br>Ctrl+C　Copy clip　 Ctrl+Shift+C　Copy track<br>Ctrl+V　Paste at playhead<br>Drag a clip to a project tab or across the split to copy it.</p><p>Drag the playhead or ruler to seek · Alt for free positioning<br>Ctrl+wheel　Zoom at pointer over arrangement, MIDI or audio<br>Ctrl+R　Reverse selected audio clip<br>Shift+Space　Play backwards or pause<br>Space　Play or pause<br>Home　Rewind<br>R　Record an armed track<br>L　Loop arrangement<br>Ctrl+Shift+M　Live score<br>F10　Live visuals and fifths<br>Shift+F10　Cinema view<br>F11　Piano performance<br>Tab　Show or hide editor<br>Ctrl+J　Show or hide assistant<br>Ctrl+D　Duplicate clip<br>Ctrl+E　Split clip at playhead<br>Ctrl+Z / Ctrl+Y　Undo or redo<br>Ctrl+T　Add a track</p><p>Drag a clip or note to move it. Drag its right edge to change length. Draw notes with the pencil, right-click to remove. Double-click an empty lane to add a clip. A S D F G H J K plays the keyboard. W E T Y U plays the black keys.</p>`),
     )
+  if (a === 'convertAudio') {
+    if (s.record || fileBusy || dragging) return toast('Finish the current operation first.')
+    const { openAudioConverter } = await import('./audio-converter.js')
+    if (!dlg.open && !s.record && !fileBusy) openAudioConverter({ modal, api })
+    return
+  }
   if (a === 'renderOptions') {
     const source = s.p, track = T()
     return openRenderOptions({
       modal, btn, opts, project: source, track,
-      save: (op, format) => locked(() => {
+      save: (op, format, progress) => locked(() => {
         if (s.p !== source || (op === 'stem' && T() !== track)) throw Error('Selection changed. Open Render options again.')
-        return fileAction(op, format)
+        return fileAction(op, format, progress)
       }),
     })
   }
   if (a === 'export')
     return pop(el, [
-      ['renderOptions', 'Settings2', 'Sample rate, bit depth and dither', 'Render options'],
+      ['renderOptions', 'Settings2', 'Export the mix or one track in seven formats', 'Render options · All formats'],
+      ['convertAudio', 'AudioLines', 'Convert files without importing tracks', 'Audio converter'],
+      null,
       ['wav', 'AudioLines', '', 'Stereo mix · WAV'],
       ['stem', 'Download', '', 'Selected track · WAV'],
       ['mid', 'Piano', '', 'MIDI · All note tracks'],
@@ -3764,6 +3783,7 @@ addEventListener('blur', () => {
 addEventListener('dragover', (e) => e.preventDefault())
 addEventListener('drop', async (e) => {
   e.preventDefault()
+  if (dlg.open && $('#audioConverter')) return
   if (!s.record && !fileBusy && e.dataTransfer.files.length && library.drop(e.dataTransfer, workspaceReady())) return
   if (workspaceReady() && e.dataTransfer.files.length) {
     const files = Array.from(e.dataTransfer.files)

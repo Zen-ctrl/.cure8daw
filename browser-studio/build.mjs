@@ -170,6 +170,8 @@ export async function editor() {
   }
   files.set('assets/geist.woff2', await read('assets/geist.woff2'))
   files.set('assets/atelier.wasm', await read('assets/atelier.wasm'))
+  files.set('assets/audio-libav.wasm', await read('assets/audio-libav.wasm'))
+  files.set('THIRD_PARTY.md', Buffer.from(await text('THIRD_PARTY.md')))
   const image = await read('assets/icon.png')
   for (const size of sizes) files.set(icons[size], await sharp(image).resize(size, size).png().toBuffer())
   return files

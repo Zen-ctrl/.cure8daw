@@ -22,6 +22,7 @@ import { scanPlugins, registerPlugin, inspectPlugin, renderPlugin } from './plug
 import { createDesktopLibrary } from './library-desktop.js'
 import { circuitModel, checkCircuitAudio } from './plugins/circuit.js'
 import { createCircuitFolders } from './plugins/circuit-folders.js'
+import { desktopAudioExporter } from './audio-exports-desktop.js'
 const packaged = app.isPackaged ? JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')) : null
 const lite = packaged ? packaged.cure8Edition === 'lite' : process.argv.includes('--lite')
 const circuitPreview = packaged?.cure8CircuitPreview === true
@@ -301,6 +302,7 @@ function handle(name, fn) {
 handle('themes', createThemeStore({ data, show, saveAs }))
 handle('extensions', createExtensionStore({ data, show, saveAs }))
 handle('atelierEngine', () => readFile(join(root,'assets','atelier.wasm')))
+handle('audioCodec', () => readFile(join(root, 'assets', 'audio-libav.wasm')))
 registerSeparation({
   handle,
   show,
@@ -416,6 +418,17 @@ handle('recover', async (key) => {
   if (f) return openProject(f, undefined, true)
 })
 handle('render', (name, bytes) => saveFile(name, 'wav', bytes))
+handle('audioExport', desktopAudioExporter({
+  saveAs,
+  async chooseFolder(count) {
+    const result = await dialog.showOpenDialog(w, {
+      title: 'Save up to ' + count + ' converted audio files',
+      buttonLabel: 'Save copies here',
+      properties: ['openDirectory', 'createDirectory'],
+    })
+    return result.filePaths[0]
+  },
+}))
 handle('visualExport', async (name, format, bytes) => {
   if (
     typeof name !== 'string' ||

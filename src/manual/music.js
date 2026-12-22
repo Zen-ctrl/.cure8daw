@@ -1164,6 +1164,38 @@ export function musicGuides({ mod, alt, mac, windows, browser, firefox, lite, ar
     ? 'Check your browser downloads for the file.'
     : 'Choose a folder and save the file.'
   output(
+    'audio-converter',
+    'Convert files or a folder without opening a project',
+    'audio converter batch drag drop ZIP MP3 AAC FLAC WAV AIFF Ogg Vorbis Opus bitrate',
+    [
+      'Open File → Audio converter. You can also find it under Export. Your original files and tracks stay as they are.',
+      'Drop audio files or a folder onto the converter. You can also choose Add files or Add folder. Remove anything you want to skip.',
+      'Choose a format for the whole list. Use Stereo to keep left and right separate or Mono to combine them. Select the sample rate and quality. Keep the level unchanged to preserve the balance between files.',
+      browser
+        ? 'Click Convert. One file downloads directly. A batch downloads as one ZIP of up to 256 MiB. Extract it to use the files. Split larger batches into smaller groups.'
+        : 'Click Convert. Choose where to save one file or pick an output folder for a batch. Duplicate names in a batch get numbers.',
+      'Follow the progress beside each name. Use Stop to interrupt the batch. Read the message beside a failed file, check the original and use Retry to try again.',
+    ],
+    [
+      'Add up to 500 files at a time. Each input can be up to 512 MiB and 30 minutes. Long files at high sample rates may need more memory. Try a lower rate or a shorter file.',
+      'Input support depends on your device and the codec inside each file. Converting a compressed recording to WAV cannot recover sound already lost.',
+    ],
+  )
+  output(
+    'audio-formats',
+    'Export a song or one track in another format',
+    'render mix stems MP3 FLAC AIFF Ogg Opus Vorbis AAC ADTS WAV compression bitrate',
+    [
+      'Click a track header if you want one track. Open Export → Render options. Set Source to Full mix or Selected track. Check the name.',
+      'Use WAV or AIFF for editing. FLAC keeps the same integer samples in less space. Higher FLAC compression spends more time reducing file size without changing audio quality.',
+      'For a smaller listening copy choose MP3, AAC, Ogg Vorbis or Opus. Higher bitrates usually keep more detail and use more space. AAC saves as an .aac stream. Opus uses 48 kHz.',
+      'Set the output level and channels. Allow enough Tail for echoes to fade out. Check the estimate and click Export beside the format name.',
+      download,
+      'Listen to both ends of the file. Use Restore defaults to return to the standard WAV settings.',
+    ],
+    ['Use WAV, AIFF or FLAC to line up tracks in another project. Lossy formats can add a short delay or padding.'],
+  )
+  output(
     'wav-mix',
     'Save the finished song as a WAV',
     'export full mix bounce stereo quick master',

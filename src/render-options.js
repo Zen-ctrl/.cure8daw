@@ -1,5 +1,6 @@
 import { bars } from './music.js'
 import { encodeMix } from './sound.js'
+import { formatLabels, mountExportFormat, validateExportFormat } from './export-format.js'
 
 // Render options and instrument prints share the PCM encoder. Quick exports,
 // recordings and other internal bounces retain their existing defaults.
@@ -38,9 +39,10 @@ function fileSize(frames, { bits, channels }) {
 
 export function renderPlan(project, options) {
   validate(options)
+  if (options.format) validateExportFormat(options)
   const seconds = (bars(project) * 240) / project.bpm + options.tail
   const frames = Math.ceil(seconds * options.rate)
-  const bytes = fileSize(frames, options)
+  const bytes = fileSize(frames, options) + (options.format === 'aiff' ? 10 : 0)
   if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 1800)
     throw Error('Render up to 30 minutes including the tail.')
   // Bound both the stereo offline buffer and the encoded bytes before allocating.
@@ -158,92 +160,119 @@ let last = defaultRender
 export function resetRender() {
   last = defaultRender
 }
-export function openRenderOptions({ modal, btn, opts, project, track, save }) {
-  const field = (id, title, choices, value) =>
-    `<label>${title}<select id="${id}">${opts(choices, value)}</select></label>`
+export function openRenderOptions({ modal, opts, project, track, save }) {
   const sources = { wav: 'Full mix' }
   if (track) sources.stem = 'Selected track · ' + track.name
   modal(
     'Render options',
     `<section id="renderOptions">
-    ${field('mixSource', 'Source', sources, 'wav')}
     <div class="mixGrid">
-    ${field('mixRate', 'Sample rate', Object.fromEntries(rates.map((r) => [r, r / 1000 + ' kHz'])), last.rate)}
-    ${field('mixDepth', 'Bit depth', { 16: '16-bit PCM', 24: '24-bit PCM', 32: '32-bit float' }, last.bits)}
-    ${field('mixChannels', 'Channels', { 2: 'Stereo', 1: 'Mono' }, last.channels)}
-    <label>Tail<select id="mixTail">${tails.map((t) => opts({ [t]: t === 1 ? '1 second' : t ? t + ' seconds' : 'No extra time' }, last.tail)).join('')}</select></label>
-    ${field('mixDither', 'Dither', { off: 'Off', tpdf: 'Triangular (TPDF)' }, last.dither ? 'tpdf' : 'off')}
-    ${field('mixPeak', 'Output level', peaks, last.normalization)}
+      <label>Source<select id="mixSource">${opts(sources, 'wav')}</select></label>
+      <label>Tail for echoes<select id="mixTail">${tails.map((t) => opts({ [t]: t === 1 ? '1 second' : t ? t + ' seconds' : 'No extra time' }, last.tail)).join('')}</select></label>
     </div>
-    <p id="mixHint"></p>
+    <div id="mixOptions"></div>
     <div id="mixSummary" role="status"></div>
     <div class="row">
       <button id="mixDefaults">Restore defaults</button>
       <span class="push"></span>
-      ${btn('dismiss', null, '', 'Cancel')}
+      <button id="mixCancel">Cancel</button>
       <button id="mixSave" class="primary">Export WAV</button>
     </div>
   </section>`,
   )
   const root = document.getElementById('renderOptions')
   const dialog = root.closest('dialog')
+  const close = dialog.querySelector('[data-do="dismiss"]')
   const get = (name) => root.querySelector('#mix' + name)
-  const read = () => ({
-    rate: +get('Rate').value,
-    bits: +get('Depth').value,
-    channels: +get('Channels').value,
-    dither: get('Dither').value === 'tpdf',
-    normalization: get('Peak').value,
-    tail: +get('Tail').value,
-  })
+  const controls = mountExportFormat(get('Options'), last)
+  const read = () => ({ ...controls.read(), tail: +get('Tail').value })
+  let active
   function preview() {
-    const float = get('Depth').value === '32'
-    get('Dither').disabled = float
-    if (float) get('Dither').value = 'off'
-    get('Hint').textContent =
-      (float
-        ? 'Floating point keeps extra headroom. Dither is off.'
-        : 'Dither adds very quiet noise to smooth the last bit of a final export. Use it only once.') +
-      ' The tail leaves room for echoes and reverb.'
+    if (active) return
     const selected = get('Source').value === 'stem'
     try {
+      const settings = read()
       const { seconds, bytes } = renderPlan(
         selected ? { bpm: project.bpm, tracks: [track] } : project,
-        read(),
+        settings,
       )
       const time = Math.ceil(seconds)
+      const label = formatLabels[settings.format]
+      const size = settings.bitrate
+        ? 'About ' + ((seconds * settings.bitrate) / 8000).toFixed(1) + ' MB'
+        : settings.format === 'flac'
+          ? 'Lossless · size varies'
+          : (bytes / 1000000).toFixed(1) + ' MB'
       get('Summary').textContent =
-        `WAV  ·  ${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}  ·  ${(bytes / 1000000).toFixed(1)} MB`
+        `${label}  ·  ${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}  ·  ${size}`
+      get('Save').textContent = 'Export ' + label
       get('Save').disabled = false
     } catch (error) {
       get('Summary').textContent = error.message
       get('Save').disabled = true
     }
   }
+  function busy(value) {
+    controls.setDisabled(value)
+    for (const key of ['Defaults', 'Save', 'Source', 'Tail']) get(key).disabled = value
+    close.disabled = value
+    get('Cancel').disabled = false
+    get('Cancel').textContent = value ? 'Stop' : 'Cancel'
+  }
   root.onchange = preview
   get('Defaults').onclick = () => {
     last = defaultRender
-    openRenderOptions({ modal, btn, opts, project, track, save })
+    get('Tail').value = String(last.tail)
+    controls.reset(last)
+    preview()
+  }
+  get('Cancel').onclick = () => {
+    if (!active) return dialog.close()
+    if (!get('Cancel').disabled) {
+      active.abort()
+      get('Summary').textContent = 'Stopping after the current render step…'
+    }
   }
   get('Save').onclick = async () => {
-    if (dialog.inert) return
-    const settings = read()
-    const op = get('Source').value
-    const prevent = (e) => e.preventDefault()
-    dialog.addEventListener('cancel', prevent)
-    dialog.inert = true
-    get('Save').textContent = 'Rendering…'
+    if (active) return
+    const settings = read(),
+      op = get('Source').value
+    active = new AbortController()
+    const cancel = (e) => {
+      e.preventDefault()
+      get('Cancel').click()
+    }
+    dialog.addEventListener('cancel', cancel)
+    busy(true)
+    get('Summary').textContent = 'Rendering audio…'
+    let message = '',
+      lastProgress = -1
     try {
-      if (await save(op, settings)) {
+      const saved = await save(op, settings, {
+        signal: active.signal,
+        onProgress(fraction) {
+          const percent = Math.round(fraction * 100)
+          if (percent === lastProgress || active.signal.aborted) return
+          lastProgress = percent
+          get('Summary').textContent = 'Encoding ' + formatLabels[settings.format] + ' · ' + percent + '%'
+        },
+        saving() {
+          get('Cancel').disabled = true
+          get('Summary').textContent = 'Saving…'
+        },
+      })
+      if (saved) {
         last = settings
         dialog.close()
       }
     } catch (error) {
-      get('Summary').textContent = error.message || 'Export failed.'
+      message = active.signal.aborted ? 'Export stopped.' : error.message || 'Export failed.'
     } finally {
-      get('Save').textContent = 'Export WAV'
-      dialog.inert = false
-      dialog.removeEventListener('cancel', prevent)
+      active = null
+      dialog.removeEventListener('cancel', cancel)
+      busy(false)
+      preview()
+      if (message) get('Summary').textContent = message
     }
   }
   preview()

@@ -1,6 +1,8 @@
 import { assemble, externalExtensions, MB } from './files-codec.js'
 import { recoveryStore } from './files-recovery.js'
 import { printStore } from '../src/instrument-print.js'
+import { fileName } from '../src/audio-exports.js'
+import { browserAudioExporter } from './audio-downloads.js'
 
 const audioFormats = ['wav', 'mp3', 'aif', 'aiff', 'aifc', 'caf', 'flac', 'ogg', 'm4a', 'aac', 'opus', 'webm']
 const audioAccept = audioFormats.map((ext) => '.' + ext).join(',')
@@ -30,30 +32,7 @@ export function pickFile(accept) {
   })
 }
 
-export function fileName(name, format) {
-  if (!/^[a-z0-9]{1,16}$/i.test(format)) throw Error('Invalid export format.')
-  const suffix = '.' + format
-  const clean = String(name || '')
-    .slice(0, 240)
-    .normalize('NFC')
-    .replace(/[\p{Cc}\p{Cf}<>:"/\\|?*]+/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-  let stem =
-    (clean.toLowerCase().endsWith(suffix.toLowerCase()) ? clean.slice(0, -suffix.length) : clean).replace(
-      /^[ .]+|[ .]+$/g,
-      '',
-    ) || 'CURE8'
-  if (/^(con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/i.test(stem)) stem = 'CURE8 ' + stem
-  // Leave room for the extension and a browser-added duplicate number even
-  // when the filename is all multibyte characters.
-  const utf8 = new TextEncoder()
-  if (utf8.encode(stem).length > 216) {
-    const bytes = new Uint8Array(216)
-    stem = stem.slice(0, utf8.encodeInto(stem, bytes).read).trimEnd()
-  }
-  return stem + suffix
-}
+export { fileName }
 
 // Use the browser's download manager. No extension-wide downloads permission,
 // filesystem navigation or writes to a path from the project are necessary.
@@ -330,6 +309,7 @@ export function browserIO() {
     async render(name, bytes) {
       return download(name, 'wav', bytes, 'audio/wav')
     },
+    audioExport: browserAudioExporter({ download, run }),
     async midi(project) {
       return download(project.name, 'mid', await run({ op: 'midi', project }), 'audio/midi')
     },
