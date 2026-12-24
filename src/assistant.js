@@ -720,6 +720,20 @@ export function makeRequest(settings, { prompt, context, edit, tools }) {
   if (settings.mode === 'harness')
     return { body: { version: 1, mode: edit ? 'edit' : 'ask', prompt, context, tools } }
   const local = settings.mode !== 'server'
+  if (!edit && context.traceReview === true) {
+    // Only constrain on-device inference. External endpoints may not support
+    // structured output. Trace validates every pair again before preview.
+    const pair = { type: 'array', items: { type: 'integer' }, minItems: 2, maxItems: 2 }
+    const schema = { type: 'array', items: pair, maxItems: 24 }
+    return { body: {
+      model: local ? 'local' : settings.model, temperature: 0, stream: false, max_tokens: 280,
+      messages: [
+        { role: 'system', content: 'Review pitch measurements. Reply with a JSON array of corrections. If unsure return [].' },
+        { role: 'user', content: prompt + (local ? ' /no_think' : '') },
+      ],
+      ...(local ? { response_format: { type: 'json_schema', json_schema: { name: 'trace', strict: true, schema } } } : {}),
+    } }
+  }
   if (!edit && context.voiceSampler) return phraseRequest(settings, prompt, context, local)
   if (!edit && context.critiqueOnly && context.critique) {
     return {body:{model:local?'local':settings.model,stream:false,temperature:.38,max_tokens:370,

@@ -23,6 +23,7 @@ function analyze(channels) {
 
 let plan,
   tracker,
+  contour,
   working,
   position = 0
 self.onmessage = async ({ data }) => {
@@ -32,6 +33,10 @@ self.onmessage = async ({ data }) => {
       if (plan.mode === 'clean' || plan.mode === 'sketch') {
         working = Array.from({ length: plan.count }, () => new Float32Array(plan.length))
       } else tracker = new PitchTracker(plan.rate, plan.bpm, plan.pitch)
+      if (plan.mode === 'trace') {
+        contour = new Float32Array(Math.ceil(plan.length / (tracker.hop * tracker.stride)))
+        tracker.onPitch = (i, pitch) => { contour[i] = pitch }
+      }
       if (plan.mode !== 'live') self.postMessage({ more: true })
       return
     }
@@ -45,7 +50,13 @@ self.onmessage = async ({ data }) => {
     } else analyze(data.channels)
     position += data.channels[0].length
     if (position < plan.length) return self.postMessage({ more: true })
-    if (!working) return self.postMessage({ result: tracker.finish() })
+    if (!working) {
+      const result = tracker.finish()
+      if (!contour) return self.postMessage({ result })
+      result.contour = contour
+      result.interval = tracker.hop * tracker.stride / plan.rate
+      return self.postMessage({ result }, [contour.buffer])
+    }
     if (plan.mode === 'sketch') {
       const { splitVoice } = await import('./voice-masks.js')
       const { detectBeats } = await import('./voice-beats.js')

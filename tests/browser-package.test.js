@@ -87,6 +87,8 @@ test('browser release contains the actual DAW and offline dependencies without d
     'assets/audio-libav.wasm', 'assets/audio-libav.js', 'THIRD_PARTY.md',
     'src/audio-converter.js', 'src/audio-encode-worker.js', 'src/audio-codecs.js',
     'src/export-format.js', 'src/audio-exports.js', 'browser-studio/audio-downloads.js',
+    'src/trace-editor.js', 'src/trace-editor.css', 'src/trace-panel.js', 'src/trace.css',
+    'src/trace.js', 'src/setup-guide.js', 'src/take-worker.js',
     'src/library-panel.js', 'src/library-panel.css', 'src/library-types.js',
     'browser-studio/file-library.js', 'browser-studio/library-zip.js',
     'browser-studio/files-worker.js', 'browser-studio/files-midi.js', 'browser-studio/files-ableton.js',

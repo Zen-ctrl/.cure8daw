@@ -209,6 +209,8 @@ export class PitchTracker {
     const cycle = rms >= gate ? period(x, this.rate, this.scores, this.voice) : 0
     const midi = cycle ? 69 + 12 * Math.log2(this.rate / (cycle * 440)) : 0
     const inRange = !this.voice || (midi >= 37.5 && midi < 84.5)
+    // Trace alone subscribes to the raw contour, before note hysteresis.
+    this.onPitch?.(k, cycle && inRange ? midi : 0)
     if (
       cycle &&
       inRange &&

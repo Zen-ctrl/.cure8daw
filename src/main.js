@@ -746,9 +746,19 @@ handle('plugin', async (id, opts) => {
   if (circuit) checkCircuitAudio(bytes)
   return bytes
 })
-handle('updates', () => {
+handle('updates', (action = 'update') => {
+  if (action === 'locate') {
+    if (!app.isPackaged) throw Error('This copy is running from source.')
+    if (windows) return shell.openExternal('ms-settings:appsfeatures')
+    const target = mac ? resolve(app.getPath('exe'), '../../..') : process.env.APPIMAGE
+    if (!target || !existsSync(target) || !(mac ? /\.app$/i : /\.AppImage$/i).test(target))
+      throw Error('Use the file manager to find the installed copy.')
+    return shell.showItemInFolder(target)
+  }
+  if (!['install', 'update', 'remove'].includes(action)) throw Error('Choose a setup step.')
   const os = { darwin: 'macos', win32: 'windows', linux: 'linux' }[process.platform]
-  return shell.openExternal(`https://cure8.media/downloads?edition=${lite ? 'lite' : 'full'}&platform=${os}-${process.arch}`)
+  const query = new URLSearchParams({ edition: lite ? 'lite' : 'full', platform: os + '-' + process.arch, version: app.getVersion(), action })
+  return shell.openExternal('https://cure8.media/downloads?' + query + '#setup')
 })
 const launchQueue = []
 // Finder sends open-file before the first renderer exists and on subsequent opens.

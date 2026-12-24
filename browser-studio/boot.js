@@ -87,7 +87,12 @@ window.studio = Object.freeze({
   report: async (result) => {
     if (result.error) bootError(result.error)
   },
-  updates: () => window.open('https://cure8.media/downloads#browser', '_blank', 'noopener,noreferrer'),
+  updates: (action = 'update') => {
+    if (!['install', 'update', 'remove'].includes(action)) throw Error('Choose a setup step.')
+    const platform = /Firefox\//.test(navigator.userAgent) ? 'firefox' : 'chromium'
+    const query = new URLSearchParams({ platform, version, action })
+    window.open('https://cure8.media/downloads?' + query + '#setup', '_blank', 'noopener,noreferrer')
+  },
   ai: async () => {
     throw Error(
       'Try “Set tempo to 110 BPM” in Edit or a key or scale question in Ask. Open the local commands guide for help.',

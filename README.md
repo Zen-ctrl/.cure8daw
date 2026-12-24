@@ -1,6 +1,8 @@
 # CURE8
 
-**0.22.0 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Manual](https://cure8.media/manual) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+**0.23.0 Beta** · [Website](https://cure8.media) · [Downloads](https://cure8.media/downloads) · [Manual](https://cure8.media/manual) · [Releases and checksums](https://github.com/Zen-ctrl/.cure8daw/releases)
+
+Open **File → Trace · Pitch to MIDI** to import a short solo performance, record a take or use the selected clip. Edit detected notes over the pitch curve, audition the result, save MIDI or add it to the timeline. Model review is optional. **File → Install, update or remove** walks through setup for your current edition and platform. The [Trace VST3](https://cure8.media/extensions#trace) is a separate live MIDI effect for compatible desktop hosts.
 
 Use **File → Audio converter** to make local copies of files or folders. Choose WAV, AIFF, FLAC, MP3, AAC, Ogg Vorbis or Opus. **Export → Render options** offers the same formats for a full mix or a selected track. Choose mono or stereo and set the sample rate, bit depth or bitrate. Use WAV, AIFF or FLAC for sample-accurate stems. Compressed delivery formats can add padding. The converter handles up to 500 files per batch, up to 512 MiB and 30 minutes per file, subject to available memory. Desktop batches go to one folder. Browser batches download as a ZIP of up to 256 MiB.
 

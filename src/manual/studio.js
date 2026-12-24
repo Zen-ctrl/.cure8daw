@@ -63,7 +63,7 @@ export function studioGuides({ mod, alt, mac, windows, browser, firefox, full, l
       browser
         ? 'For native plug-ins, desktop model connections, or project folders, save a .cure8 copy and open it in a compatible desktop edition.'
         : 'Both desktop editions include recording, editing, notation, instruments, music tools and project export. Use Lite if disk space is tight.',
-      'Choose Check releases to read the update steps. Choose Find my update to open the download page when you are online.',
+      'Choose Install, update or remove. Select Update and use Next for each step. Online guide opens the matching download page.',
     ],
     ['Save a separate project copy before testing another version.'],
     'version about beta updates build',

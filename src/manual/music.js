@@ -667,6 +667,33 @@ export function musicGuides({ mod, alt, mac, windows, browser, firefox, lite, ar
 
   const mic = section('Recording and voice to MIDI', 'mic')
   mic(
+    'trace',
+    'Edit a pitch curve as MIDI with Trace',
+    'Trace pitch editor voice microphone humming samples transcription review audio MIDI',
+    [
+      'Open File → Trace · Pitch to MIDI or choose Trace in the microphone panel. Use one clear voice or instrument. For overlapping parts, isolate one line first.',
+      'Drop one audio file up to 24 MB, click Use selected clip, or choose Record mic and then Finish recording. Use 0.15 to 30 seconds. Capture stops at 30 seconds.',
+      'Choose Voice for singing or Instrument for a wider range. Try Fast notes for short attacks or Steady for vibrato. Adjust the noise gate if needed. Reduce noise affects detection only. Retrace replaces your edits with a fresh draft.',
+      'Drag a block up or down for pitch, sideways for timing, or drag an edge to trim it. Double-click inside to split. Join next uses the first pitch. Snap to scale uses your project key. Undo and Redo work inside Trace.',
+      'Listen to Original and MIDI. Stop returns to the start. The line shows the source pitch. Editing blocks changes the MIDI draft and leaves the recording alone.',
+      'Save MIDI exports this draft. Save source WAV saves the decoded recording. Add to project creates MIDI at the playhead with a muted source track. For a selected clip, it adds muted MIDI aligned with the existing audio instead.',
+      'Save the project before closing it. To continue editing, open the MIDI clip in the piano roll. Uncommitted Trace edits disappear when you close the panel.',
+    ],
+  )
+  mic(
+    'trace-review',
+    'Review Trace pitches with a model',
+    'Trace note interpretation correction AI optional external JSON',
+    [
+      'Select a detected note near the passage you want to check. Choose Review with AI. Check the note range shown.',
+      'The request includes project key, pitches, note lengths and measured pitch deviations for up to 24 notes. Share this only with a model you trust. Audio files stay local.',
+      browser
+        ? 'Copy the request into your own model. Paste its response in the reply box and click Preview reply.'
+        : 'Ask your connected model or copy the request into a separate model. For a copied request, paste the response and click Preview reply.',
+      'Review the listed edits and play MIDI. Only changes within one semitone are allowed. Apply changes accepts the preview. Cancel review keeps the previous draft.',
+    ],
+  )
+  mic(
     'mic-audio',
     'Record a vocal or instrument as audio',
     'microphone raw take WAV audio only',

@@ -279,6 +279,7 @@ export function createTakeStudio({
     modal(
       'Record microphone',
       `<section class="recordSetup takePanel">
+     ${btn('trace', 'AudioLines', 'Edit a short recording before adding MIDI', 'Trace · Pitch to MIDI')}
      <p>${layer ? 'Layer a new take from bar ' + (1 + layer.start / 4).toFixed(2) + '. Record or import to align with the previous part.' : 'Sing, play or import a recording at the playhead. Your original stays on its own track.'}</p>
      <div class="takeFields"><label>Recording input<select id="micSource">${opts(deviceList, inputId)}</select></label>
      <label>Instrument &amp; score<select id="micPart">${opts(inputParts, 'auto')}</select></label></div>

@@ -1,4 +1,5 @@
 import { book, platform, reference, safeActions, findGuides, wantsHelp } from './index.js'
+import { showSetup } from '../setup-guide.js'
 
 const get = (sel) => document.querySelector(sel)
 const profile = (config, api) => platform(config, !!api.browser, /Firefox\//.test(navigator.userAgent))
@@ -8,17 +9,11 @@ const steps = (g, esc) =>
   `<ol>${g.steps.map((t) => '<li>' + esc(t) + '</li>').join('')}</ol>${g.tips.map((t) => '<p>' + esc(t) + '</p>').join('')}`
 const clear = () => get('#manualCoach')?.remove()
 
-export function updates({ config, api, modal, esc, btn }) {
-  const manual = book(profile(config, api))
+export function updates({ config, api, modal, esc, fail }) {
+  const device = profile(config, api)
+  const manual = book(device)
   clear()
-  modal(
-    'Update CURE8',
-    `<div class="manualText"><h3>${esc(manual.label)} · ${esc(config.version)}</h3>${steps(
-      manual.guides.find((g) => g.id === 'update'),
-      esc,
-    )}</div>
-    <div class="row">${btn('dismiss', null, '', 'Done')}<span class="push"></span>${btn('releaseDownloads', 'ExternalLink', '', 'Find my update', 'primary')}</div>`,
-  )
+  showSetup({ config, api, profile: device, update: manual.guides.find(g => g.id === 'update').steps, modal, esc, fail })
 }
 
 export function open({ config, api, modal, esc, act, reviewAgent, fail }, topic) {

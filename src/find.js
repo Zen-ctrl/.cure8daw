@@ -177,6 +177,8 @@ const entries = [
     'original raw WAV cleanup clean vocal audio notes first pass MIDI tabs sheet music',
   ],
   ['Command', 'Audio to MIDI', 'transcribe', 'convert melody harmony drums notes transcription pitch'],
+  ['Command', 'Trace · Pitch to MIDI', 'trace', 'voice mic pitch curve editor samples sing note AI review transcription'],
+  ['Command', 'Setup and removal', 'updates', 'installation wizard download versions uninstall upgrade switch lite full extensions'],
   ['Command', 'Freeze MIDI track', 'freezeMidi', 'render instrument audio bounce unfreeze thaw'],
   ['Command', 'Save project as…', 'as', 'save copy cure8 Ctrl Shift S'],
   ['Command', 'Open recovery', 'recover', 'recover backup autosave'],

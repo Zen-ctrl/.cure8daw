@@ -115,6 +115,7 @@ import { installWeb } from './web/panel.js'
 import { setupCompletion } from './completion-panel.js'
 import { applyHistoryLimits, showHistorySettings, writingTools, confirmReset, resetWriting } from './writing-tools.js'
 import { installLocale, languageControl } from './locale.js'
+import { launches } from './setup-guide.js'
 import { readHistoryLimits, syncHistory } from './history-budget.js'
 import { setupLessons } from './lessons.js'
 import { askForNotes } from './writing-model.js'
@@ -1701,6 +1702,47 @@ async function importVoice(file, settings) {
     await takes.complete(C(), null, settings.pitch, settings.performance, settings.correction, settings.denoise, settings.sketch)
   else toast('Original audio imported · Review take for MIDI and cleanup')
 }
+async function openTracePanel() {
+  if (s.record || fileBusy || acting || dragging || paramStart) throw Error('Finish the current edit first.')
+  const project = s.p, version = revision, tab = workspace.active, clip = C()
+  const selection = clip?.audioId && !clip.offline && media.has(clip.audioId)
+    ? { clip, buffer: media.get(clip.audioId) } : null
+  const start = webBeat()
+  const check = () => {
+    if (s.p !== project || workspace.active !== tab || revision !== version || s.record)
+      throw Error('Project changed. Save your MIDI file or reopen Trace.')
+  }
+  const { openTrace } = await import('./trace-panel.js')
+  check()
+  audio.stop()
+  bar(s)
+  openTrace({
+    project, selection, modal, dialog: dlg, api, esc, deviceId: inputId,
+    service: correctionService, ctx: audio.ensure(), level: () => db(project.master),
+    commit: ({ tracks, raw, bytes, existing, alive }) => locked(async () => {
+      check()
+      if (!alive()) return
+      const all = [...project.tracks, ...tracks]
+      if (all.length > 256 || all.reduce((sum, t) => sum + trackUnits(t), 0) > 1500000)
+        throw Error('Make room in this project before adding Trace tracks.')
+      for (const t of tracks) t.clips[0].start = existing ? selection.clip.start : start
+      tracks[0].mute = existing
+      const apply = () => edit('Add Trace transcription', () => {
+        const index = project.tracks.length
+        project.tracks.push(...tracks)
+        select(index, 0)
+        fitSequence(s)
+      }, true, true)
+      if (existing) apply()
+      else if (!(await commitPrint({
+        api, tab: tab.id, project, additions: tracks, bytes, buffer: raw, media,
+        active: alive, check, apply,
+      }))) return
+      dlg.close()
+      toast(existing ? 'Added a muted MIDI draft beside the original clip.' : 'Added editable MIDI and a muted source recording.')
+    }),
+  })
+}
 async function audioToMidi(mode) {
   const c = C(),
     buf = media.get(c?.audioId)
@@ -1709,6 +1751,7 @@ async function audioToMidi(mode) {
     return modal(
       'Convert audio to MIDI',
       `<p>${esc(c.name)} · ${((c.duration * 60) / s.p.bpm).toFixed(1)} seconds</p>
+    ${btn('trace','AudioLines','Edit pitch and note boundaries before adding MIDI','Trace · Edit single notes')}
     <div class="transcribeModes">${[
       ['melody', 'Music2', 'Melody', 'Single instruments, bass or singing'],
       ['harmony', 'Piano', 'Harmony', 'Sustained notes and simple chords'],
@@ -1975,7 +2018,7 @@ async function settings() {
  <div class="row">${btn('writing','Sparkles','','Writing tools') + btn('historySettings','History','','History settings') + btn('studioReset','RotateCcw','','Restore defaults')}</div>
  <hr><div class="row">${tipsToggle()}<span class="muted">Show inline tips in Theory aids across projects</span></div>
  <div class="row">${btn('themes', 'Palette', 'Customize colors and backgrounds', 'Theme studio')}<span class="muted">Colors, wallpapers and theme files</span></div>
- <hr><div class="row"><span class="muted">cure8daw ${esc(config.version)} · ${esc(config.system)}</span>${btn('updates', 'RefreshCw', '', 'Check releases')}<span class="push"></span>${btn('dismiss', null, '', 'Done', 'primary')}</div>`,
+ <hr><div class="row"><span class="muted">cure8daw ${esc(config.version)} · ${esc(config.system)}</span>${btn('updates', 'RefreshCw', 'Check releases', 'Install, update or remove')}<span class="push"></span>${btn('dismiss', null, '', 'Done', 'primary')}</div>`,
   )
   attachDeviceTools({
     dialog: dlg, ctx, opts, devices, access: midi, enumerate: availableDevices,
@@ -2366,6 +2409,10 @@ async function act(action, el) {
   if (['focus', 'focusPeer', 'closeDoc', 'cycle', 'copy', 'copyLane', 'paste', 'pair'].includes(a))
     return workspaceAction(a, arg)
   if (a === 'mic') return microphoneDialog()
+  if (a === 'trace') {
+    takes.stopAudition()
+    return openTracePanel()
+  }
   if (a === 'takeReview') return takes.review()
   if (a === 'take') return takes.action(arg, extra)
   if (a === 'dismiss' && ($('#takeReview') || $('#takeWork'))) takes.cancel()
@@ -2464,6 +2511,7 @@ async function act(action, el) {
       ['library', 'Folder', '', 'File library'],
       ...(api.browser ? [] : [['folder', 'Folder', '', keyHint('Open Logic or project folder   Ctrl+Shift+O')]]),
       ['audio', 'AudioLines', '', 'Import audio'],
+      ['trace', 'AudioLines', 'Record or import a melody and edit the notes', 'Trace · Pitch to MIDI'],
       ['convertAudio', 'AudioLines', '', 'Audio converter'],
       ['save', 'Save', '', keyHint('Save   Ctrl+S')],
       ...(api.browser ? [] : [['as', 'Copy', '', 'Save as…']]),
@@ -2476,6 +2524,7 @@ async function act(action, el) {
       ['extensions', 'LayoutGrid', '', 'Extensions'],
       ['settings', 'Settings2', '', 'Settings'],
       ['manual', 'BookOpen', '', 'CURE8 manual   F1'],
+      ['updates', 'RefreshCw', '', 'Install, update or remove'],
       ['critique','AudioLines','','Critiquing Wizard'],
       ['mascot','Headphones','','Mascot settings'],
       ['help', 'CircleHelp', '', api.browser ? 'Browser Studio guide' : 'Keyboard shortcuts'],
@@ -3783,7 +3832,7 @@ addEventListener('blur', () => {
 addEventListener('dragover', (e) => e.preventDefault())
 addEventListener('drop', async (e) => {
   e.preventDefault()
-  if (dlg.open && $('#audioConverter')) return
+  if (dlg.open && ($('#audioConverter') || $('#tracePanel'))) return
   if (!s.record && !fileBusy && e.dataTransfer.files.length && library.drop(e.dataTransfer, workspaceReady())) return
   if (workspaceReady() && e.dataTransfer.files.length) {
     const files = Array.from(e.dataTransfer.files)
@@ -4726,6 +4775,7 @@ async function boot() {
   await loadAppearance()
   audio.invalidate(s.p)
   config = await api.config()
+  launches(config, !!api.browser)
   setKeyPlatform(config.system)
   for (const el of $$('#projects [title]')) el.title = keyHint(el.title)
   visualPanel.init({

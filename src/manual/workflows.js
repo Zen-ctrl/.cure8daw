@@ -284,6 +284,13 @@ export function extraGuides({ mod, alt, mac, windows, browser, firefox, lite, ar
     'Downloading alone does not change the running copy. Use the archive for older releases. Keep a backup made with the older version in case you need to go back.',
   ])
   const ext = section('Extension workshop')
+  help('setup-remove', 'Remove an older copy safely', [
+    'Open File → Install, update or remove. Confirm the platform and version at the top. If an earlier launch appears, it refers to this profile only.',
+    'Choose Uninstall and follow the steps. Save and verify a backup before removing software.',
+    browser
+      ? 'Remove the intended browser extension only. Browser recovery copies can disappear with the extension.'
+      : 'Quit CURE8 before removing the application. Keep projects and samples outside the installation folder. Use Update instead if you want to keep using CURE8.',
+  ], 'uninstall remove wizard setup', 'updates')
   ext(
     'tool-import',
     'Import a .cure8ext music tool',

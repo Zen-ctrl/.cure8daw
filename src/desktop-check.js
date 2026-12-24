@@ -48,6 +48,34 @@ async function checkVoiceSampler(act, s, wav, assert) {
   assert(added[0].clips[0].notes[1].reverse && added[2].clips[0].audioId, 'Lost sampler cut')
   await act('undo')
   assert(s.p.tracks.length === before, 'Voice sampler undo')
+  await act('trace')
+  load('traceFile')
+  const trace = (op) => document.querySelector('[data-trace="' + op + '"]')
+  await until(() => !trace('add').disabled)
+  assert(get('traceInfo').textContent.includes('A3'), 'Trace did not detect 220 Hz')
+  trace('split').click()
+  assert(get('traceInfo').textContent.startsWith('2 notes'), 'Trace split')
+  trace('undo').click()
+  trace('review').click()
+  if (!trace('external').hidden) trace('external').click()
+  get('traceAnswer').value = '[[1,58]]'
+  trace('parse').click()
+  assert(!trace('accept').hidden, 'Trace proposal missing')
+  trace('accept').click()
+  trace('add').click()
+  await until(() => !get('dialog').open)
+  const [draft, source] = s.p.tracks.slice(before)
+  assert(draft.clips[0].notes[0].pitch === 58 && !draft.mute && source.mute && source.clips[0].audioId, 'Trace commit')
+  await act('undo')
+  assert(s.p.tracks.length === before, 'Trace group undo')
+  await act('updates')
+  for (const step of ['install', 'update', 'remove']) {
+    document.querySelector('[data-path="' + step + '"]').click()
+    get('setupNext').click()
+    assert(get('setupGuide').querySelector('progress').value === 2, 'Setup step failed')
+    get('setupBack').click()
+  }
+  await act('dismiss')
 }
 
 // Exercise the packaged worklet in an offline context. A muted pulse must

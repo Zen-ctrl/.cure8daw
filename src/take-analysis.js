@@ -174,5 +174,7 @@ async function offline(buffer, mode, bpm, { signal, onProgress, pitch, sketch } 
 }
 
 export const analyzeTake = (buffer, bpm, options) => offline(buffer, 'pitch', bpm, options)
+// At 60 bpm the detector's beat offsets are seconds, independent of the project.
+export const traceTake = (buffer, options) => offline(buffer, 'trace', 60, options)
 export const cleanTake = (buffer, options) => offline(buffer, 'clean', undefined, options)
 export const sketchTake = (buffer, bpm, options) => offline(buffer, 'sketch', bpm, options)
