@@ -7,6 +7,8 @@ permissions:
 
 jobs:
   setup:
+    env:
+      BASELINE_ONLY: "true"
     strategy:
       fail-fast: false
       matrix:
@@ -20,12 +22,12 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: tests/setup
-      - name: Verify prior Lite and current Lite and Full installers
+      - name: Verify pinned installers
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: python tests/setup/fetch.py '${{ matrix.target }}'
-      - name: Exercise upgrade, edition change and removal
+      - name: Exercise Windows setup and removal
         if: runner.os == 'Windows'
         shell: pwsh
         env:

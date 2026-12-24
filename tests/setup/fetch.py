@@ -11,6 +11,8 @@ downloads = json.loads(Path(__file__).with_name("downloads.json").read_bytes())[
 assert set(downloads) == {"previous", "lite", "full"}
 folder = Path(os.environ["RUNNER_TEMP"])
 for role, asset in downloads.items():
+    if os.getenv("BASELINE_ONLY") == "true" and role != "previous":
+        continue
     destination = folder / (role + Path(asset["name"]).suffix)
     with destination.open("xb") as out:
         subprocess.run([

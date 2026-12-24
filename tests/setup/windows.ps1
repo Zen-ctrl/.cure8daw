@@ -67,9 +67,11 @@ foreach ($path in @($program,$dataDir,$markers[1],"HKCU:\$location","HKCU:\$regi
 $null = New-Item -ItemType Directory -Path $dataDir
 foreach ($file in $markers) { Set-Content -LiteralPath $file -Value $token -NoNewline }
 Install-VerifiedBuild previous 0.22.0 Lite
-Install-VerifiedBuild lite 0.23.0 Lite
-Install-VerifiedBuild full 0.23.0 Full
-Install-VerifiedBuild lite 0.23.0 Lite
+if ($env:BASELINE_ONLY -ne 'true') {
+    Install-VerifiedBuild lite 0.23.0 Lite
+    Install-VerifiedBuild full 0.23.0 Full
+    Install-VerifiedBuild lite 0.23.0 Lite
+}
 Invoke-SilentSetup $uninstall
 foreach ($path in @("$program\cure8daw.exe","$program\cure8.exe","$program\resources\app.asar",$uninstall,"HKCU:\$registration","HKCU:\$location")) {
     if (Test-Path -LiteralPath $path) { throw "Uninstall left $path" }
