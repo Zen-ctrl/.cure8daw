@@ -264,7 +264,7 @@ int main(int argc, char** argv) {
     check(lookup<bool (*)()>("bundleExit")(), "bundleExit");
     dlclose(lib);
 #else
-    check(lookup<bool (*)(void*)>("ModuleExit")(), "ModuleExit");
+    check(lookup<bool (*)()>("ModuleExit")(), "ModuleExit");
     dlclose(lib);
 #endif
     std::printf("Trace VST3 passed event, audio, transport, automation and pitch checks. Tracker bytes: %zu\n",
