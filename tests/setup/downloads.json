@@ -1,0 +1,19 @@
+{
+  "Windows-x64": {
+    "previous": {
+      "id": 919611227,
+      "name": "cure8daw-0.22.0-Lite-Setup.exe",
+      "sha256": "811ba3e6867a856dff1861452e9983d5eca25a8e1b30cdc60e19458bb0f3c64f"
+    },
+    "lite": {
+      "id": 937119638,
+      "name": "cure8daw-0.23.0-Lite-Setup.exe",
+      "sha256": "a7d1dbd5654ff5949824908d8af1bd6932a80addf3baada1e818a56e4c25039d"
+    },
+    "full": {
+      "id": 937119668,
+      "name": "cure8daw-0.23.0-Setup.exe",
+      "sha256": "2e59a505f406296a155f45dc7986d1cb78db282e339441f09aef3f24b7d700cf"
+    }
+  }
+}

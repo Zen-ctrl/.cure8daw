@@ -1,0 +1,34 @@
+name: Setup lifecycle 0.23.0
+on:
+  push:
+    branches: ['release-checks/0.23.0']
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: Windows-x64, os: windows-2025}
+    name: Setup on ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: tests/setup
+      - name: Verify prior Lite and current Lite and Full installers
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tests/setup/fetch.py '${{ matrix.target }}'
+      - name: Exercise upgrade, edition change and removal
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          QA_ENVIRONMENT: ${{ runner.environment }}
+        working-directory: ${{ runner.temp }}
+        run: '& (Join-Path $env:GITHUB_WORKSPACE "tests/setup/windows.ps1")'
