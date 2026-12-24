@@ -1,0 +1,116 @@
+name: Trace VST3
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: windows-x64
+            runner: windows-2025
+          - target: linux-x64
+            runner: ubuntu-22.04
+          - target: macos-x64
+            runner: macos-26-intel
+          - target: macos-arm64
+            runner: macos-26
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Fetch pinned framework
+        shell: bash
+        run: |
+          set -eu
+          git init -q "$RUNNER_TEMP/dpf"
+          git -C "$RUNNER_TEMP/dpf" fetch -q --depth 1 https://github.com/DISTRHO/DPF.git 4238e1c7f0351bbe488d79f0899c540543ac7583
+          git -C "$RUNNER_TEMP/dpf" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/dpf" rev-parse HEAD)" = 4238e1c7f0351bbe488d79f0899c540543ac7583
+      - name: Compile, test and package on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          $pinned=Join-Path $env:RUNNER_TEMP 'compiler.txt'
+          'ziglang==0.13.0 --hash=sha256:b64b2aa936ebbfeecfbb2611df331a5474edebe1246b98c2f56d6ae4d58b71fc' | Set-Content -LiteralPath $pinned -Encoding ascii
+          python -m pip install --disable-pip-version-check --only-binary=:all: --no-deps --require-hashes -r $pinned --target "$env:RUNNER_TEMP/compiler"
+          $zig=Join-Path $env:RUNNER_TEMP 'compiler/ziglang/zig.exe'
+          node trace-plugin/build.mjs --dpf "$env:RUNNER_TEMP/dpf" --target windows-x64 --zig $zig
+          Set-Location build-cache/trace/windows-x64
+          7z a -tzip -mx=9 "$env:RUNNER_TEMP/CURE8-Trace-0.1.0-windows-x64.zip" .
+          7z t "$env:RUNNER_TEMP/CURE8-Trace-0.1.0-windows-x64.zip"
+      - name: Compile, test and preserve executable bits
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -eu
+          node trace-plugin/build.mjs --dpf "$RUNNER_TEMP/dpf" --target ${{ matrix.target }}
+          cd build-cache/trace/${{ matrix.target }}
+          zip -qrX "$RUNNER_TEMP/CURE8-Trace-0.1.0-${{ matrix.target }}.zip" .
+          unzip -tq "$RUNNER_TEMP/CURE8-Trace-0.1.0-${{ matrix.target }}.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: trace-${{ matrix.target }}
+          path: ${{ runner.temp }}/CURE8-Trace-0.1.0-${{ matrix.target }}.zip
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  checksums:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          pattern: trace-*
+          path: packages
+      - name: Verify all four bundles and record SHA-256
+        shell: python
+        run: |
+          from pathlib import Path
+          from hashlib import sha256
+          from zipfile import ZipFile
+          sums = []
+          for target in ('linux-x64', 'macos-arm64', 'macos-x64', 'windows-x64'):
+              f = Path('packages', 'trace-' + target, 'CURE8-Trace-0.1.0-' + target + '.zip')
+              assert 0 < f.stat().st_size < 1024 * 1024
+              contents = 'VST3/CURE8 Trace.vst3/Contents/'
+              required = {'README.md', 'LICENSE', 'notices/DPF.txt', 'notices/travesty.txt'}
+              if target == 'windows-x64':
+                  binary = contents + 'x86_64-win/CURE8 Trace.vst3'
+                  required.update('notices/' + s + '.txt' for s in ['libcxx', 'libcxxabi', 'libunwind', 'ZIG', 'MINGW'])
+              elif target == 'linux-x64':
+                  binary = contents + 'x86_64-linux/CURE8 Trace.so'
+              else:
+                  binary = contents + 'MacOS/CURE8 Trace'
+                  required.update([contents + 'Info.plist', contents + '_CodeSignature/CodeResources'])
+              with ZipFile(f) as z:
+                  assert z.testzip() is None
+                  members = [p.filename for p in z.infolist() if not p.is_dir()]
+                  assert len(members) == len(set(members)) and set(members) == required | {binary}, members
+                  if target != 'windows-x64':
+                      assert (z.getinfo(binary).external_attr >> 16) & 0o111
+                  assert z.read('README.md').startswith(b'# CURE8 Trace 0.1.0 Beta')
+              line = sha256(f.read_bytes()).hexdigest() + '  ' + f.name
+              print(line)
+              sums.append(line)
+          Path('SHA256SUMS.txt').write_text('\n'.join(sums) + '\n')
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: trace-checksums
+          path: SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
