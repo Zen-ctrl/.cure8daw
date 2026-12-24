@@ -7,13 +7,14 @@ permissions:
 
 jobs:
   setup:
-    env:
-      BASELINE_ONLY: "true"
     strategy:
       fail-fast: false
       matrix:
         include:
           - {target: Windows-x64, os: windows-2025}
+          - {target: Linux-x64, os: ubuntu-24.04}
+          - {target: macOS-arm64, os: macos-26}
+          - {target: macOS-x64, os: macos-26-intel}
     name: Setup on ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
@@ -26,7 +27,9 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python tests/setup/fetch.py '${{ matrix.target }}'
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then py=python; else py=python3; fi
+          "$py" tests/setup/fetch.py '${{ matrix.target }}'
       - name: Exercise Windows setup and removal
         if: runner.os == 'Windows'
         shell: pwsh
@@ -34,3 +37,7 @@ jobs:
           QA_ENVIRONMENT: ${{ runner.environment }}
         working-directory: ${{ runner.temp }}
         run: '& (Join-Path $env:GITHUB_WORKSPACE "tests/setup/windows.ps1")'
+      - name: Verify disk images and simulate drag installation, upgrade and removal on copies
+        if: runner.os != 'Windows'
+        shell: bash
+        run: bash tests/setup/unix.sh

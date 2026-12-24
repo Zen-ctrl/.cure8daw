@@ -15,5 +15,56 @@
       "name": "cure8daw-0.23.0-Setup.exe",
       "sha256": "2e59a505f406296a155f45dc7986d1cb78db282e339441f09aef3f24b7d700cf"
     }
+  },
+  "macOS-arm64": {
+    "previous": {
+      "id": 919745195,
+      "name": "cure8daw-0.22.0-macOS-arm64-Lite.dmg",
+      "sha256": "5ba193edde9a0d08e7a849946e32f80903d46a3e1a906c06b429f8335c92e8ea"
+    },
+    "lite": {
+      "id": 937208481,
+      "name": "cure8daw-0.23.0-macOS-arm64-Lite.dmg",
+      "sha256": "000dc2414ddeaf7e57523163044f9dc8e3ec2d47877be7dd25c5ba131a2c7b16"
+    },
+    "full": {
+      "id": 937204104,
+      "name": "cure8daw-0.23.0-macOS-arm64-Full.dmg",
+      "sha256": "3b205ad7b752e233d9faf31688da47975feeba7facc8aeb40a2431bb7cfd1bcd"
+    }
+  },
+  "macOS-x64": {
+    "previous": {
+      "id": 919742635,
+      "name": "cure8daw-0.22.0-macOS-x64-Lite.dmg",
+      "sha256": "6ad8e72a4c20e2fadad8b2314dcdd9377a892e6ace61967834dc4deab1b0caaa"
+    },
+    "lite": {
+      "id": 937203679,
+      "name": "cure8daw-0.23.0-macOS-x64-Lite.dmg",
+      "sha256": "bd0466fda848a11995a3de81a3dc7fca38818b08608d86a4594599219260d5d4"
+    },
+    "full": {
+      "id": 937201613,
+      "name": "cure8daw-0.23.0-macOS-x64-Full.dmg",
+      "sha256": "24d4a1b88acaa9257521a85604bdda207db11b163a3e3a41b4f2cb02a7421e8a"
+    }
+  },
+  "Linux-x64": {
+    "previous": {
+      "id": 919740636,
+      "name": "cure8daw-0.22.0-Linux-x64-Lite.AppImage",
+      "sha256": "a8cc0b2725fb5052afbb8ccd995b9056597bf910febb9757ccc927b06ced0195"
+    },
+    "lite": {
+      "id": 937201176,
+      "name": "cure8daw-0.23.0-Linux-x64-Lite.AppImage",
+      "sha256": "41e51041b0c08b1fe29be01ffd0692fedc41a0581d1df5653dddfb5651380bce"
+    },
+    "full": {
+      "id": 937196891,
+      "name": "cure8daw-0.23.0-Linux-x64-Full.AppImage",
+      "sha256": "7c82d2fca2bb6fb674cb92b5bd7f8372f77cfe8eebb88d4b30ffd747ed95083e"
+    }
   }
 }
