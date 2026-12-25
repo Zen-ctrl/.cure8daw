@@ -26,7 +26,7 @@
     "@soundtouchjs/core": "2.1.1",
     "node-web-audio-api": "2.3.0",
     "saxes": "^6.0.0",
-    "vexflow": "5.0.0",
+    "vexflow": "5.12.0",
     "yauzl": "^3.4.0"
   },
   "devDependencies": {
