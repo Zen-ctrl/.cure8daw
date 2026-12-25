@@ -117,11 +117,11 @@ jobs:
           pulseaudio --check || pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=cure8_output rate=44100 channels=2
           pactl set-default-sink cure8_output
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: cure8daw-Linux-x64-Lite
           path: dist/desktop/Linux-x64/Lite
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: cure8daw-Linux-x64-Full
           path: dist/desktop/Linux-x64/Full
@@ -142,7 +142,7 @@ jobs:
       actions: read
       contents: write
     steps:
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: cure8daw-*
           path: packages
